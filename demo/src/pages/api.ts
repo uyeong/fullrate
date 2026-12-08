@@ -384,7 +384,7 @@ const api: Page = {
     doc.className = 'doc';
     doc.innerHTML = `
       <h1>API</h1>
-      <p class="lead">설정 옵션, 메서드, 이벤트, 그리기 모듈이 받는 값을 정리합니다. 쓰는 순서와 예제는 <a href="#/usage">사용법</a>에 있습니다.</p>
+      <p class="lead">설정 옵션, 메서드, 이벤트, 그리기 모듈이 받는 값을 정리합니다. 쓰는 순서와 예제는 <a href="#/usage">사용법</a>을 참고합니다.</p>
       <nav class="doc-toc" aria-label="이 페이지의 목차"><ul>${TOC.map(([id, title]) => `<li><a href="#/api" data-anchor="${id}">${title}</a></li>`).join('')}</ul></nav>
       ${section(
         'config',
