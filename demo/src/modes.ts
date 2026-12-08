@@ -50,7 +50,7 @@ function createModeSwitch(onChange: (mode: Mode) => void) {
     }
     highlight(MODES.findIndex((entry) => entry.mode === mode));
   };
-  // 선택 표시의 가운데 x에서 가장 가까운 버튼을 찾는다. 버튼 폭이 서로 달라 칸 수로 나누지 않는다.
+  // 버튼 폭이 서로 달라, 칸 수로 나누지 않고 버튼마다 가운데와의 거리를 잰다.
   const nearest = (center: number) => {
     const distances = buttons.map((button) => {
       const rect = button.getBoundingClientRect();

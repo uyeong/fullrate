@@ -6,7 +6,7 @@ interface Entry {
   group: string;
 }
 
-// 메뉴 표를 팔레트 항목으로 편다. 가장 가까운 상위 메뉴 이름을 그 항목의 갈래로 쓴다.
+// 쇼케이스는 그 아래 갈래(끌기 UI 등)로 다시 나뉘므로, 항목의 갈래는 가장 가까운 상위 메뉴 이름으로 정한다.
 function flatten(items: MenuItem[], group = '페이지'): Entry[] {
   return items.flatMap((item) => {
     if (item.children) {
@@ -21,7 +21,6 @@ function flatten(items: MenuItem[], group = '페이지'): Entry[] {
   });
 }
 
-// ⌘K로 여는 명령 팔레트다. 이름을 입력해 거르고, 화살표로 고르고, Enter로 연다.
 function createCommandPalette(menu: MenuItem[]) {
   const dialog = document.querySelector<HTMLDialogElement>('.palette');
   const input = dialog?.querySelector<HTMLInputElement>('.palette-input');
@@ -114,7 +113,7 @@ function createCommandPalette(menu: MenuItem[]) {
       go(matches[active]);
     }
   });
-  // 바깥(배경)을 누르면 닫는다. dialog 자체를 누른 경우만 바깥이다.
+  // 모달 dialog의 배경(::backdrop)을 누르면 click의 target이 dialog 자신이 된다.
   dialog?.addEventListener('click', (event) => {
     if (event.target === dialog) {
       dialog.close();

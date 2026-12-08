@@ -105,7 +105,8 @@ a {
   height: var(--topbar);
   padding: 0 24px;
   border-bottom: 1px solid var(--line-soft);
-  background: color-mix(in oklch, var(--bg) 78%, transparent);
+  /* color-mix()는 Safari 16.2부터 동작하므로, --bg 값에 투명도를 직접 붙인다. */
+  background: oklch(0.222 0 0 / 0.78);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -367,7 +368,7 @@ li {
 }
 
 .meter .meter-driver {
-  border-color: color-mix(in oklch, var(--accent) 40%, transparent);
+  border-color: oklch(0.72 0.16 159.45 / 0.4);
   background: var(--accent-deep);
   color: var(--accent-ink);
   font-weight: 600;
@@ -917,6 +918,7 @@ pre code {
 .palette::backdrop {
   background: rgb(0 0 0 / 0.5);
   backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 .palette-search {

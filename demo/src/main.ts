@@ -112,7 +112,6 @@ function pager(path: string) {
   return nav;
 }
 
-// 무대를 macOS 창 틀 안에 둔다. 제목 줄에는 쇼케이스 이름을 쓴다.
 function windowFrame(stage: HTMLElement, title: string) {
   const frame = document.createElement('div');
   const bar = document.createElement('div');

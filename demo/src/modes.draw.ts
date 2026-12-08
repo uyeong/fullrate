@@ -36,7 +36,7 @@ function centerOf(rect: Rect) {
   return rect.x + rect.width / 2;
 }
 
-// 가운데 x에 놓인 선택 표시의 왼쪽과 폭을 구한다. 버튼 사이에서는 양옆 버튼의 폭을 섞고,
+// 버튼 폭이 서로 달라, 버튼 사이에서는 양옆 버튼의 폭을 섞는다.
 // 끝을 넘으면 바깥 끝을 묶음 끝에 붙인 채 넘은 거리만큼 줄인다.
 function thumbAt(center: number, rects: Rect[]) {
   const first = rects[0] as Rect;
