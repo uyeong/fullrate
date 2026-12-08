@@ -1,0 +1,95 @@
+import type { DriverKind, ResolvedConfig } from '../config/config';
+
+// 'either'는 처음 움직인 방향 하나로 잠근다.
+type Axis = 'x' | 'y' | 'both' | 'either';
+type Lock = 'x' | 'y';
+type ControllerId = string | number;
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface ControllerOptions {
+  // 같은 그룹 안에서 컨트롤러를 가리키는 값이다. 주지 않으면 붙인 순서(0부터)를 쓴다.
+  id?: ControllerId;
+  axis?: Axis;
+}
+
+// 모든 이벤트가 같은 필드를 갖는다. 앱이 이벤트 종류마다 마지막 값을 따로 기억하지 않아도 된다.
+// - point: 뷰포트 기준 위치(clientX, clientY)다. 축 제한을 받지 않는다.
+// - offset: 누른 뒤로 손가락이 실제로 움직인 거리(CSS 픽셀)다. 오른쪽과 아래쪽이 양수다.
+//   요소 크기와 상관없이 제한이 없고, 소수일 수 있다. 막힌 축의 값은 0이다.
+//   scroll 드라이버는 터치 슬롭과 끝단 바운스를 보정해 pointer 드라이버와 같은 값을 낸다.
+// - at: 입력이 일어난 시각(ms)이다. 기준 시계는 performance.now()다.
+interface EventBase {
+  id: ControllerId;
+  point: Point;
+  offset: Point;
+  at: number;
+}
+
+// moved는 읽은 샘플마다 하나씩 시간순으로 쌓인다. 한 프레임에 여러 개가 올 수 있다.
+// velocity는 초당 CSS 픽셀이다. 손가락을 멈췄다 떼면 0에 가깝다.
+// tap은 슬롭(tapSlop) 안에서 뗐는지를 알린다. 끈 뒤에는 요소에 click이 가지 않고, 탭이면 간다.
+// cancelled는 브라우저나 다른 제스처가 입력을 가져갔다는 뜻이다. 그때까지의 값을 함께 준다.
+type FullrateEvent =
+  | (EventBase & { kind: 'pressed'; rect: DOMRectReadOnly })
+  | (EventBase & { kind: 'moved' })
+  | (EventBase & { kind: 'released'; velocity: Point; lock: Lock | null; tap: boolean })
+  | (EventBase & { kind: 'cancelled'; velocity: Point; lock: Lock | null });
+
+interface ActivePointer {
+  id: ControllerId;
+  point: Point;
+  offset: Point;
+  velocity: Point;
+  // axis가 'either'일 때 잠근 축이다. 슬롭을 넘기 전이나 다른 axis면 null이다.
+  lock: Lock | null;
+}
+
+interface Frame {
+  // 이 프레임의 시각(ms)이다. rAF 타임스탬프를 쓰고, 같은 Fullrate의 그룹은 한 시계를 함께 쓴다.
+  now: number;
+  // 지난 프레임 뒤에 쌓인 이벤트다. 모두 at <= now다.
+  events: FullrateEvent[];
+  // 지금 누르고 있는 컨트롤러다. 손을 뗐으면 null이다.
+  pointer: ActivePointer | null;
+}
+
+interface Controller {
+  readonly id: ControllerId;
+  readonly element: HTMLElement;
+  detach(): void;
+}
+
+// 그룹 하나는 손가락 하나만 다룬다. 핀치 같은 다중 터치는 다루지 않는다.
+interface ControllerGroup {
+  attach(element: HTMLElement, options?: ControllerOptions): Controller;
+  // 손가락이 움직이는 동안 화면 주사율에 맞춰 부른다. 손을 떼고 idleMs 동안 더 부른다.
+  // 손을 뗀 뒤의 주사율은 드라이버마다 다를 수 있다. 돌려받은 함수를 부르면 그만 받는다.
+  onFrame(listener: (frame: Frame) => void): () => void;
+  destroy(): void;
+}
+
+// 환경마다 구현이 다르고, 사용자 코드는 Fullrate를 거쳐 이 인터페이스만 쓴다.
+interface Driver {
+  readonly kind: DriverKind;
+  init(config: ResolvedConfig): void;
+  group(): ControllerGroup;
+  destroy(): void;
+}
+
+export type {
+  ActivePointer,
+  Axis,
+  Controller,
+  ControllerGroup,
+  ControllerId,
+  ControllerOptions,
+  Driver,
+  Frame,
+  FullrateEvent,
+  Lock,
+  Point,
+};

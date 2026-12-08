@@ -1,0 +1,77 @@
+type DriverKind = 'scroll' | 'pointer';
+
+interface HistoryConfig {
+  capacity?: number;
+  velocityWindowMs?: number;
+}
+
+interface FullrateConfig {
+  // 'auto'면 초기화할 때 환경을 보고 고른다.
+  driver?: DriverKind | 'auto';
+  displayHz?: number;
+  samplesPerFrame?: number;
+  leadMs?: number;
+  idleMs?: number;
+  // 누른 뒤 이 거리(CSS 픽셀) 안에서 떼면 탭으로 본다. axis가 'either'면 이 거리를 넘을 때 축을 잠근다.
+  tapSlop?: number;
+  boost?: boolean;
+  history?: HistoryConfig;
+}
+
+interface ResolvedConfig {
+  driver: DriverKind | 'auto';
+  displayHz: number;
+  samplesPerFrame: number;
+  leadMs: number;
+  idleMs: number;
+  tapSlop: number;
+  boost: boolean;
+  history: Required<HistoryConfig>;
+}
+
+// 기본값은 rida.dev 글의 데모 코드 설정을 따른다.
+const DEFAULT_CONFIG: ResolvedConfig = {
+  driver: 'auto',
+  displayHz: 120,
+  samplesPerFrame: 2,
+  leadMs: 1,
+  idleMs: 400,
+  tapSlop: 10,
+  boost: true,
+  history: { capacity: 32, velocityWindowMs: 80 },
+};
+const DRIVERS = ['auto', 'scroll', 'pointer'];
+
+function assertPositive(name: string, value: number) {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new RangeError(`${name}는 0보다 큰 수여야 한다: ${value}`);
+  }
+}
+
+function assertNonNegative(name: string, value: number) {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new RangeError(`${name}는 0 이상이어야 한다: ${value}`);
+  }
+}
+
+function resolveConfig(config: FullrateConfig = {}): ResolvedConfig {
+  const resolved: ResolvedConfig = {
+    ...DEFAULT_CONFIG,
+    ...config,
+    history: { ...DEFAULT_CONFIG.history, ...config.history },
+  };
+  if (!DRIVERS.includes(resolved.driver)) {
+    throw new RangeError(`driver는 ${DRIVERS.join(', ')} 중 하나여야 한다: ${resolved.driver}`);
+  }
+  assertPositive('displayHz', resolved.displayHz);
+  assertPositive('samplesPerFrame', resolved.samplesPerFrame);
+  assertPositive('idleMs', resolved.idleMs);
+  assertPositive('history.capacity', resolved.history.capacity);
+  assertPositive('history.velocityWindowMs', resolved.history.velocityWindowMs);
+  assertNonNegative('leadMs', resolved.leadMs);
+  assertNonNegative('tapSlop', resolved.tapSlop);
+  return resolved;
+}
+
+export { DEFAULT_CONFIG, resolveConfig };
+export type { DriverKind, FullrateConfig, HistoryConfig, ResolvedConfig };

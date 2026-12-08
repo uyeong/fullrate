@@ -1,0 +1,111 @@
+# fullrate
+
+웹에서 손가락 입력과 화면 그리기를 기기의 화면 주사율 그대로 처리하는 모듈이다.
+
+## 배경
+
+iOS Safari는 `requestAnimationFrame`과 렌더링 업데이트를 1초에 60번으로 묶는다. 그래서 120Hz 화면의 iPhone에서도 JavaScript로 움직이는 화면은 60FPS에 머문다. macOS Safari와 앱 안의 WKWebView도 같다.
+
+[rida.dev의 글](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit)은 이 제한을 두 가지로 넘는다.
+
+- **입력**: 투명한 스크롤 영역을 컨트롤러로 겹쳐 두고, 스크롤 위치를 vsync에 맞춰 1초에 최대 120번 읽는다.
+- **그리기**: 워커의 `OffscreenCanvas`로 그린다. 이 프레임은 렌더링 과정을 기다리지 않고 화면에 나온다.
+
+다른 브라우저는 rAF와 포인터 이벤트가 이미 화면 주사율을 따르므로, 이 방법이 필요 없다. 그래서 이 모듈은 사용하는 쪽에 인터페이스 하나만 보여 주고, 초기화할 때 환경에 맞는 구현을 고른다.
+
+## 구조
+
+union-player처럼, 파사드가 `Driver` 인터페이스를 구현하고 환경에 맞는 드라이버를 하나 골라 갖는다.
+
+```mermaid
+classDiagram
+  direction LR
+  class Driver {
+    <<interface>>
+    init(config)
+    group() ControllerGroup
+    destroy()
+  }
+  class ControllerGroup {
+    <<interface>>
+    attach(element, options) Controller
+    onFrame(listener) unsubscribe
+    destroy()
+  }
+  class Fullrate
+  class ScrollDriver
+  class PointerDriver
+  Fullrate ..|> Driver
+  Fullrate o-- Driver
+  ScrollDriver ..|> Driver
+  PointerDriver ..|> Driver
+  Driver --> ControllerGroup
+```
+
+| 구성 요소       | 하는 일                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `Fullrate`      | 사용자가 쓰는 파사드. 초기화할 때 환경을 판별해 드라이버를 고른다                          |
+| `ScrollDriver`  | Apple의 WebKit용. 스크롤 영역 컨트롤러와 120Hz 읽기 루프, 화면 주사율 유지 스크롤을 쓴다   |
+| `PointerDriver` | 그 밖의 브라우저용. 포인터 이벤트와 `getCoalescedEvents()`, rAF를 쓴다                     |
+| `src/core`      | 두 드라이버가 함께 쓰는 규칙. 환경 판별, 샘플 기록과 속도, 읽기 시각 계산 등이다           |
+| `src/config`    | 초기 설정의 인터페이스와 기본값, 검증                                                      |
+
+지금은 설정과 환경 판별, 인터페이스만 있다. 드라이버와 파사드, 그리기 쪽은 다음 단계에서 만든다. 작업 순서는 [TODO.md](./TODO.md)에 있다.
+
+## 저장소 구성
+
+| 디렉터리 | 내용                                                         |
+| -------- | ------------------------------------------------------------ |
+| `src`    | 모듈 소스와 단위 테스트                                      |
+| `demo`   | 데모 페이지. 홈, 사용법, 쇼케이스로 이루어진다               |
+| `skills` | 이 모듈로 비슷한 기능을 구현할 에이전트를 위한 스킬          |
+
+## 설정
+
+`new Fullrate(config)`에 넘기는 값이다. 주지 않은 값은 기본값을 쓴다.
+
+| 이름                       | 기본값   | 뜻                                                                                     |
+| -------------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `driver`                   | `'auto'` | 드라이버. `'auto'`면 환경을 보고 `'scroll'`과 `'pointer'` 가운데 고른다                |
+| `displayHz`                | `120`    | 목표 화면 주사율                                                                       |
+| `samplesPerFrame`          | `2`      | 한 프레임에 입력을 읽는 횟수(`scroll` 드라이버)                                        |
+| `leadMs`                   | `1`      | vsync보다 먼저 읽는 여유 시간(`scroll` 드라이버)                                       |
+| `idleMs`                   | `400`    | 손을 뗀 뒤 프레임을 더 보내는 시간                                                     |
+| `tapSlop`                  | `10`     | 탭으로 보는 거리(CSS 픽셀). `axis: 'either'`에서는 이 거리를 넘을 때 축을 잠근다       |
+| `boost`                    | `true`   | 화면 주사율을 120Hz로 유지하는 숨긴 스크롤을 쓸지(`scroll` 드라이버)                   |
+| `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                               |
+| `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                              |
+
+## 개발
+
+```bash
+pnpm install
+pnpm test        # 단위 테스트
+pnpm test:coverage  # 단위 테스트와 커버리지(목표 70%)
+pnpm lint
+pnpm typecheck
+pnpm build       # dist에 ESM 번들과 타입 선언을 만든다
+```
+
+Node 버전은 `.nvmrc`를 따른다.
+
+## 지원 환경
+
+지원 범위는 다음과 같다.
+
+| 환경     | 지원 범위     |
+| -------- | ------------- |
+| 데스크톱 | 최신 브라우저 |
+| iOS      | 16.0 이상     |
+| Android  | 9.0 이상      |
+
+빌드 대상 브라우저는 `package.json`의 `browserslist`에 둔다.
+
+## 참고 문서
+
+- [Bypassing iOS Safari's 60 FPS Limit to Build Web Applications That Feel Native](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit)
+- 원리를 단계별로 살펴보는 데모
+  - [스크롤 위치를 120Hz로 읽는 원리](https://codepen.io/uyeong/full/XJRGRRv)
+  - [canvas를 120FPS로 내보내는 원리](https://codepen.io/uyeong/full/PwmLRZy)
+  - 탭 바 단계별 데모: [구조](https://codepen.io/uyeong/full/emWXMgz), [컨트롤러](https://codepen.io/uyeong/full/wBdOmdZ), [상태 기계](https://codepen.io/uyeong/full/WbjmzjV), [셰이더](https://codepen.io/uyeong/full/pvPYLwJ)
+- union-player: 환경마다 구현을 고르는 구조의 참고 사례
