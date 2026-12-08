@@ -318,6 +318,7 @@ const ERRORS = table(
     [t('api:errors.duplicate'), '`Error`'],
     [t('api:errors.missing'), '`Error`'],
     [t('api:errors.postWithoutView'), '`Error`'],
+    [t('api:errors.reusedCanvas'), '`Error`'],
   ],
 );
 const TOC = [

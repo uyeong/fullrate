@@ -143,6 +143,17 @@ async function mainRenderer(
 
 // 워커의 OffscreenCanvas는 메인 스레드의 렌더링 과정을 기다리지 않고 화면에 나온다.
 // 그래서 렌더링 업데이트를 60FPS로 묶는 WebKit에서도 120FPS로 그릴 수 있다.
+// 브라우저는 OffscreenCanvas로 넘긴 캔버스의 크기를 바꾸거나 다시 넘기지 못하게 한다.
+const handedOff = new WeakSet<HTMLCanvasElement>();
+
+function assertDrawable(canvas: HTMLCanvasElement) {
+  if (handedOff.has(canvas)) {
+    throw new Error(
+      "This canvas was handed to a worker and can't be drawn on again. Pass a new canvas element.",
+    );
+  }
+}
+
 function workerRenderer(
   config: ViewConfig,
   createWorker: () => Worker,
@@ -152,6 +163,7 @@ function workerRenderer(
   const size = measure(config.canvas);
   fit(config.canvas, size);
   const canvas = config.canvas.transferControlToOffscreen();
+  handedOff.add(config.canvas);
   const worker = createWorker();
   const post = (message: ViewMessage, transfer: Transferable[] = []) =>
     worker.postMessage(message, transfer);
@@ -406,5 +418,5 @@ class ViewHost {
   }
 }
 
-export { ViewHost };
+export { assertDrawable, ViewHost };
 export type { ViewConfig };

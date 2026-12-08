@@ -72,6 +72,7 @@ interface Active {
   // 직전 이벤트의 offset이다. moved의 delta를 여기서 잰다.
   reported: Point;
   judgement: Judgement;
+  pinched: boolean;
   history: SampleHistory;
 }
 
@@ -241,6 +242,7 @@ function createGroup({
           height: press.rect.height,
         },
         judgement: START,
+        pinched: false,
         reported: START.offset,
         history,
       };
@@ -264,7 +266,7 @@ function createGroup({
         follow(active, sample);
         queue.push(moved(active, sample.at));
       }
-      const tap = !active.judgement.dragged;
+      const tap = !active.judgement.dragged && !active.pinched;
       queue.push({ kind: 'released', ...end(active, sample.at), tap });
       return { tap };
     },
@@ -282,6 +284,9 @@ function createGroup({
       const [a, b] = pair;
       const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      if (active) {
+        active.pinched = true;
+      }
       if (!pinch) {
         pinches += 1;
         pinch = { id: pinches, origin: center, center, scale: 1, distance };

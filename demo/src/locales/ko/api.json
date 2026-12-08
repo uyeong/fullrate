@@ -71,7 +71,7 @@
   "group": {
     "axis": "입력을 받을 축. `either`는 `tapSlop`을 처음 넘을 때 더 많이 움직인 축으로 고정",
     "elements": "그룹에 추가할 요소 목록. 요소를 그대로 넣거나 `{ element, id, axis }`로 지정",
-    "pinch": "두 번째 포인터를 핀치로 받을지 여부. 켜면 `Frame.pinch`를 제공하고 브라우저의 화면 확대를 막음",
+    "pinch": "두 번째 포인터를 핀치로 받을지 여부. 켜면 `Frame.pinch`를 제공함. 브라우저의 화면 확대는 켜지 않아도 그룹 요소에서 막음",
     "onFrame": "프레임마다 호출될 함수"
   },
   "element": {
@@ -98,7 +98,7 @@
     "addScroll": "스크롤 영역 추가. `config`는 `scrolls[name]`과 같은 형태. 이미 있는 이름이면 오류",
     "removeScroll": "스크롤 영역 제거. 없는 이름이면 오류",
     "configure": "설정 변경. `driver`를 넣으면 `TypeError`. 판정 값은 다음 `pressed` 이벤트부터 적용",
-    "setView": "그리기 설정 지정 또는 변경. `null`이면 그리기 중단",
+    "setView": "그리기 설정 지정 또는 변경. `null`이면 그리기 중단. 워커에서 그린 캔버스는 다시 쓸 수 없으므로, 바꿀 때는 새 캔버스 요소를 넘김",
     "post": "그리기 모듈에 앱 상태 전달. 보낼 때 복제. 그리기 설정이 없으면 오류",
     "destroy": "그룹, 스크롤 영역, 그리기를 모두 정리"
   },
@@ -124,7 +124,7 @@
     "rect": "누를 때 측정한 요소 영역(뷰포트 기준)",
     "velocity": "`released`, `cancelled`에서 제공. 속도(초당 CSS 픽셀)",
     "lock": "`released`, `cancelled`에서 제공. `axis: either`에서 고정한 축",
-    "tap": "`released`에서 제공. `tapSlop` 안에서 손을 뗐는지 여부. 탭이면 요소에 `click` 발생",
+    "tap": "`released`에서 제공. 핀치 없이 `tapSlop` 안에서 손을 뗐는지 여부. 탭이면 요소에 `click` 발생",
     "delta": "`moved`에서 제공. 모두 더하면 `offset`"
   },
   "frame": {
@@ -182,6 +182,7 @@
     "noChildren": "자식 요소를 그릴 수 없는 요소(`canvas`, `img`, `input` 등)를 그룹에 추가",
     "duplicate": "같은 이름의 그룹이나 스크롤 영역을 다시 추가, 같은 요소를 다시 추가",
     "missing": "없는 이름이나 요소를 조회하거나 제거",
-    "postWithoutView": "그리기 설정 없이 `post()`를 호출"
+    "postWithoutView": "그리기 설정 없이 `post()`를 호출",
+    "reusedCanvas": "워커로 넘긴 캔버스를 다시 그리기 대상으로 정함"
   }
 }

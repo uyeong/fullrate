@@ -155,8 +155,28 @@ function listen(
     const unlisten = listenPointer(element, element, axis, sink);
     return pinch ? both(unlisten, listenPinch(element, sink)) : unlisten;
   }
-  const unlisten = listenTouch(loop, element, axis, sink);
+  const unlisten = both(
+    listenTouch(loop, element, axis, sink),
+    blockZoom(element),
+  );
   return pinch ? both(unlisten, listenTouchPinch(element, sink)) : unlisten;
+}
+
+// pointer 드라이버가 touch-action으로 막는 것과 같게, pinch 설정과 상관없이 막는다.
+function blockZoom(element: HTMLElement) {
+  const onMove = (event: TouchEvent) => {
+    if (event.touches.length > 1) {
+      event.preventDefault();
+    }
+  };
+  // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다.
+  const onGesture = (event: Event) => event.preventDefault();
+  element.addEventListener('touchmove', onMove, { passive: false });
+  element.addEventListener('gesturestart', onGesture);
+  return () => {
+    element.removeEventListener('touchmove', onMove);
+    element.removeEventListener('gesturestart', onGesture);
+  };
 }
 
 // 스크롤 위치로는 두 손가락 사이의 거리를 알 수 없으므로, 핀치는 터치 이벤트로 읽는다. iOS는 터치 이벤트를 1초에 60번 보낸다.
@@ -168,29 +188,21 @@ function listenTouchPinch(element: HTMLElement, sink: InputSink) {
       sink.pinch(null);
       return;
     }
-    // 두 손가락으로 끌면 브라우저가 화면을 확대하거나 스크롤하므로 막는다.
-    if (event.type === 'touchmove') {
-      event.preventDefault();
-    }
     sink.pinch([
       { x: a.clientX, y: a.clientY },
       { x: b.clientX, y: b.clientY },
     ]);
   };
-  // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다.
-  const onGesture = (event: Event) => event.preventDefault();
   const types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
   for (const type of types) {
     element.addEventListener(type, onTouch as EventListener, {
-      passive: false,
+      passive: true,
     });
   }
-  element.addEventListener('gesturestart', onGesture);
   return () => {
     for (const type of types) {
       element.removeEventListener(type, onTouch as EventListener);
     }
-    element.removeEventListener('gesturestart', onGesture);
   };
 }
 
@@ -295,7 +307,7 @@ function listenTouch(
     event.stopImmediatePropagation();
     event.preventDefault();
     if (target) {
-      forwardClick(element, overlay, target);
+      forwardClick(element, overlay, target, event);
     }
   };
   const onScroll = () => loop.wake();
@@ -331,17 +343,19 @@ function listenTouch(
 }
 
 // 오버레이가 요소를 덮고 있으므로, 탭의 click은 오버레이 아래에 있던 요소로 넘긴다.
+// element.click()은 detail이 0인 click을 보내 키보드 click과 구별되지 않으므로, 브라우저가 보낸 click을 본떠 보낸다.
 function forwardClick(
   element: HTMLElement,
   overlay: HTMLElement,
   point: Point,
+  original: MouseEvent,
 ) {
   overlay.style.pointerEvents = 'none';
   const below = document.elementFromPoint?.(point.x, point.y);
   overlay.style.pointerEvents = '';
   const target =
     below instanceof HTMLElement && element.contains(below) ? below : element;
-  target.click();
+  target.dispatchEvent(new MouseEvent('click', original));
 }
 
 export { ScrollDriver };

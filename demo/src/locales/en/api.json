@@ -71,7 +71,7 @@
   "group": {
     "axis": "Axis that accepts input. `either` locks to whichever axis moved more when `tapSlop` is first exceeded.",
     "elements": "Elements to add to the group. Pass an element as is, or as `{ element, id, axis }`.",
-    "pinch": "Whether to track a second pointer as a pinch. When enabled, `Frame.pinch` is provided and browser page zoom is blocked.",
+    "pinch": "Whether to track a second pointer as a pinch. When enabled, `Frame.pinch` is provided. Browser page zoom is blocked on group elements either way.",
     "onFrame": "Called every frame."
   },
   "element": {
@@ -98,7 +98,7 @@
     "addScroll": "Adds a scroll area. `config` has the same shape as `scrolls[name]`. Throws if the name is already taken.",
     "removeScroll": "Removes a scroll area. Throws if the name doesn't exist.",
     "configure": "Changes settings. Throws a `TypeError` if `driver` is included. Gesture thresholds take effect from the next `pressed` event.",
-    "setView": "Sets or replaces the drawing settings. Pass `null` to stop drawing.",
+    "setView": "Sets or replaces the drawing settings. Pass `null` to stop drawing. A canvas drawn in a worker can't be drawn on again; pass a new canvas element to replace it.",
     "post": "Sends app state to the drawing module. The value is copied when sent. Throws if no drawing settings are set.",
     "destroy": "Tears down all groups, scroll areas, and drawing."
   },
@@ -124,7 +124,7 @@
     "rect": "Element bounds measured at press time, relative to the viewport.",
     "velocity": "Provided on `released` and `cancelled`. Velocity in CSS pixels per second.",
     "lock": "Provided on `released` and `cancelled`. The axis locked under `axis: either`.",
-    "tap": "Provided on `released`. Whether the pointer was released within `tapSlop`. On a tap, the element receives a `click`.",
+    "tap": "Provided on `released`. Whether the pointer was released within `tapSlop` with no pinch in between. On a tap, the element receives a `click`.",
     "delta": "Provided on `moved`. All deltas sum to `offset`."
   },
   "frame": {
@@ -182,6 +182,7 @@
     "noChildren": "An element that can't render children (`canvas`, `img`, `input`, and so on) is added to a group",
     "duplicate": "A group or scroll area is added again under an existing name, or the same element is added twice",
     "missing": "A name or element that doesn't exist is looked up or removed",
-    "postWithoutView": "`post()` is called without drawing settings"
+    "postWithoutView": "`post()` is called without drawing settings",
+    "reusedCanvas": "A canvas that was handed to a worker is set as a drawing target again"
   }
 }

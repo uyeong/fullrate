@@ -241,15 +241,6 @@ describe('scroll 드라이버: 핀치', () => {
       true,
     ]);
   });
-  it('pinch를 켜지 않은 그룹은 브라우저의 기본 동작을 막지 않는다', () => {
-    const { overlay } = setup();
-    const gesture = new Event('gesturestart', {
-      bubbles: true,
-      cancelable: true,
-    });
-    overlay.dispatchEvent(gesture);
-    expect(gesture.defaultPrevented).toBe(false);
-  });
 });
 
 describe('scroll 드라이버: click과 접근성', () => {

@@ -182,19 +182,19 @@ serveView(view);
 
 ### 메서드
 
-| 메서드                                                                | 하는 일                                                 |
-| --------------------------------------------------------------------- | ------------------------------------------------------- |
-| `group(name)`                                                         | 그룹 찾기. 반환값으로 아래 그룹 메서드를 호출           |
-| `addGroup(name, groupConfig)`                                         | 그룹 더하기. `groupConfig`는 `groups[name]`과 같은 모양 |
-| `removeGroup(name)`                                                   | 그룹 없애기                                             |
-| `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | 스크롤 영역 찾기, 더하기, 없애기                        |
-| `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 `pressed` 이벤트부터        |
-| `setView(viewConfig \| null)`                                         | 그리기 대상 정하기, 바꾸기, 끄기                        |
-| `post(data)`                                                          | 그리기 모듈에 앱 상태 보내기. 보낼 때 복제              |
-| `destroy()`                                                           | 모두 정리. 화면을 떠날 때 호출                          |
-| 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`         |
-| 그룹의 `configure({ axis, pinch })`                                   | 축이나 핀치 바꾸기. 다음 `pressed` 이벤트부터           |
-| 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 반환값인 함수를 호출하면 그만 받기       |
+| 메서드                                                                | 하는 일                                                                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `group(name)`                                                         | 그룹 찾기. 반환값으로 아래 그룹 메서드를 호출                                                      |
+| `addGroup(name, groupConfig)`                                         | 그룹 더하기. `groupConfig`는 `groups[name]`과 같은 모양                                            |
+| `removeGroup(name)`                                                   | 그룹 없애기                                                                                        |
+| `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | 스크롤 영역 찾기, 더하기, 없애기                                                                   |
+| `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 `pressed` 이벤트부터                                                   |
+| `setView(viewConfig \| null)`                                         | 그리기 대상 정하기, 바꾸기, 끄기. 워커에서 그린 캔버스는 다시 쓸 수 없으므로 새 캔버스 요소를 넘김 |
+| `post(data)`                                                          | 그리기 모듈에 앱 상태 보내기. 보낼 때 복제                                                         |
+| `destroy()`                                                           | 모두 정리. 화면을 떠날 때 호출                                                                     |
+| 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`                                                    |
+| 그룹의 `configure({ axis, pinch })`                                   | 축이나 핀치 바꾸기. 다음 `pressed` 이벤트부터                                                      |
+| 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 반환값인 함수를 호출하면 그만 받기                                                  |
 
 ### 오류
 
@@ -202,7 +202,7 @@ fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진�
 
 - `RangeError`: 설정 값이 범위를 벗어나거나 유한한 수가 아님(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, `'x'`, `'y'`, `'both'`, `'either'`가 아닌 `axis`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`)
 - `TypeError`: `configure()`에 `driver`를 넣음, 자식을 그리지 않는 요소를 그룹에 넣음
-- `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 호출함
+- `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 호출함, 워커로 넘긴 캔버스를 다시 그리기 대상으로 정함
 
 예외는 `view.load`가 실패할 때다. 비동기로 일어나므로, fullrate는 오류를 던지지 않고 콘솔에 남긴 뒤 그리지 않는다.
 
@@ -231,7 +231,7 @@ fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진�
 
 ### 확대와 축소(이미지 크게 보기, 지도)
 
-- 그룹에 `pinch: true`를 준다. 두 번째 포인터가 닿으면 프레임의 `pinch`가 `{ id, origin, center, scale }`이 된다. fullrate는 이때 브라우저의 화면 확대를 막는다.
+- 그룹에 `pinch: true`를 준다. 두 번째 포인터가 닿으면 프레임의 `pinch`가 `{ id, origin, center, scale }`이 된다. fullrate는 `pinch` 설정과 상관없이 그룹 요소에서 브라우저의 화면 확대를 막는다.
 - 그리기 모듈은 `pinch.id`가 바뀌면 새 핀치로 보고, `origin` 자리의 그림 좌표와 그때의 배율을 기억한다. 그 뒤로는 배율에 `scale`을 곱하고, 기억한 그림 좌표가 `center` 아래에 오게 그린다.
 - 핀치하는 동안에는 `pointer.offset`으로 끌지 않는다. 두 번째 포인터 때문에 첫 포인터의 거리가 튀기 때문이다. 핀치가 끝났는데 포인터가 남아 있으면, 지금 위치에서 `pointer.offset`을 뺀 값을 새 기준점으로 잡아 이어 끈다.
 - 손을 떼면 배율을 허용 범위 안으로 되돌린다. 범위를 조금 넘게 키우거나 줄이게 두면 고무줄처럼 느껴진다.
@@ -261,6 +261,7 @@ fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진�
 - **CSS를 기본값처럼 믿지 않는다.** `pointer` 드라이버는 그룹 요소에 `axis`에 맞는 `touch-action`을 건다. `scroll` 드라이버는 `touch-action`을 건드리지 않고 스크롤 영역으로 입력을 받는다. 그래서 그룹 요소에는 `touch-action`을 따로 걸지 않는다.
 - **화면 갱신 횟수는 60에 머문다.** Apple의 WebKit에서 메인 스레드의 rAF는 1초에 60번이다. 120FPS인지는 그리기 모듈이 그린 횟수로 확인한다. 웹에는 화면에 실제로 나온 프레임을 알려 주는 API가 없다.
 - **iOS 16.0~16.3에는 `transferControlToOffscreen()`이 없다.** 이때는 메인 스레드에서 그리고 60FPS에 머문다. 오류는 나지 않는다.
+- **워커에서 그린 캔버스는 다시 쓸 수 없다.** Apple의 WebKit에서는 캔버스를 `OffscreenCanvas`로 워커에 넘기는데, 브라우저는 넘긴 캔버스의 크기를 바꾸거나 다시 넘기지 못하게 한다. 그리기 대상을 바꾸거나 `Fullrate`를 다시 만들 때는 새 캔버스 요소를 만든다. Apple의 WebKit에서만 일어나므로, 그리기 대상을 바꾸는 코드는 iPhone에서 확인한다.
 - **패키지는 ESM 전용이다.** CommonJS 빌드가 없어 `require('fullrate')`는 실패한다. `import`로 가져오고, CommonJS로 도는 테스트 도구는 ESM을 쓰도록 설정한다.
 - **타입 선언은 TypeScript 5.4 이상이 필요하다.** 타입 선언이 `NoInfer`를 쓰므로, 5.3 이하에서는 타입 검사가 실패한다.
 

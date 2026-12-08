@@ -46,7 +46,6 @@ function createPacer() {
 class ReadLoop implements FrameScheduler {
   readonly #config: ResolvedConfig;
   readonly #plan: Plan;
-  readonly #slot: number;
   readonly #readers = new Set<Reader>();
   #frame: (() => void) | null = null;
   #running = false;
@@ -61,7 +60,10 @@ class ReadLoop implements FrameScheduler {
   constructor(config: ResolvedConfig, plan: Plan) {
     this.#config = config;
     this.#plan = plan;
-    this.#slot = 1000 / config.displayHz / config.samplesPerFrame;
+  }
+
+  get #slot() {
+    return 1000 / this.#config.displayHz / this.#config.samplesPerFrame;
   }
 
   now() {

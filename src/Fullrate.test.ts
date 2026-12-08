@@ -345,7 +345,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       advance(FRAME_MS);
       expect(find('released')?.tap).toBe(tap);
     });
-    it('탭이면 요소에 click이 발생한다', () => {
+    it('탭이면 요소에 click이 발생하고, 키보드 click과 구별되게 detail이 1 이상이다', () => {
       const dms = element();
       new Fullrate({ groups: { tabs: { elements: [dms] } } });
       const onClick = vi.fn();
@@ -355,6 +355,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       release(dms, 100, 50);
       click(dms);
       expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onClick.mock.calls[0]?.[0]).toMatchObject({ detail: 1 });
     });
     it('손을 뗀 위치가 마지막으로 움직인 위치와 다르면 moved를 먼저 알리고, released의 offset은 그 moved와 같다', () => {
       const dms = element();
@@ -603,6 +604,54 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
       advance(FRAME_MS);
       expect(frames.at(-1)?.pinch).toMatchObject({ id: 1, scale: 1 });
+    });
+    it.skipIf(driver === 'pointer')(
+      'pinch를 켜지 않은 그룹도 두 손가락 제스처로 화면이 확대되지 않게 막는다',
+      () => {
+        const photo = element();
+        new Fullrate({ groups: { photo: { elements: [photo] } } });
+        press(photo, 100, 100);
+        advance(FRAME_MS);
+        const move = new Event('touchmove', {
+          bubbles: true,
+          cancelable: true,
+        });
+        Object.defineProperty(move, 'touches', {
+          value: [
+            { identifier: 1, clientX: 100, clientY: 100 },
+            { identifier: 2, clientX: 200, clientY: 100 },
+          ],
+        });
+        Object.defineProperty(move, 'changedTouches', { value: [] });
+        surfaceOf(photo).dispatchEvent(move);
+        const gesture = new Event('gesturestart', {
+          bubbles: true,
+          cancelable: true,
+        });
+        photo.dispatchEvent(gesture);
+        expect([move.defaultPrevented, gesture.defaultPrevented]).toEqual([
+          true,
+          true,
+        ]);
+      },
+    );
+    it('첫 포인터를 움직이지 않아도, 핀치가 섞인 누르기는 손을 뗄 때 탭으로 보지 않는다', () => {
+      const photo = element();
+      const { onFrame, find } = recorder();
+      new Fullrate({
+        groups: { photo: { pinch: true, elements: [photo], onFrame } },
+      });
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      second('move', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      second('up', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      release(photo, 100, 100);
+      advance(FRAME_MS);
+      expect(find('released')?.tap).toBe(false);
     });
     it('pinch를 켜지 않은 그룹은 두 번째 포인터를 무시하고 pinch가 늘 null이다', () => {
       const photo = element();
@@ -915,6 +964,29 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       advance(FRAME_MS);
       expect(all('moved').at(-1)?.offset).toEqual({ x: 30, y: 0 });
     });
+    it.skipIf(driver === 'pointer')(
+      'displayHz를 바꾸면 scroll 드라이버가 onFrame을 호출하는 빠르기도 바뀐다',
+      () => {
+        const el = element();
+        const { onFrame, frames } = recorder();
+        const fullrate = new Fullrate({
+          groups: { tabs: { elements: [el], onFrame } },
+        });
+        const count = () => {
+          press(el, 100, 50);
+          const before = frames.length;
+          advance(1000);
+          const counted = frames.length - before;
+          release(el, 100, 50);
+          advance(1000);
+          return counted;
+        };
+        const atDefault = count();
+        fullrate.configure({ displayHz: 30 });
+        const at30 = count();
+        expect(at30 / atDefault).toBeCloseTo(30 / 120, 1);
+      },
+    );
     it('이미 있는 이름으로 그룹을 더하면 오류로 거부한다', () => {
       const fullrate = new Fullrate({ groups: { tabs: {} } });
       expect(() => fullrate.addGroup('tabs')).toThrow(Error);

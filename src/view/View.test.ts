@@ -706,6 +706,33 @@ describe('그리기: 경로 고르기와 메서드', () => {
     fullrate.setView(null);
     expect(() => fullrate.post({ selected: 2 })).toThrow(Error);
   });
+  it('워커로 넘긴 캔버스로 그리기 대상을 다시 정하면 오류로 알리고, 그리던 대상은 그대로 그린다', async () => {
+    const first: Drawn = { contexts: [], frames: [] };
+    const second: Drawn = { contexts: [], frames: [] };
+    const target = canvas();
+    const fullrate = new Fullrate({
+      view: { canvas: target, ...paths.워커(spec(first)) },
+    });
+    await advance(FRAME_MS);
+    expect(() =>
+      fullrate.setView({ canvas: target, ...paths.워커(spec(second)) }),
+    ).toThrow(Error);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect(first.frames.at(-1)?.data).toEqual({ selected: 1 });
+    expect(second.contexts).toHaveLength(0);
+  });
+  it('워커로 넘긴 캔버스는 Fullrate를 없앤 뒤에도 새 Fullrate의 그리기 대상으로 쓸 수 없다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const target = canvas();
+    new Fullrate({
+      view: { canvas: target, ...paths.워커(spec(drawn)) },
+    }).destroy();
+    expect(
+      () =>
+        new Fullrate({ view: { canvas: target, ...paths.워커(spec(drawn)) } }),
+    ).toThrow(Error);
+  });
   it('모듈을 가져오는 동안 그리기 대상을 바꾸면 이전 모듈의 setup은 호출하지 않는다', async () => {
     const first: Drawn = { contexts: [], frames: [] };
     const second: Drawn = { contexts: [], frames: [] };
