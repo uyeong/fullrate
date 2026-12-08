@@ -24,7 +24,7 @@ const showcase: Showcase = {
   summary:
     '0부터 100까지 값을 고르는 가로 슬라이더다. 트랙을 누르면 그 자리로 값이 옮겨 가고, 손잡이를 끌면 손가락을 따라간다. 끝을 넘어 끌면 고무줄처럼 늘어났다가 손을 떼면 제자리로 돌아온다. 방향키로도 값을 바꿀 수 있다.',
   file: 'slider',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const panel = document.createElement('div');
     const output = document.createElement('output');
@@ -103,6 +103,7 @@ const showcase: Showcase = {
       commit(next(Math.round(data.value)));
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { slider: { axis: 'x', elements: [track], onFrame } },
       view: {
         canvas,

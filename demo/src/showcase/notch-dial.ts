@@ -23,7 +23,7 @@ const showcase: Showcase = {
   summary:
     '둥근 다이얼을 손가락으로 돌린다. 끄는 동안에는 다이얼이 손가락 각도를 그대로 따라가고, 손을 떼면 한 바퀴를 12칸으로 나눈 노치 가운데 가장 가까운 칸으로 돌아간다. 여러 바퀴를 돌면 그만큼 칸 수가 쌓인다.',
   file: 'notch-dial',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const knob = document.createElement('div');
     const readout = document.createElement('div');
@@ -83,6 +83,7 @@ const showcase: Showcase = {
       }
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { dial: { axis: 'both', elements: [knob], onFrame } },
       view: {
         canvas,

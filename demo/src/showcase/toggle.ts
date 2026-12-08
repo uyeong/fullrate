@@ -34,7 +34,7 @@ const showcase: Showcase = {
   summary:
     '스위치마다 요소를 넣은 그룹 하나로 설정 목록을 만든다. 탭하면 상태가 바뀌고, 손잡이를 끌면 손가락을 따라가다가 손을 뗀 자리에서 가까운 쪽이나 튕긴 쪽으로 넘어간다. 탭과 키보드는 같은 click으로 상태를 바꾼다.',
   file: 'toggle',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const list = document.createElement('ul');
     const hint = document.createElement('p');
@@ -106,6 +106,7 @@ const showcase: Showcase = {
       }
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { toggles: { axis: 'x', elements: buttons, onFrame } },
       view: {
         canvas,

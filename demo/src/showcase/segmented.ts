@@ -16,7 +16,7 @@ const showcase: Showcase = {
   summary:
     '막대 전체를 요소 하나로 넣어 세그먼트 컨트롤을 만든다. 누른 자리로 칸을 고르고, 끄는 동안 유리 렌즈가 손가락을 따라 늘어나다가 손을 떼면 고른 칸으로 돌아간다.',
   file: 'segmented',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const readout = document.createElement('p');
     const bar = document.createElement('div');
@@ -89,6 +89,7 @@ const showcase: Showcase = {
       }
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { segments: { axis: 'x', elements: [bar], onFrame } },
       view: {
         canvas,

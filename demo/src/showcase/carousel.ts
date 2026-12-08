@@ -19,7 +19,7 @@ const showcase: Showcase = {
   summary:
     '가로로 넘기는 캐러셀이다. 끄는 동안 슬라이드가 손가락을 따라오고, 손을 떼면 속도를 보고 한 장까지만 넘긴다. 처음과 마지막 장에서는 고무줄처럼 버티고, 아래 점을 누르면 그 장으로 간다.',
   file: 'carousel',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const track = document.createElement('div');
     const dots = document.createElement('div');
@@ -78,6 +78,7 @@ const showcase: Showcase = {
       }
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { carousel: { axis: 'x', elements: [track], onFrame } },
       view: {
         canvas,

@@ -24,7 +24,7 @@ const showcase: Showcase = {
   summary:
     '받기를 끌어 흘러 다니는 빛 알갱이를 모으고 붉은 불꽃을 피한다. 게임 루프는 그리기 모듈에서 돌고, 손가락을 따라가는 받기와 알갱이를 모두 캔버스에 그린다. 탭하면 시작한다.',
   file: 'game',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const pad = element('div', 'game-pad');
     const hud = element('div', 'game-hud');
@@ -59,6 +59,7 @@ const showcase: Showcase = {
     };
     const onFrame = () => meter.frame();
     const fullrate = new Fullrate({
+      driver,
       groups: { pad: { axis: 'both', elements: [pad], onFrame } },
       view: {
         canvas,

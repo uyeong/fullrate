@@ -39,7 +39,7 @@ const showcase: Showcase = {
   summary:
     '채도와 명도를 고르는 사각형과 색상 띠를 그룹 두 개로 나눠 색 선택기를 만든다. 누른 자리에서 바로 색을 고르고, 끄는 동안에는 손가락 위에 돋보기가 떠서 고른 자리를 크게 보여 준다. 두 그룹이 손가락을 따로 받으므로, 두 손가락으로 사각형과 띠를 함께 끌 수도 있다.',
   file: 'color-picker',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const panel = element('color-picker');
     const square = element('color-picker-square');
@@ -123,6 +123,7 @@ const showcase: Showcase = {
         render();
       };
     const fullrate = new Fullrate({
+      driver,
       groups: {
         square: { axis: 'both', elements: [square], onFrame: follow('square') },
         hue: { axis: 'x', elements: [hue], onFrame: follow('hue') },

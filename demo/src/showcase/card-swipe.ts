@@ -15,7 +15,7 @@ const showcase: Showcase = {
   summary:
     "axis 'either'로 처음 움직인 방향 하나에 잠그는 카드 더미를 만든다. 가로로 밀면 카드가 살짝 기울며 따라오고, 충분히 멀리 또는 빠르게 밀고 떼면 옆으로 날아가 다음 카드가 나온다. 세로로 먼저 끌면 세로로 잠겨 카드가 조금만 들린다.",
   file: 'card-swipe',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const hit = document.createElement('div');
     const caption = document.createElement('p');
@@ -71,6 +71,7 @@ const showcase: Showcase = {
       }
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { cards: { axis: 'either', elements: [hit], onFrame } },
       view: {
         canvas,

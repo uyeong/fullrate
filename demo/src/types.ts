@@ -1,3 +1,5 @@
+import type { Mode } from './modes';
+
 interface Meter {
   // 입력 프레임을 받을 때마다 부른다. 1초마다 받은 횟수를 보여 준다.
   frame(): void;
@@ -21,7 +23,8 @@ interface Showcase {
   summary: string;
   // 쇼케이스 파일 이름(확장자 제외). 코드 보기에서 원본을 찾을 때 쓴다.
   file: string;
-  mount(stage: HTMLElement, meter: Meter): () => void;
+  // driver는 데모에서 고른 모드다. new Fullrate()에 그대로 넘긴다.
+  mount(stage: HTMLElement, meter: Meter, driver: Mode): () => void;
 }
 
 interface MenuItem {

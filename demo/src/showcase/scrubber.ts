@@ -15,7 +15,7 @@ const showcase: Showcase = {
   summary:
     '3분짜리 영상의 타임라인을 끌어 재생 위치를 옮긴다. 트랙을 누른 채 손가락을 위아래로 멀리 뺄수록 같은 거리를 움직여도 재생 위치가 덜 움직여서, 한 장면을 정확히 고를 수 있다.',
   file: 'scrubber',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const root = document.createElement('div');
     const track = document.createElement('div');
@@ -107,6 +107,7 @@ const showcase: Showcase = {
       update();
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { scrubber: { axis: 'both', elements: [track], onFrame } },
       view: {
         canvas,

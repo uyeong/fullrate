@@ -16,7 +16,7 @@ const showcase: Showcase = {
   summary:
     '버튼마다 요소를 넣은 그룹 하나로 탭 바를 만든다. 탭하면 그 탭을 고르고, 끌면 선택 표시가 손가락을 따라가다가 손을 뗀 자리에서 가장 가까운 탭에 멈춘다.',
   file: 'tab-bar',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const bar = document.createElement('div');
     const buttons = LABELS.map((label) => {
@@ -65,6 +65,7 @@ const showcase: Showcase = {
       }
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { tabs: { axis: 'x', elements: buttons, onFrame } },
       view: {
         canvas,

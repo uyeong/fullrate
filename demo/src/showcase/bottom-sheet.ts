@@ -22,7 +22,7 @@ const showcase: Showcase = {
   summary:
     '시트를 위아래로 끌면 손가락을 따라오고, 손을 떼면 속도로 내다본 자리에서 가장 가까운 멈춤점(접힘, 절반, 펼침)에 스프링으로 멈춘다. 끝을 넘어 끌면 고무줄처럼 버티고, 손잡이를 탭하면 접힘과 펼침을 오간다.',
   file: 'bottom-sheet',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const backdrop = document.createElement('div');
     const canvas = document.createElement('canvas');
     const sheet = document.createElement('div');
@@ -104,6 +104,7 @@ const showcase: Showcase = {
       fullrate.post(data);
     };
     const fullrate = new Fullrate({
+      driver,
       groups: { sheet: { axis: 'y', elements: [sheet], onFrame } },
       view: {
         canvas,

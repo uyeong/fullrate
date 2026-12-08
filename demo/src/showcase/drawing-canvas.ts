@@ -18,7 +18,7 @@ const showcase: Showcase = {
   summary:
     '손가락으로 캔버스에 선을 그린다. 한 프레임에 온 샘플을 모두 이어 매끄러운 곡선을 만들고, 빠르게 그을수록 선이 가늘어진다. 그린 선은 다음 획에도 남고, 아래 막대에서 펜 색을 바꾸거나 모두 지운다.',
   file: 'drawing-canvas',
-  mount(stage, meter) {
+  mount(stage, meter, driver) {
     const pad = document.createElement('div');
     const canvas = document.createElement('canvas');
     const tools = document.createElement('div');
@@ -56,6 +56,7 @@ const showcase: Showcase = {
     tools.append(...swatches, clear);
     stage.append(pad, tools);
     const fullrate = new Fullrate({
+      driver,
       groups: { pad: { elements: [pad], onFrame: () => meter.frame() } },
       view: {
         canvas,

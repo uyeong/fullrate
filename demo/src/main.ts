@@ -1,8 +1,10 @@
 import { catalog, menu } from './catalog';
 import { createMeter } from './meter';
+import { createModeSwitch, savedMode } from './modes';
 import { home } from './pages/home';
 import { usage } from './pages/usage';
 
+import type { Mode } from './modes';
 import type { MenuItem, Page, Showcase } from './types';
 
 const sources = import.meta.glob<string>('./showcase/*.ts', {
@@ -73,9 +75,16 @@ function showcasePage(showcase: Showcase): Page {
         details.append(label, pre);
         code.append(details);
       }
-      root.append(header, stage, code);
+      // 모드를 바꾸면 쇼케이스를 정리하고 고른 드라이버로 다시 띄운다.
+      const start = (driver: Mode) => {
+        unmount();
+        stage.replaceChildren();
+        unmount = showcase.mount(stage, meter, driver);
+      };
+      const modes = createModeSwitch(start);
+      root.append(header, modes, stage, code);
       const meter = createMeter(header);
-      const unmount = showcase.mount(stage, meter);
+      let unmount = showcase.mount(stage, meter, savedMode());
       return () => {
         unmount();
         meter.destroy();
