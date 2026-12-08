@@ -29,14 +29,19 @@ interface EventBase {
   at: number;
 }
 
-// moved는 읽은 샘플마다 하나씩 시간순으로 쌓인다. 한 프레임에 여러 개가 올 수 있다.
+// moved는 위치가 바뀐 샘플마다 하나씩 시간순으로 쌓인다. 한 프레임에 여러 개가 올 수 있고, 손가락이 멈춰 있으면 오지 않는다.
 // velocity는 초당 CSS 픽셀이다. 손가락을 멈췄다 떼면 0에 가깝다.
 // tap은 슬롭(tapSlop) 안에서 뗐는지를 알린다. 끈 뒤에는 요소에 click이 가지 않고, 탭이면 간다.
 // cancelled는 브라우저나 다른 제스처가 입력을 가져갔다는 뜻이다. 그때까지의 값을 함께 준다.
 type FullrateEvent =
   | (EventBase & { kind: 'pressed'; rect: DOMRectReadOnly })
   | (EventBase & { kind: 'moved' })
-  | (EventBase & { kind: 'released'; velocity: Point; lock: Lock | null; tap: boolean })
+  | (EventBase & {
+      kind: 'released';
+      velocity: Point;
+      lock: Lock | null;
+      tap: boolean;
+    })
   | (EventBase & { kind: 'cancelled'; velocity: Point; lock: Lock | null });
 
 interface ActivePointer {
@@ -49,7 +54,7 @@ interface ActivePointer {
 }
 
 interface Frame {
-  // 이 프레임의 시각(ms)이다. rAF 타임스탬프를 쓰고, 같은 Fullrate의 그룹은 한 시계를 함께 쓴다.
+  // 이 프레임을 만드는 시각(ms)이다. 기준 시계는 performance.now()이고, 같은 Fullrate의 그룹은 같은 값을 받는다.
   now: number;
   // 지난 프레임 뒤에 쌓인 이벤트다. 모두 at <= now다.
   events: FullrateEvent[];
@@ -63,11 +68,11 @@ interface Controller {
   detach(): void;
 }
 
-// 그룹 하나는 손가락 하나만 다룬다. 핀치 같은 다중 터치는 다루지 않는다.
+// 그룹 하나는 손가락 하나만 다룬다. 누르는 동안 다른 손가락은 무시한다.
 interface ControllerGroup {
   attach(element: HTMLElement, options?: ControllerOptions): Controller;
-  // 손가락이 움직이는 동안 화면 주사율에 맞춰 부른다. 손을 떼고 idleMs 동안 더 부른다.
-  // 손을 뗀 뒤의 주사율은 드라이버마다 다를 수 있다. 돌려받은 함수를 부르면 그만 받는다.
+  // 누르는 동안 화면 주사율에 맞춰 부르고, 손을 뗀 뒤에도 idleMs 동안 더 부른다.
+  // 돌려받은 함수를 부르면 그만 받는다.
   onFrame(listener: (frame: Frame) => void): () => void;
   destroy(): void;
 }

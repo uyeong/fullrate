@@ -22,7 +22,13 @@ function element() {
   return el;
 }
 
-function pointer(type: string, el: HTMLElement, x: number, y: number, pointerId = 1) {
+function pointer(
+  type: string,
+  el: HTMLElement,
+  x: number,
+  y: number,
+  pointerId = 1,
+) {
   el.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
@@ -49,7 +55,9 @@ function release(el: HTMLElement, x: number, y: number) {
 }
 
 function click(el: HTMLElement) {
-  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  el.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, cancelable: true }),
+  );
 }
 
 function advance(ms: number) {
@@ -62,7 +70,10 @@ function record(onFrame: (listener: (frame: Frame) => void) => () => void) {
   const stop = onFrame((frame) => frames.push(frame));
   const events = (): FullrateEvent[] => frames.flatMap((frame) => frame.events);
   const all = <K extends FullrateEvent['kind']>(kind: K) =>
-    events().filter((event): event is Extract<FullrateEvent, { kind: K }> => event.kind === kind);
+    events().filter(
+      (event): event is Extract<FullrateEvent, { kind: K }> =>
+        event.kind === kind,
+    );
   const find = <K extends FullrateEvent['kind']>(kind: K) => all(kind).at(0);
   return { frames, events, all, find, stop };
 }
@@ -132,7 +143,10 @@ describe('탭 바: 버튼마다 컨트롤러를 붙인 그룹', () => {
       offset: { x: 0, y: 0 },
       at: expect.any(Number),
     });
-    expect(frames.at(-1)?.pointer).toMatchObject({ id: 'dms', offset: { x: 0, y: 0 } });
+    expect(frames.at(-1)?.pointer).toMatchObject({
+      id: 'dms',
+      offset: { x: 0, y: 0 },
+    });
   });
   it('누를 때 요소의 위치와 크기를 한 번 알린다', () => {
     const tabs = new Fullrate().group();
@@ -147,7 +161,12 @@ describe('탭 바: 버튼마다 컨트롤러를 붙인 그룹', () => {
     move(dms, 130, 50);
     advance(FRAME_MS);
     // 누른 뒤 요소가 바뀌어도 누른 시점의 값을 준다.
-    expect(find('pressed')?.rect.toJSON()).toMatchObject({ x: 10, y: 20, width: 200, height: 40 });
+    expect(find('pressed')?.rect.toJSON()).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 200,
+      height: 40,
+    });
   });
   it('누른 뒤로 끈 거리를 알린다', () => {
     const tabs = new Fullrate().group();
@@ -172,6 +191,7 @@ describe('탭 바: 버튼마다 컨트롤러를 붙인 그룹', () => {
     tabs.attach(dms, { id: 'dms', axis: 'x' });
     const { frames, find } = record((listener) => tabs.onFrame(listener));
     drag(dms, 100, 130, 10);
+    expect(frames.at(-1)?.pointer?.velocity.x).toBeGreaterThan(500);
     release(dms, 130, 50);
     advance(FRAME_MS);
     const released = find('released');
@@ -187,18 +207,23 @@ describe('탭 바: 버튼마다 컨트롤러를 붙인 그룹', () => {
     expect(released?.velocity.x).toBeLessThan(800);
     expect(frames.at(-1)?.pointer).toBeNull();
   });
-  it('슬롭 안에서 떼면 탭이라고 알린다', () => {
-    const tabs = new Fullrate({ tapSlop: 10 }).group();
+  it.each([
+    ['기본 tapSlop(10px)', 9, true, {}],
+    ['기본 tapSlop(10px)', 10, true, {}],
+    ['기본 tapSlop(10px)', 11, false, {}],
+    ['tapSlop: 30', 20, true, { tapSlop: 30 }],
+  ])('%s에서 %ipx 움직이고 떼면 tap은 %s다', (_, distance, tap, config) => {
+    const tabs = new Fullrate(config).group();
     const dms = element();
     tabs.attach(dms);
     const { find } = record((listener) => tabs.onFrame(listener));
     press(dms, 100, 50);
     advance(FRAME_MS);
-    move(dms, 106, 53);
+    move(dms, 100 + distance, 50);
     advance(FRAME_MS);
-    release(dms, 106, 53);
+    release(dms, 100 + distance, 50);
     advance(FRAME_MS);
-    expect(find('released')?.tap).toBe(true);
+    expect(find('released')?.tap).toBe(tap);
   });
   it('탭이면 요소에 click이 간다', () => {
     const tabs = new Fullrate().group();
@@ -222,6 +247,19 @@ describe('탭 바: 버튼마다 컨트롤러를 붙인 그룹', () => {
     release(dms, 160, 50);
     click(dms);
     expect(onClick).not.toHaveBeenCalled();
+  });
+  it('한 그룹은 손가락 하나만 받고, 누르는 동안 다른 손가락은 무시한다', () => {
+    const tabs = new Fullrate().group();
+    const home = element();
+    const dms = element();
+    tabs.attach(home, { id: 'home' });
+    tabs.attach(dms, { id: 'dms' });
+    const { frames, all } = record((listener) => tabs.onFrame(listener));
+    press(home, 10, 50, 1);
+    press(dms, 100, 50, 2);
+    advance(FRAME_MS);
+    expect(all('pressed').map((event) => event.id)).toEqual(['home']);
+    expect(frames.at(-1)?.pointer?.id).toBe('home');
   });
   it('id를 주지 않으면 붙인 순서를 id로 쓴다', () => {
     const tabs = new Fullrate().group();
@@ -251,7 +289,9 @@ describe('바텀 시트: 세로로 끄는 컨트롤러', () => {
   it('요소 크기를 넘어 끌어도 거리를 자르지 않는다', () => {
     const sheet = new Fullrate().group();
     const el = element();
-    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 200));
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 300, 200),
+    );
     sheet.attach(el, { axis: 'y' });
     const { events } = record((listener) => sheet.onFrame(listener));
     press(el, 100, 100);
@@ -260,8 +300,14 @@ describe('바텀 시트: 세로로 끄는 컨트롤러', () => {
     advance(FRAME_MS);
     move(el, 100, -900);
     advance(FRAME_MS);
-    expect(events().at(-2)).toMatchObject({ kind: 'moved', offset: { x: 0, y: 5000 } });
-    expect(events().at(-1)).toMatchObject({ kind: 'moved', offset: { x: 0, y: -1000 } });
+    expect(events().at(-2)).toMatchObject({
+      kind: 'moved',
+      offset: { x: 0, y: 5000 },
+    });
+    expect(events().at(-1)).toMatchObject({
+      kind: 'moved',
+      offset: { x: 0, y: -1000 },
+    });
   });
 });
 
@@ -275,7 +321,10 @@ describe('이미지 전체 보기: 두 축을 함께 받는 컨트롤러', () =>
     advance(FRAME_MS);
     move(el, 60, 140);
     advance(FRAME_MS);
-    expect(events().at(-1)).toMatchObject({ kind: 'moved', offset: { x: -40, y: 40 } });
+    expect(events().at(-1)).toMatchObject({
+      kind: 'moved',
+      offset: { x: -40, y: 40 },
+    });
   });
 });
 
@@ -289,14 +338,19 @@ describe('카드 스와이프: 처음 움직인 방향으로 잠그는 컨트롤
     advance(FRAME_MS);
     move(el, 106, 103);
     advance(FRAME_MS);
-    expect(events().at(-1)).toMatchObject({ kind: 'moved', offset: { x: 0, y: 0 } });
+    expect(events().at(-1)).toMatchObject({
+      kind: 'moved',
+      offset: { x: 0, y: 0 },
+    });
     expect(frames.at(-1)?.pointer?.lock).toBeNull();
   });
   it('가로로 먼저 움직이면 가로로 잠그고, 세로 거리는 0으로 둔다', () => {
     const cards = new Fullrate({ tapSlop: 10 }).group();
     const el = element();
     cards.attach(el, { axis: 'either' });
-    const { frames, events, find } = record((listener) => cards.onFrame(listener));
+    const { frames, events, find } = record((listener) =>
+      cards.onFrame(listener),
+    );
     press(el, 100, 100);
     advance(FRAME_MS);
     move(el, 130, 105);
@@ -304,10 +358,16 @@ describe('카드 스와이프: 처음 움직인 방향으로 잠그는 컨트롤
     expect(frames.at(-1)?.pointer?.lock).toBe('x');
     move(el, 140, 200);
     advance(FRAME_MS);
-    expect(events().at(-1)).toMatchObject({ kind: 'moved', offset: { x: 40, y: 0 } });
+    expect(events().at(-1)).toMatchObject({
+      kind: 'moved',
+      offset: { x: 40, y: 0 },
+    });
     release(el, 140, 200);
     advance(FRAME_MS);
-    expect(find('released')).toMatchObject({ lock: 'x', offset: { x: 40, y: 0 } });
+    expect(find('released')).toMatchObject({
+      lock: 'x',
+      offset: { x: 40, y: 0 },
+    });
   });
   it('세로로 먼저 움직이면 세로로 잠근다', () => {
     const cards = new Fullrate({ tapSlop: 10 }).group();
@@ -319,7 +379,10 @@ describe('카드 스와이프: 처음 움직인 방향으로 잠그는 컨트롤
     move(el, 104, 130);
     advance(FRAME_MS);
     expect(frames.at(-1)?.pointer?.lock).toBe('y');
-    expect(events().at(-1)).toMatchObject({ kind: 'moved', offset: { x: 0, y: 30 } });
+    expect(events().at(-1)).toMatchObject({
+      kind: 'moved',
+      offset: { x: 0, y: 30 },
+    });
   });
 });
 
@@ -353,7 +416,36 @@ describe('그리기: 샘플과 시각', () => {
     advance(200);
     release(el, 160, 50);
     advance(FRAME_MS);
-    expect(Math.abs(find('released')?.velocity.x ?? Number.NaN)).toBeLessThan(1);
+    expect(Math.abs(find('released')?.velocity.x ?? Number.NaN)).toBeLessThan(
+      1,
+    );
+  });
+  it('velocityWindowMs보다 짧게 멈췄다 떼면 속도가 남는다', () => {
+    const wheel = new Fullrate({ history: { velocityWindowMs: 300 } }).group();
+    const el = element();
+    wheel.attach(el);
+    const { find } = record((listener) => wheel.onFrame(listener));
+    drag(el, 100, 160, 20);
+    advance(200);
+    release(el, 160, 50);
+    advance(FRAME_MS);
+    expect(find('released')?.velocity.x).toBeGreaterThan(500);
+  });
+  it('속도는 최근 history.capacity개의 샘플로 잰다', () => {
+    const wheel = new Fullrate({ history: { capacity: 2 } }).group();
+    const el = element();
+    wheel.attach(el);
+    const { find } = record((listener) => wheel.onFrame(listener));
+    press(el, 0, 50);
+    advance(FRAME_MS);
+    move(el, 10, 50);
+    advance(FRAME_MS);
+    move(el, 50, 50);
+    advance(FRAME_MS);
+    release(el, 50, 50);
+    advance(FRAME_MS);
+    // 마지막 두 샘플은 16ms 사이에 40px을 움직였으므로 초당 2500px이다. 샘플을 모두 쓰면 초당 약 1563px이다.
+    expect(find('released')?.velocity.x).toBeCloseTo(2500, 0);
   });
   it('프레임의 이벤트는 모두 그 프레임 시각보다 먼저 일어났다', () => {
     const canvas = new Fullrate().group();
@@ -384,7 +476,9 @@ describe('그리기: 샘플과 시각', () => {
     press(tabEl, 0, 0, 2);
     advance(FRAME_MS * 3);
     expect(sheetFrames.length).toBeGreaterThan(0);
-    expect(sheetFrames.map((frame) => frame.now)).toEqual(tabFrames.map((frame) => frame.now));
+    expect(sheetFrames.map((frame) => frame.now)).toEqual(
+      tabFrames.map((frame) => frame.now),
+    );
   });
 });
 
@@ -397,21 +491,30 @@ describe('프레임 루프', () => {
     advance(500);
     expect(listener).not.toHaveBeenCalled();
   });
-  it('손을 떼고 idleMs가 지나면 멈춘다', () => {
-    const group = new Fullrate({ idleMs: 200 }).group();
-    const el = element();
-    group.attach(el);
-    const listener = vi.fn();
-    group.onFrame(listener);
-    press(el, 0, 0);
-    advance(FRAME_MS);
-    release(el, 0, 0);
-    advance(400);
-    const calls = listener.mock.calls.length;
-    advance(400);
-    expect(calls).toBeGreaterThan(0);
-    expect(listener).toHaveBeenCalledTimes(calls);
-  });
+  it.each([
+    ['기본값', {}, 400],
+    ['idleMs: 200', { idleMs: 200 }, 200],
+  ])(
+    '손을 떼면 idleMs 동안 빈 프레임을 더 보내고 멈춘다(%s)',
+    (_, config, idleMs) => {
+      const group = new Fullrate(config).group();
+      const el = element();
+      group.attach(el);
+      const { frames } = record((listener) => group.onFrame(listener));
+      press(el, 0, 0);
+      advance(FRAME_MS);
+      release(el, 0, 0);
+      advance(FRAME_MS);
+      const released = frames.length;
+      advance(idleMs - FRAME_MS * 2);
+      expect(frames.length).toBeGreaterThan(released);
+      expect(frames.at(-1)).toMatchObject({ events: [], pointer: null });
+      advance(FRAME_MS * 4);
+      const stopped = frames.length;
+      advance(1000);
+      expect(frames.length).toBe(stopped);
+    },
+  );
   it('구독을 끊으면 더는 부르지 않는다', () => {
     const group = new Fullrate().group();
     const el = element();
@@ -455,6 +558,20 @@ describe('정리', () => {
       lock: null,
     });
     expect(cancelled?.velocity.x).toBeGreaterThan(500);
+    expect(frames.at(-1)?.pointer).toBeNull();
+  });
+  it('누르는 동안 컨트롤러를 떼어 내면 cancelled를 알린다', () => {
+    const group = new Fullrate().group();
+    const el = element();
+    const controller = group.attach(el, { id: 'card' });
+    const { frames, find } = record((listener) => group.onFrame(listener));
+    drag(el, 100, 130, 10);
+    controller.detach();
+    advance(FRAME_MS);
+    expect(find('cancelled')).toMatchObject({
+      id: 'card',
+      offset: { x: 30, y: 0 },
+    });
     expect(frames.at(-1)?.pointer).toBeNull();
   });
   it('떼어 낸 컨트롤러는 입력을 받지 않는다', () => {

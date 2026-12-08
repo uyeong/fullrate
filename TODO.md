@@ -5,27 +5,32 @@
 ## 작업 원칙
 
 - 한국어 글은 모두 [writing 스킬](./.claude/skills/writing/SKILL.md)의 절차를 밟아 쓴다. 코드 주석, 데모 페이지 문구, 스킬 문서도 포함한다.
-- 테스트는 [테스트 작성 규칙](./TESTING.md)을 따른다. 공개 API에서 갈래를 넓히고, 실패를 확인한 뒤 통과시킨다. 커버리지 목표는 70%다.
+- 테스트는 [테스트 작성 규칙](./TESTING.md)을 따른다. 테스트가 곧 명세이므로 명세 커버리지는 100%, 코드 커버리지는 70%가 목표다. 실패를 확인한 뒤 통과시킨다.
 - 단계마다 [마무리 점검](./CLAUDE.md#마무리-점검)을 거친다.
 
 ## 역할 분담
 
-| 담당                     | 범위                                                                                    | 이유                                                       |
-| ------------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 현재 에이전트            | 공통 규칙, 파사드, `ScrollDriver`, 워커 그리기, 통합, 데모 페이지, 스킬                 | 블로그 번역과 데모 구현에서 쌓은 맥락과 경험이 필요한 부분 |
-| 서브에이전트(`pointer`)  | `PointerDriver`, 메인 스레드 그리기                                                     | 표준 API만으로 동작하는 독립 구현                          |
+| 담당                    | 범위                                                                    | 이유                                                       |
+| ----------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 현재 에이전트           | 공통 규칙, 파사드, `ScrollDriver`, 워커 그리기, 통합, 데모 페이지, 스킬 | 블로그 번역과 데모 구현에서 쌓은 맥락과 경험이 필요한 부분 |
+| 서브에이전트(`pointer`) | `PointerDriver`, 메인 스레드 그리기                                     | 표준 API만으로 동작하는 독립 구현                          |
 
 서브에이전트는 `src/drivers/pointer`와 그 테스트만 고친다. `src/core`나 인터페이스를 바꿔야 하면 직접 고치지 않고 현재 에이전트에게 알린다. 두 드라이버가 같은 규칙을 따로 구현하지 않게 하기 위해서다.
 
 ## 0. 준비
 
-- [ ] artifactory 토큰 갱신(사용자)
-- [ ] devDependencies 추가와 설치: typescript, vite, vitest, jsdom, @vitest/coverage-v8, eslint 관련 패키지, prettier, husky, lint-staged
-- [ ] `pnpm test`에서 `Fullrate.test.ts`가 `Fullrate`가 없다는 이유로 실패하는지 확인
-- [ ] 설치 후 첫 커밋(요청이 있을 때)
+- [x] artifactory 토큰 갱신(사용자)
+- [x] devDependencies 추가와 설치: typescript, vite, vitest, jsdom, @vitest/coverage-v8, eslint 관련 패키지, prettier, husky, lint-staged
+- [x] `pnpm test`에서 `Fullrate.test.ts`가 `Fullrate`가 없다는 이유로 실패하는지 확인
+- [x] 설치 후 첫 커밋(요청이 있을 때)
 
 ## 1. 인터페이스 확정과 공통 규칙 (현재 에이전트)
 
+- [ ] [API 설계 원칙](./CLAUDE.md#api-설계-원칙)에 맞춘 공개 API 개편과 명세 테스트
+  - 초기 설정에 `groups`(그룹별 `axis`, `elements`, `onFrame`)와 `view` 추가
+  - 메서드: `addGroup`, `removeGroup`, `group(name)`, `configure`, `post`, `destroy`
+  - 그룹 메서드: `add`, `remove`, `configure`, `onFrame`. `attach`와 `detach`는 `add`와 `remove`로 바꿈
+  - 적용 시점과 거부: 판정 값은 다음 누르기부터, `configure({ driver })`와 같은 이름의 `addGroup`은 오류
 - [ ] 그리기 API 인터페이스와 사용처 관점의 테스트
   - 리뷰에서 나온 안: `fullrate.view(canvas, { module, inputs: [group] })`, `view.post(data)`, `defineView({ setup, frame })`
   - `frame`이 true를 돌려주면 손을 뗀 뒤에도 그리기 루프 유지
@@ -34,29 +39,33 @@
   - 샘플 기록과 속도: `history.capacity`, `history.velocityWindowMs`
   - 제스처 판정: 축 제한, `either` 잠금, `tapSlop` 탭 판정
   - 프레임 큐: 이벤트 쌓기, `at <= now`, `idleMs` 뒤 멈춤, `Fullrate`당 시계 하나(rAF 주입)
-- [ ] `Fullrate` 파사드: 설정 검증, 드라이버 선택, 그룹 생성과 정리
+- [x] `Fullrate` 파사드: 설정 검증, 드라이버 선택, 그룹 생성과 정리
 
 ## 2. 드라이버 구현 (병렬)
 
 ### 2-1. `PointerDriver` (서브에이전트)
 
-- [ ] 포인터 이벤트, `setPointerCapture`, `getCoalescedEvents()`(없으면 이벤트 위치 하나)
-- [ ] `axis`에 맞는 `touch-action` 설정
-- [ ] 끈 뒤 click 차단, 탭이면 click 통과
-- [ ] `pointercancel`과 포인터 캡처 해제를 `cancelled`로 연결
+- [x] 포인터 이벤트, `setPointerCapture`, `getCoalescedEvents()`(없으면 이벤트 위치 하나)
+- [x] `axis`에 맞는 `touch-action` 설정
+- [x] 끈 뒤 click 차단, 탭이면 click 통과
+- [x] `pointercancel`과 포인터 캡처 해제를 `cancelled`로 연결
 - [ ] 메인 스레드 rAF 그리기
-- [ ] `Fullrate.test.ts` 전체 통과. 드라이버만의 동작(`touch-action`, `getCoalescedEvents()` 없는 환경)은 파사드 테스트의 갈래로 추가
+- [ ] 기기 확인: 끈 뒤 click을 막는 300ms가 Android Chrome에서 충분한지, `event.timeStamp`를 쓰지 않아 생기는 시각 오차가 문제없는지
+- [x] `Fullrate.test.ts` 전체 통과. 드라이버만의 동작(`touch-action`, `getCoalescedEvents()` 없는 환경)은 파사드 테스트의 갈래로 추가
 
 ### 2-2. `ScrollDriver` (현재 에이전트)
 
-- [ ] 투명 스크롤 영역 오버레이(`aria-hidden`, `tabindex="-1"`)와 다시 가운데 맞추기
-- [ ] vsync에 맞춘 읽기 루프: rAF 타임스탬프, `MessageChannel`과 `setTimeout`, `leadMs`, `samplesPerFrame`
-- [ ] 빈 rAF 루프와 화면 주사율 유지용 숨긴 스크롤러(`boost`)
-- [ ] 기기 픽셀 비율에 맞춘 스크롤 영역 확대로 소수 단위 읽기
-- [ ] 터치 슬롭과 끝단 바운스 보정: offset을 `PointerDriver`와 같은 값으로 맞춤
-- [ ] 탭이면 원래 요소에 click 전달
+- [x] 투명 스크롤 영역 오버레이(`aria-hidden`, `tabindex="-1"`)와 다시 가운데 맞추기
+- [x] vsync에 맞춘 읽기 루프: rAF 타임스탬프, `MessageChannel`과 `setTimeout`, `leadMs`, `samplesPerFrame`
+- [x] 빈 rAF 루프와 화면 주사율 유지용 숨긴 스크롤러(`boost`)
+- [x] 기기 픽셀 비율에 맞춘 스크롤 영역 확대로 소수 단위 읽기
+- [x] 터치 슬롭과 끝단 바운스 보정: offset을 `PointerDriver`와 같은 값으로 맞춤
+- [x] 탭이면 원래 요소에 click 전달
+- [x] 명세 테스트: 소수 단위 offset, 터치 슬롭과 끝단 바운스 보정, README 설정표의 `displayHz`, `samplesPerFrame`, `leadMs`, `boost`
+- [ ] macOS Safari의 마우스와 트랙패드 입력: 지금은 터치만 받음. 통합 단계에서 `PointerDriver`의 포인터 입력을 함께 쓰는 방법 결정
 - [ ] 워커 `OffscreenCanvas` 그리기, Safari 16.4 미만은 메인 스레드로 대체
-- [ ] 파사드 테스트를 `scroll` 드라이버로도 실행. jsdom에서 만들 수 없는 스크롤 보정과 읽기 시각 계산은 `src/core` 규칙으로 직접 테스트
+- [x] `scroll` 드라이버 명세 테스트: 가짜 스크롤로 파사드에서 검증(`ScrollDriver.test.ts`). 읽기 시각 계산은 `src/core/vsync.test.ts`로 직접 테스트
+- [ ] 파사드 테스트(`Fullrate.test.ts`)를 `scroll` 드라이버로도 실행(3. 통합)
 - [ ] ProMotion 화면의 iPhone에서 읽기 횟수와 그리기 횟수 확인
 
 ## 3. 통합 (현재 에이전트)
@@ -64,7 +73,8 @@
 - [ ] 두 드라이버 대조: 같은 입력에 같은 이벤트를 내는지 확인
 - [ ] 두 드라이버에 겹친 코드를 `src/core`로 이동
 - [ ] `Fullrate.test.ts`를 두 드라이버에 모두 실행(가능한 범위)
-- [ ] 커버리지 70% 확인
+- [ ] 명세 커버리지 100% 확인: `Driver.ts` 주석과 README 설정표의 약속마다 테스트가 있는지 대조
+- [ ] 코드 커버리지 70% 확인
 - [ ] README 구조 설명과 사용법 갱신
 
 ## 4. 데모 페이지 (현재 에이전트)

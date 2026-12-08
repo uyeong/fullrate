@@ -61,7 +61,9 @@ function resolveConfig(config: FullrateConfig = {}): ResolvedConfig {
     history: { ...DEFAULT_CONFIG.history, ...config.history },
   };
   if (!DRIVERS.includes(resolved.driver)) {
-    throw new RangeError(`driver는 ${DRIVERS.join(', ')} 중 하나여야 한다: ${resolved.driver}`);
+    throw new RangeError(
+      `driver는 ${DRIVERS.join(', ')} 중 하나여야 한다: ${resolved.driver}`,
+    );
   }
   assertPositive('displayHz', resolved.displayHz);
   assertPositive('samplesPerFrame', resolved.samplesPerFrame);

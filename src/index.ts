@@ -1,4 +1,10 @@
-export type { DriverKind, FullrateConfig, HistoryConfig, ResolvedConfig } from './config/config';
+export { Fullrate } from './Fullrate';
+export type {
+  DriverKind,
+  FullrateConfig,
+  HistoryConfig,
+  ResolvedConfig,
+} from './config/config';
 export type {
   ActivePointer,
   Axis,

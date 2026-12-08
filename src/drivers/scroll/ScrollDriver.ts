@@ -1,0 +1,274 @@
+import { ReadLoop } from './ReadLoop';
+import { FrameClock } from '../../core/clock';
+import { createGroup } from '../../core/group';
+import { calibrate, offsetOf, UNCALIBRATED } from '../../core/tracking';
+import { nextReadAt } from '../../core/vsync';
+
+import type { ResolvedConfig } from '../../config/config';
+import type { InputSink } from '../../core/group';
+import type { AxisTracking } from '../../core/tracking';
+import type { Axis, ControllerGroup, Driver, Point } from '../Driver';
+
+// 스크롤 영역의 여유 거리(CSS 픽셀). 가운데에서 시작해 양쪽으로 이만큼 끌 수 있다.
+// 끝단에 닿으면 터치 이벤트의 위치로 대신 읽으므로, 이 값은 읽기 정밀도에만 영향을 준다.
+const SLACK = 20000;
+const OVERLAY = 'data-fullrate-overlay';
+const STYLE = `[${OVERLAY}]{scrollbar-width:none}[${OVERLAY}]::-webkit-scrollbar{display:none}`;
+
+interface Tracking {
+  identifier: number;
+  start: Point;
+  // 마지막으로 그룹에 넘긴 위치. 읽은 값이 같으면 다시 넘기지 않는다.
+  last: Point;
+  touch: Point;
+  x: AxisTracking;
+  y: AxisTracking;
+}
+
+interface ScrollReading {
+  delta: Point;
+  edge: { x: boolean; y: boolean };
+}
+
+function injectStyle(doc: Document) {
+  if (doc.querySelector(`style[${OVERLAY}]`)) {
+    return;
+  }
+  const style = doc.createElement('style');
+  style.setAttribute(OVERLAY, '');
+  style.textContent = STYLE;
+  doc.head.append(style);
+}
+
+// scrollLeft와 scrollTop은 정수로 반올림된다. 그래서 스크롤 영역을 기기 픽셀 비율(dpr)만큼 키우고 CSS로 1/dpr만큼 줄인다.
+// 그러면 정수 1이 1/dpr CSS 픽셀이 되어, 기기 픽셀 단위로 읽을 수 있다.
+function createOverlay(axis: Axis, dpr: number) {
+  const overlay = document.createElement('div');
+  const plane = document.createElement('div');
+  const scrollsX = axis !== 'y';
+  const scrollsY = axis !== 'x';
+  overlay.setAttribute(OVERLAY, '');
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.tabIndex = -1;
+  Object.assign(overlay.style, {
+    position: 'absolute',
+    left: '0',
+    top: '0',
+    width: `${100 * dpr}%`,
+    height: `${100 * dpr}%`,
+    transform: `scale(${1 / dpr})`,
+    transformOrigin: '0 0',
+    overflowX: scrollsX ? 'scroll' : 'hidden',
+    overflowY: scrollsY ? 'scroll' : 'hidden',
+    overscrollBehavior: 'contain',
+    zIndex: '2147483647',
+  });
+  Object.assign(plane.style, {
+    width: `calc(100% + ${SLACK * 2 * dpr}px)`,
+    height: `calc(100% + ${SLACK * 2 * dpr}px)`,
+  });
+  overlay.append(plane);
+  return overlay;
+}
+
+function center(overlay: HTMLElement, dpr: number) {
+  overlay.scrollLeft = SLACK * dpr;
+  overlay.scrollTop = SLACK * dpr;
+}
+
+function readScroll(overlay: HTMLElement, dpr: number): ScrollReading {
+  const {
+    scrollLeft,
+    scrollTop,
+    scrollWidth,
+    scrollHeight,
+    clientWidth,
+    clientHeight,
+  } = overlay;
+  return {
+    delta: {
+      x: (SLACK * dpr - scrollLeft) / dpr,
+      y: (SLACK * dpr - scrollTop) / dpr,
+    },
+    edge: {
+      x: scrollLeft <= 0 || scrollLeft >= scrollWidth - clientWidth,
+      y: scrollTop <= 0 || scrollTop >= scrollHeight - clientHeight,
+    },
+  };
+}
+
+function touchOf(event: TouchEvent, identifier: number) {
+  const touches = [
+    ...Array.from(event.changedTouches),
+    ...Array.from(event.touches),
+  ];
+  return touches.find((touch) => touch.identifier === identifier);
+}
+
+class ScrollDriver implements Driver {
+  readonly kind = 'scroll';
+  #config: ResolvedConfig | null = null;
+  #loop: ReadLoop | null = null;
+  #clock: FrameClock | null = null;
+
+  init(config: ResolvedConfig) {
+    this.#config = config;
+    this.#loop = new ReadLoop(config, nextReadAt);
+    this.#clock = new FrameClock(this.#loop);
+  }
+
+  group(): ControllerGroup {
+    if (!this.#config || !this.#loop || !this.#clock) {
+      throw new Error('init()을 먼저 불러야 한다.');
+    }
+    const loop = this.#loop;
+    return createGroup({
+      config: this.#config,
+      clock: this.#clock,
+      listen: (element, axis, sink) => listen(loop, element, axis, sink),
+    });
+  }
+
+  destroy() {
+    this.#loop?.destroy();
+  }
+}
+
+function listen(
+  loop: ReadLoop,
+  element: HTMLElement,
+  axis: Axis,
+  sink: InputSink,
+) {
+  const dpr = window.devicePixelRatio || 1;
+  const overlay = createOverlay(axis, dpr);
+  const position = element.style.position;
+  let tracking: Tracking | null = null;
+  // 탭이면 다음 click을 아래 요소로 넘기고, 끌었으면 버린다. null이면 이 오버레이가 만든 click이 아니다.
+  let pendingClick: Point | false | null = null;
+  const sampleAt = (current: Tracking, at: number) => {
+    const { delta, edge } = readScroll(overlay, dpr);
+    const x = offsetOf(current.x, current.touch.x, delta.x, edge.x);
+    const y = offsetOf(current.y, current.touch.y, delta.y, edge.y);
+    return { x: current.start.x + x, y: current.start.y + y, at };
+  };
+  const read = (at: number) => {
+    if (!tracking) {
+      return;
+    }
+    const sample = sampleAt(tracking, at);
+    if (sample.x !== tracking.last.x || sample.y !== tracking.last.y) {
+      tracking.last = { x: sample.x, y: sample.y };
+      sink.move(sample);
+    }
+  };
+  const follow = (event: TouchEvent) => {
+    const touch = tracking && touchOf(event, tracking.identifier);
+    if (!tracking || !touch) {
+      return;
+    }
+    const { delta, edge } = readScroll(overlay, dpr);
+    tracking.touch = {
+      x: touch.clientX - tracking.start.x,
+      y: touch.clientY - tracking.start.y,
+    };
+    tracking.x = calibrate(tracking.x, tracking.touch.x, delta.x, edge.x);
+    tracking.y = calibrate(tracking.y, tracking.touch.y, delta.y, edge.y);
+  };
+  const finish = () => {
+    tracking = null;
+    loop.stopReading(read);
+    // 손을 뗀 뒤의 관성 스크롤을 멈추고, 다음 누르기를 위해 가운데로 돌려 둔다.
+    overlay.style.overflow = 'hidden';
+    requestAnimationFrame(() => {
+      center(overlay, dpr);
+      overlay.style.overflowX = axis !== 'y' ? 'scroll' : 'hidden';
+      overlay.style.overflowY = axis !== 'x' ? 'scroll' : 'hidden';
+    });
+  };
+  const onStart = (event: TouchEvent) => {
+    const touch = event.changedTouches[0];
+    if (tracking || !touch) {
+      return;
+    }
+    const at = performance.now();
+    const rect = DOMRectReadOnly.fromRect(element.getBoundingClientRect());
+    if (!sink.press({ x: touch.clientX, y: touch.clientY, at, rect })) {
+      return;
+    }
+    tracking = {
+      identifier: touch.identifier,
+      start: { x: touch.clientX, y: touch.clientY },
+      last: { x: touch.clientX, y: touch.clientY },
+      touch: { x: 0, y: 0 },
+      x: UNCALIBRATED,
+      y: UNCALIBRATED,
+    };
+    pendingClick = null;
+    loop.startReading(read);
+  };
+  const onEnd = (event: TouchEvent) => {
+    if (!tracking || !touchOf(event, tracking.identifier)) {
+      return;
+    }
+    follow(event);
+    const sample = sampleAt(tracking, performance.now());
+    const result = sink.release(sample);
+    pendingClick = result?.tap ? { x: sample.x, y: sample.y } : false;
+    finish();
+  };
+  const onCancel = (event: TouchEvent) => {
+    if (!tracking || !touchOf(event, tracking.identifier)) {
+      return;
+    }
+    sink.cancel(performance.now());
+    pendingClick = false;
+    finish();
+  };
+  const onClick = (event: MouseEvent) => {
+    const target = pendingClick;
+    pendingClick = null;
+    if (target === null) {
+      return;
+    }
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    if (target) {
+      forwardClick(element, overlay, target);
+    }
+  };
+  const onScroll = () => loop.wake();
+  injectStyle(element.ownerDocument);
+  if (getComputedStyle(element).position === 'static') {
+    element.style.position = 'relative';
+  }
+  element.append(overlay);
+  center(overlay, dpr);
+  overlay.addEventListener('touchstart', onStart, { passive: true });
+  overlay.addEventListener('touchmove', follow, { passive: true });
+  overlay.addEventListener('touchend', onEnd, { passive: true });
+  overlay.addEventListener('touchcancel', onCancel, { passive: true });
+  overlay.addEventListener('scroll', onScroll, { passive: true });
+  overlay.addEventListener('click', onClick, true);
+  return () => {
+    loop.stopReading(read);
+    overlay.remove();
+    element.style.position = position;
+  };
+}
+
+// 오버레이가 요소를 덮고 있으므로, 탭의 click은 오버레이 아래에 있던 요소로 넘긴다.
+function forwardClick(
+  element: HTMLElement,
+  overlay: HTMLElement,
+  point: Point,
+) {
+  overlay.style.pointerEvents = 'none';
+  const below = document.elementFromPoint?.(point.x, point.y);
+  overlay.style.pointerEvents = '';
+  const target =
+    below instanceof HTMLElement && element.contains(below) ? below : element;
+  target.click();
+}
+
+export { ScrollDriver };
