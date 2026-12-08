@@ -108,6 +108,9 @@ If `frame` returns `true`, fullrate calls `frame` again on the next frame, even 
 You can also leave the scrolling to the browser, as in a bottom sheet built with scroll snap, and read only its position. Even when scroll events fire 60 times a second, fullrate reads the position 120 times a second.
 
 ```ts
+import { Fullrate } from 'fullrate';
+
+const scroller = document.querySelector('.sheet') as HTMLElement;
 const fullrate = new Fullrate({
   scrolls: {
     sheet: { element: scroller, onFrame: ({ position, max }) => {} },
@@ -297,6 +300,9 @@ serveView(view);
 scroll snap으로 만든 바텀 시트처럼 브라우저가 움직이는 스크롤은 그대로 두고, 그 위치만 읽을 수도 있다. 스크롤 이벤트가 1초에 60번 발생해도 fullrate는 위치를 1초에 120번 읽는다.
 
 ```ts
+import { Fullrate } from 'fullrate';
+
+const scroller = document.querySelector('.sheet') as HTMLElement;
 const fullrate = new Fullrate({
   scrolls: {
     sheet: { element: scroller, onFrame: ({ position, max }) => {} },

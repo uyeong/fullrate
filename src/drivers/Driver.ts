@@ -23,6 +23,7 @@ interface Rect {
 }
 
 interface ElementConfig {
+  /** The element that receives input. */
   element: HTMLElement;
   /** Defaults to the insertion order in the group, starting at 0. */
   id?: ControllerId;
@@ -33,6 +34,7 @@ interface ElementConfig {
 /** A bare element uses the default `id` and `axis`. Elements that don't render children, such as `canvas`, `img`, and `input`, aren't accepted. */
 type ElementEntry = HTMLElement | ElementConfig;
 
+/** Called with each frame. Register it with `onFrame` in a group's settings or with `group(name).onFrame()`. */
 type FrameListener = (frame: Frame) => void;
 
 interface GroupSettings {

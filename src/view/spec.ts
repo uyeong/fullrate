@@ -14,6 +14,7 @@ interface ViewContext {
 
 /** All positions the drawing module receives (`point`, `rect`, `layout`) are relative to the canvas, in CSS pixels. */
 interface ViewFrame<Data = unknown> {
+  /** Frame time in ms, on the main thread's `performance.now()` clock even in a worker. Use it instead of the worker's own clock. */
   now: number;
   /**
    * Keyed by group name, and always includes every group.
@@ -38,6 +39,7 @@ interface ViewSpec<State = unknown, Data = unknown> {
   setup(context: ViewContext): State;
   /** Called to draw: once after `setup`, then on input, on `post()`, and after a resize. Return `true` to be called again on the next frame. */
   frame(state: State, frame: ViewFrame<Data>): boolean | void;
+  /** Called after the canvas resizes, with its pixel size already updated. Set the transform again here, because resizing resets it. */
   resize?(state: State, context: ViewContext): void;
   /**
    * Called once when drawing stops: when the `Fullrate` is destroyed or `setView()` replaces the drawing target.

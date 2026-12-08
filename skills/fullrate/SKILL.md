@@ -145,6 +145,12 @@ serveView(view);
 - Whether the pointer is being followed is known from whether `frames[group].pointer` exists. If it exists, follow it with `pointer.offset`; if not, spring toward the value in `data`. Even when a tap makes the value jump, `pointer` is absent because the pointer has been released, so the indicator moves smoothly without sending any extra signal.
 - A drawing module that clears the canvas every frame must clear it first, even when it exits early because there is no area to draw.
 - A worker's canvas cannot use the document's web fonts. Text drawn to the canvas falls back to system fonts, so keep text in the DOM where possible.
+- `frames[group].events` holds every event since the previous drawing, including every `moved`. So values that depend on the path, not just the end point, can be accumulated from each event's `delta`.
+- A quick tap can deliver `pressed` and `released` in the same frame. Handle the frame's events in order first, then apply `data`. Otherwise the `pressed` handling in the same frame can undo a value posted on `released`.
+- `scrolls[name]` holds each scroll area's `position`, `velocity`, and `max`, even when it isn't scrolling. Use it for effects driven by native scrolling, such as dimming the screen behind a sheet.
+- `post()` replaces the value, so the drawing module sees only the latest one. For one-off commands such as a double-tap zoom point, include a counter that increases with each command (for example `{ zoom: { at, seq } }`) and act when the counter changes. For streams such as wheel zoom, send the running total instead of each step.
+- To hit-test things whose positions only the drawing module knows (for example markers under a pan and zoom transform), `post()` the tap point with a counter, test it in the drawing module, and `emit()` the result back.
+- `setView()` takes the `Data` type the `Fullrate` was created with, so drawing modules you swap at runtime must share one `Data` type. Insert the new canvas into the DOM before calling `setView()` so its size can be measured, then remove the old canvas.
 
 ## Split responsibilities
 
@@ -227,6 +233,8 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 - Receive keyboard input (arrow keys, Home, End, PageUp) on the DOM element and call the same value function.
 - With multiple thumbs (range slider), put a single track element in the group and pick the nearest thumb on press. If you add an element per thumb, the element areas change every time a thumb moves, and it is hard to tell which of overlapping thumbs was pressed.
 - Overlay the DOM thumbs that handle focus and `aria-*` as siblings of the track and give them `pointer-events: none`. Update their position only when the value is decided (on release, on key press) to place them at the value. Then the DOM's `outline` draws the keyboard focus indicator.
+- For a scrubber whose precision depends on how far the pointer is from the track, the value depends on the path. Instead of dividing `offset` by `rect`, add each `moved` event's `delta.x` multiplied by the precision at that moment.
+- For a rotary dial, give the group `axis: 'both'` and compute the angle of `point` around the dial's center. The previous position of each `moved` is `point - delta`, so adding up the angle differences keeps the dial turning past a full rotation.
 
 ### Swiping (card swipe, carousel)
 
@@ -241,11 +249,12 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 - On release, bring the scale back within the allowed range. Letting users zoom slightly past the range feels like a rubber band.
 - A press that a second pointer touched is never a tap, with or without `pinch`, so it does not conflict with double-tap zoom.
 - The 120Hz technique cannot know the distance between two pointers from scroll positions, so it reads touch events instead. As a result, pinch updates 60 times per second on iOS.
-- Trackpad pinches arrive not as pointer input but as `wheel` events with `ctrlKey` set. The app receives and prevents these events, and sends the scale with `post()`.
+- Trackpad pinches arrive not as pointer input but as `wheel` events with `ctrlKey` set. The app receives and prevents these events, multiplies the scale into a running total, and sends that total with `post()`. Because `post()` keeps only the latest value, sending each step loses steps that arrive in the same frame.
 
 ### Sheets and drawers
 
 - Do not build sheet and drawer dragging with fullrate. Apply scroll snap to a scroll area covering the screen and leave drag, momentum, snapping, and bounce to the browser.
+- If the sheet's scroll area covers the screen, give the scroll area `pointer-events: none` and the sheet body `pointer-events: auto`, so presses outside the sheet reach the content below.
 - Read with `scrolls` and draw only what must follow the scroll position, such as the background receding as the sheet moves. Even if scroll events arrive at 60Hz, the position is read on the same clock as groups.
 - Pulling further after fully expanding makes the bounce push the content up, leaving a gap below the sheet. Extend the sheet beyond the window by that margin and lengthen the scroll area by the same amount to fill the gap without changing the scroll distance.
 
@@ -262,7 +271,7 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 - **Elements that do not render children cannot be added.** Adding elements like `canvas`, `img`, or `input` to a group throws an error. Wrap them in a `div` and add that.
 - **Hide the canvas from assistive technology.** Give the canvas `aria-hidden="true"` and convey the same information through `aria-*` on DOM elements.
 - **Hover stays while pressed.** Pointer capture leaves `:hover` on the pressed element. Do not apply hover styles while dragging.
-- **Leave `touch-action` to fullrate.** The `pointer` driver sets a `touch-action` matching `axis` on the group element. The `scroll` driver does not touch `touch-action` and receives input through the scroll area. So do not set `touch-action` on group elements yourself.
+- **Leave `touch-action` to fullrate.** The `pointer` driver sets a `touch-action` matching `axis` on the group element. On touch devices, the `scroll` driver leaves `touch-action` alone and receives input through the scroll area; on devices without touch, it sets `touch-action` like the `pointer` driver. So do not set `touch-action` on group elements yourself.
 - **The screen update count stays at 60.** On Apple's WebKit, main-thread rAF runs 60 times per second. Check for 120FPS by counting how many times the drawing module draws. The web has no API that reports frames actually shown on screen.
 - **iOS 16.0 to 16.3 lack `transferControlToOffscreen()`.** In that case, drawing happens on the main thread and stays at 60FPS. No error is thrown.
 - **A canvas drawn in a worker can't be reused.** On Apple's WebKit the canvas is handed to a worker as `OffscreenCanvas`, and the browser won't let it be resized or handed off again. To replace the drawing target or recreate `Fullrate`, create a new canvas element. This only happens on Apple's WebKit, so check code that replaces the drawing target on an iPhone.

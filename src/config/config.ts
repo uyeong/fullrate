@@ -27,6 +27,7 @@ interface FullrateSettings {
   tapSlop?: number;
   /** Whether to hold the display at 120Hz while pressed. `scroll` driver only. Defaults to `true`. */
   boost?: boolean;
+  /** How much recent input is kept to compute velocity. */
   history?: HistoryConfig;
 }
 
