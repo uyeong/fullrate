@@ -1,5 +1,7 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
+
 import './drawing-canvas.css';
 
 import type { Showcase } from '../types';
@@ -60,7 +62,8 @@ const showcase: Showcase = {
       groups: { pad: { elements: [pad], onFrame: () => meter.frame() } },
       view: {
         canvas,
-        load: async () => (await import('./drawing-canvas.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./drawing-canvas.draw')).view),
         worker: () =>
           new Worker(
             new URL('../workers/drawing-canvas.worker.ts', import.meta.url),

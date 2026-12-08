@@ -1,5 +1,6 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
 import { SLIDES } from './carousel.draw';
 import './carousel.css';
 
@@ -82,7 +83,8 @@ const showcase: Showcase = {
       groups: { carousel: { axis: 'x', elements: [track], onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./carousel.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./carousel.draw')).view),
         worker: () =>
           new Worker(
             new URL('../workers/carousel.worker.ts', import.meta.url),

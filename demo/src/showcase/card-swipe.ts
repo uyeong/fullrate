@@ -1,5 +1,7 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
+
 import './card-swipe.css';
 
 import type { Showcase } from '../types';
@@ -75,7 +77,8 @@ const showcase: Showcase = {
       groups: { cards: { axis: 'either', elements: [hit], onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./card-swipe.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./card-swipe.draw')).view),
         worker: () =>
           new Worker(
             new URL('../workers/card-swipe.worker.ts', import.meta.url),

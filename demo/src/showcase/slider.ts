@@ -1,5 +1,6 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
 import { clamp, dragValue, pressBase } from './slider.draw';
 import './slider.css';
 
@@ -107,7 +108,8 @@ const showcase: Showcase = {
       groups: { slider: { axis: 'x', elements: [track], onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./slider.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./slider.draw')).view),
         worker: () =>
           new Worker(new URL('../workers/slider.worker.ts', import.meta.url), {
             type: 'module',

@@ -1,5 +1,7 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
+
 import './tab-bar.css';
 
 import type { Showcase } from '../types';
@@ -62,7 +64,8 @@ const showcase: Showcase = {
       groups: { tabs: { axis: 'x', elements: buttons, onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./tab-bar.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./tab-bar.draw')).view),
         worker: () =>
           new Worker(new URL('../workers/tab-bar.worker.ts', import.meta.url), {
             type: 'module',

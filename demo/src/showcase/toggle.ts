@@ -1,5 +1,7 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
+
 import './toggle.css';
 
 import type { Showcase } from '../types';
@@ -110,7 +112,8 @@ const showcase: Showcase = {
       groups: { toggles: { axis: 'x', elements: buttons, onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./toggle.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./toggle.draw')).view),
         worker: () =>
           new Worker(new URL('../workers/toggle.worker.ts', import.meta.url), {
             type: 'module',

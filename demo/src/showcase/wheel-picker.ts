@@ -1,5 +1,6 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
 import {
   COUNT,
   RADIUS,
@@ -145,7 +146,8 @@ const showcase: Showcase = {
       groups: { wheel: { axis: 'y', elements: [wheel], onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./wheel-picker.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./wheel-picker.draw')).view),
         worker: () =>
           new Worker(
             new URL('../workers/wheel-picker.worker.ts', import.meta.url),

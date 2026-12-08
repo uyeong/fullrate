@@ -1,5 +1,6 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
 import { nearestDetent, STEP } from './notch-dial.draw';
 import './notch-dial.css';
 
@@ -87,7 +88,8 @@ const showcase: Showcase = {
       groups: { dial: { axis: 'both', elements: [knob], onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./notch-dial.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./notch-dial.draw')).view),
         worker: () =>
           new Worker(
             new URL('../workers/notch-dial.worker.ts', import.meta.url),

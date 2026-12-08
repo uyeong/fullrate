@@ -1,5 +1,7 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
+
 import './segmented.css';
 
 import type { Showcase } from '../types';
@@ -93,7 +95,8 @@ const showcase: Showcase = {
       groups: { segments: { axis: 'x', elements: [bar], onFrame } },
       view: {
         canvas,
-        load: async () => (await import('./segmented.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./segmented.draw')).view),
         worker: () =>
           new Worker(
             new URL('../workers/segmented.worker.ts', import.meta.url),

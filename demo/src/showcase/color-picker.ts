@@ -1,5 +1,7 @@
 import { Fullrate } from 'fullrate';
 
+import { withFps } from '../fps';
+
 import './color-picker.css';
 
 import type { Showcase } from '../types';
@@ -130,7 +132,8 @@ const showcase: Showcase = {
       },
       view: {
         canvas,
-        load: async () => (await import('./color-picker.draw')).view,
+        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
+        load: async () => withFps((await import('./color-picker.draw')).view),
         worker: () =>
           new Worker(
             new URL('../workers/color-picker.worker.ts', import.meta.url),
