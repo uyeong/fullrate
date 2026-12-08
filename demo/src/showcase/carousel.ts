@@ -15,7 +15,7 @@ const showcase: Showcase = {
   order: 4,
   title: '캐러셀',
   summary:
-    '가로로 넘기는 캐러셀입니다. 끄는 동안 슬라이드가 손가락을 따라오고, 손을 떼면 속도를 보고 한 장까지만 넘깁니다. 처음과 마지막 장에서는 고무줄처럼 버팁니다. 아래 점을 누르면 그 장으로 갑니다.',
+    '가로로 넘기는 캐러셀입니다. 끄는 동안 슬라이드가 포인터를 따라오고, 손을 떼면 속도를 보고 한 장까지만 넘깁니다. 처음과 마지막 장에서는 고무줄처럼 버팁니다. 아래 점을 누르면 그 장으로 갑니다.',
   file: 'carousel',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');

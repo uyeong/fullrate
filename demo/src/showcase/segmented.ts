@@ -16,7 +16,7 @@ const showcase: Showcase = {
   order: 6,
   title: '세그먼트',
   summary:
-    '막대 전체를 요소 하나로 그룹에 등록해 만든 세그먼트 컨트롤입니다. 누른 자리의 칸을 고릅니다. 끄는 동안에는 유리 렌즈가 손가락을 따라 늘어나다가, 손을 떼면 고른 칸으로 돌아갑니다.',
+    '막대 전체를 요소 하나로 그룹에 등록해 만든 세그먼트 컨트롤입니다. 누른 자리의 칸을 고릅니다. 끄는 동안에는 유리 렌즈가 포인터를 따라 늘어나다가, 손을 떼면 고른 칸으로 돌아갑니다.',
   file: 'segmented',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');

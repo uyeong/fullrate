@@ -42,7 +42,7 @@ function phonePanel() {
 
 const HINT = {
   scroll:
-    '여기를 끌어 봅니다. 120Hz 화면에서는 초록 점이 회색 고리보다 먼저 손가락에 닿습니다.',
+    '여기를 끌어 봅니다. 120Hz 화면에서는 초록 점이 회색 고리보다 포인터 위치에 먼저 닿습니다.',
   pointer:
     '이 브라우저는 표준 방식으로도 화면 주사율대로 그리므로 두 점이 같이 움직입니다. 차이는 iPhone에서 보입니다.',
 };
@@ -118,7 +118,7 @@ const FEATURES = [
   [
     '입력',
     '입력을 화면 주사율만큼',
-    '끄는 손가락의 위치와 속도를 화면이 바뀔 때마다 받습니다. 탭인지 끌기인지도 fullrate가 구분해 줍니다.',
+    '끄는 포인터의 위치와 속도를 화면이 바뀔 때마다 받습니다. 탭인지 끌기인지도 fullrate가 구분해 줍니다.',
   ],
   [
     '그리기',
@@ -153,7 +153,7 @@ const home: Page = {
       'section',
       'hero',
       `<h1>손끝을 <em>120Hz</em>로</h1>
-      <p class="lead">iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그립니다.<br class="wide-break"> fullrate는 120Hz 화면에서도 손가락을 따라가는 UI를 화면 주사율 그대로 그릴 수 있도록 도와줍니다.<br class="wide-break"> 다른 브라우저에서는 표준 방식을 따라 호환성을 지킵니다.</p>
+      <p class="lead">iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그립니다.<br class="wide-break"> fullrate는 120Hz 화면에서도 포인터를 따라가는 UI를 화면 주사율 그대로 그릴 수 있도록 도와줍니다.<br class="wide-break"> 다른 브라우저에서는 표준 방식을 따라 호환성을 지킵니다.</p>
       <div class="actions"><a class="button primary" href="#/usage">시작하기 <span aria-hidden="true">→</span></a><a class="button" href="#/showcase/tab-bar">쇼케이스 보기</a></div>`,
     );
     const stage = element(
@@ -164,7 +164,7 @@ const home: Page = {
     const demoWindow = element(
       'div',
       'window',
-      '<div class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">손가락 따라가기</span><span></span></div>',
+      '<div class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">포인터 따라가기</span><span></span></div>',
     );
     const landing = element('section', 'landing-demo');
     // 모드를 바꾸면 그 드라이버로 Fullrate를 새로 만든다. driver는 실행 중에 바꿀 수 없기 때문이다.

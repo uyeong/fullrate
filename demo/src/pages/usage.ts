@@ -76,10 +76,10 @@ const usage: Page = {
     doc.className = 'doc';
     doc.innerHTML = `
       <h1>사용법</h1>
-      <p class="lead">fullrate에 오신 것을 환영합니다. 이 라이브러리는 120Hz 화면의 iPhone에서도 네이티브 앱처럼 손가락을 부드럽게 따라가는 UI를 만들 수 있도록 도와줍니다. 선언만 하세요. 나머지는 간단합니다.</p>
+      <p class="lead">fullrate에 오신 것을 환영합니다. 이 라이브러리는 120Hz 화면의 iPhone에서도 네이티브 앱처럼 포인터를 부드럽게 따라가는 UI를 만들 수 있도록 도와줍니다. 선언만 하세요. 나머지는 간단합니다.</p>
 
       <h2>선언</h2>
-      <p>끌 요소를 그룹으로 묶어 선언합니다. 탭 바처럼 버튼마다 요소를 두는 UI도, 바텀 시트처럼 요소 하나만 쓰는 UI도 그룹 하나로 다룹니다. 그룹 하나는 손가락 하나만 받습니다.</p>
+      <p>끌 요소를 그룹으로 묶어 선언합니다. 탭 바처럼 버튼마다 요소를 두는 UI도, 바텀 시트처럼 요소 하나만 쓰는 UI도 그룹 하나로 다룹니다. 그룹 하나는 포인터 하나만 받습니다.</p>
       ${block(DECLARE)}
 
       <h2>프레임과 이벤트</h2>
@@ -88,7 +88,7 @@ const usage: Page = {
         <thead><tr><th>이벤트</th><th>뜻</th><th>더 제공하는 값</th></tr></thead>
         <tbody>
           <tr><td><code>pressed</code></td><td>누름</td><td></td></tr>
-          <tr><td><code>moved</code></td><td>손가락 위치가 바뀔 때마다 발생</td><td><code>delta</code>: 직전 이벤트 뒤로 움직인 거리</td></tr>
+          <tr><td><code>moved</code></td><td>포인터 위치가 바뀔 때마다 발생</td><td><code>delta</code>: 직전 이벤트 뒤로 움직인 거리</td></tr>
           <tr><td><code>released</code></td><td>손을 뗌</td><td><code>velocity</code>, <code>lock</code>, <code>tap</code></td></tr>
           <tr><td><code>cancelled</code></td><td>브라우저나 다른 제스처가 입력을 가져감</td><td><code>velocity</code>, <code>lock</code></td></tr>
         </tbody>

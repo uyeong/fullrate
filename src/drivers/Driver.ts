@@ -44,7 +44,7 @@ interface GroupConfig extends GroupSettings {
 
 // 모든 이벤트가 같은 필드를 갖는다. 앱이 이벤트 종류마다 마지막 값을 따로 기억하지 않아도 된다.
 // - point: 뷰포트 기준 위치(clientX, clientY)다. 축 제한을 받지 않는다.
-// - offset: 누른 뒤로 손가락이 실제로 움직인 거리(CSS 픽셀)다. 오른쪽과 아래쪽이 양수다.
+// - offset: 누른 뒤로 포인터가 실제로 움직인 거리(CSS 픽셀)다. 오른쪽과 아래쪽이 양수다.
 //   요소 크기와 상관없이 제한이 없고, 소수일 수 있다. 막힌 축의 값은 0이다.
 //   scroll 드라이버는 터치 슬롭과 끝단 바운스를 보정해 pointer 드라이버와 같은 값을 낸다.
 // - at: 입력이 일어난 시각(ms)이다. 기준 시계는 performance.now()다.
@@ -57,8 +57,8 @@ interface EventBase {
   rect: Rect;
 }
 
-// moved는 손가락 위치가 바뀔 때마다 발생해 시간순으로 쌓인다. 한 프레임에 여러 개가 발생할 수 있고, 손가락이 멈춰 있으면 발생하지 않는다.
-// velocity는 초당 CSS 픽셀이다. 손가락을 멈췄다 떼면 0에 가깝다.
+// moved는 포인터 위치가 바뀔 때마다 발생해 시간순으로 쌓인다. 한 프레임에 여러 개가 발생할 수 있고, 포인터가 멈춰 있으면 발생하지 않는다.
+// velocity는 초당 CSS 픽셀이다. 포인터를 멈췄다 떼면 0에 가깝다.
 // tap은 슬롭(tapSlop) 안에서 뗐는지를 알린다. 끌고 난 뒤에는 요소에 click이 발생하지 않는다. 탭일 때에만 발생한다.
 // 끌고 난 뒤 300ms 안에 오는 포인터의 click만 막는다. 키보드로 일어난 click(detail 0)은 막지 않는다.
 // 손을 뗀 위치가 마지막 moved와 다르면 moved를 먼저 알리므로, released의 offset은 마지막 moved와 같다.
@@ -131,7 +131,7 @@ interface ScrollHandle extends ScrollSource {
   destroy(): void;
 }
 
-// 그룹 하나는 손가락 하나만 다룬다. 누르는 동안 다른 손가락은 무시한다.
+// 그룹 하나는 포인터 하나만 다룬다. 누르는 동안 다른 포인터는 무시한다.
 // 메서드는 선언(GroupConfig)과 같은 모양의 값을 받는다.
 interface ControllerGroup {
   // 이미 넣은 요소면 오류를 던진다.

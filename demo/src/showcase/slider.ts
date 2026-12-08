@@ -23,7 +23,7 @@ const showcase: Showcase = {
   order: 1,
   title: '슬라이더',
   summary:
-    '0부터 100까지 값을 고르는 가로 슬라이더입니다. 트랙을 누르면 그 자리로 값이 옮겨 가고, 손잡이를 끌면 손가락을 따라갑니다. 끝을 넘어 끌면 고무줄처럼 늘어났다가 손을 떼면 제자리로 돌아옵니다. 방향키로도 값을 바꿀 수 있습니다.',
+    '0부터 100까지 값을 고르는 가로 슬라이더입니다. 트랙을 누르면 그 자리로 값이 옮겨 가고, 손잡이를 끌면 포인터를 따라갑니다. 끝을 넘어 끌면 고무줄처럼 늘어났다가 손을 떼면 제자리로 돌아옵니다. 방향키로도 값을 바꿀 수 있습니다.',
   file: 'slider',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
@@ -49,7 +49,7 @@ const showcase: Showcase = {
     scale.innerHTML = '<span>0</span><span>50</span><span>100</span>';
     hint.className = 'slider-hint';
     hint.textContent =
-      '트랙을 누르면 값이 그 자리로 가고, 손잡이를 끌면 손가락을 따라갑니다. 방향키로도 바꿀 수 있습니다.';
+      '트랙을 누르면 값이 그 자리로 가고, 손잡이를 끌면 포인터를 따라갑니다. 방향키로도 바꿀 수 있습니다.';
     rail.append(track, scale);
     panel.append(output, rail, hint);
     stage.append(canvas, panel);

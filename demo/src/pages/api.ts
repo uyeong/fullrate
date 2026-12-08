@@ -241,7 +241,7 @@ const EVENTS = table(
     ['`pressed`', '요소를 누를 때', ''],
     [
       '`moved`',
-      '손가락 위치가 바뀔 때마다 발생. 한 프레임에 여러 개 가능',
+      '포인터 위치가 바뀔 때마다 발생. 한 프레임에 여러 개 가능',
       '`delta`: 직전 이벤트 이후 `offset`의 변화량',
     ],
     ['`released`', '손을 뗄 때', '`velocity`, `lock`, `tap`'],
@@ -260,7 +260,7 @@ const EVENT_FIELDS = table(
     [
       '`point`',
       '`Point`',
-      '손가락의 위치(뷰포트 기준). 축 설정과 관계없이 제공',
+      '포인터의 위치(뷰포트 기준). 축 설정과 관계없이 제공',
     ],
     [
       '`offset`',
@@ -449,7 +449,7 @@ const api: Page = {
         'group',
         '그룹 메서드',
         p(
-          '그룹은 `fullrate.group(name)`과 `addGroup()`의 반환값입니다. 그룹 하나는 손가락 하나의 입력만 받습니다. 스크롤 영역(`ScrollSource`)에는 `element`와 `onFrame(listener)`만 있습니다.',
+          '그룹은 `fullrate.group(name)`과 `addGroup()`의 반환값입니다. 그룹 하나는 포인터 하나의 입력만 받습니다. 스크롤 영역(`ScrollSource`)에는 `element`와 `onFrame(listener)`만 있습니다.',
         ) + CONTROLLER_GROUP,
       )}
       ${section(
