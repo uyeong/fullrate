@@ -14,7 +14,12 @@ const config = defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       // 타입만 선언한 파일과 다시 내보내기만 하는 진입점은 실행할 코드가 없다.
-      exclude: ['src/**/*.test.ts', 'src/drivers/Driver.ts', 'src/index.ts'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/testing/**',
+        'src/drivers/Driver.ts',
+        'src/index.ts',
+      ],
       thresholds: { lines: 70, branches: 70, functions: 70, statements: 70 },
     },
     projects: [

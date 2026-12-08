@@ -66,14 +66,14 @@
 - [ ] macOS Safari의 마우스와 트랙패드 입력: 지금은 터치만 받음. 통합 단계에서 `PointerDriver`의 포인터 입력을 함께 쓰는 방법 결정
 - [x] 워커 `OffscreenCanvas` 그리기, Safari 16.4 미만은 메인 스레드로 대체
 - [x] `scroll` 드라이버 명세 테스트: 가짜 스크롤로 파사드에서 검증(`ScrollDriver.test.ts`). 읽기 시각 계산은 `src/core/vsync.test.ts`로 직접 테스트
-- [ ] 파사드 테스트(`Fullrate.test.ts`)를 `scroll` 드라이버로도 실행(3. 통합)
+- [x] 파사드 테스트(`Fullrate.test.ts`)를 `scroll` 드라이버로도 실행(3. 통합)
 - [ ] ProMotion 화면의 iPhone에서 읽기 횟수와 그리기 횟수 확인
 
 ## 3. 통합 (현재 에이전트)
 
-- [ ] 두 드라이버 대조: 같은 입력에 같은 이벤트를 내는지 확인
+- [x] 두 드라이버 대조: 같은 입력에 같은 이벤트를 내는지 확인
 - [ ] 두 드라이버에 겹친 코드를 `src/core`로 이동
-- [ ] `Fullrate.test.ts`를 두 드라이버에 모두 실행(가능한 범위)
+- [x] `Fullrate.test.ts`를 두 드라이버에 모두 실행(가능한 범위)
 - [ ] 명세 커버리지 100% 확인: `Driver.ts` 주석과 README 설정표의 약속마다 테스트가 있는지 대조
 - [ ] 코드 커버리지 70% 확인
 - [ ] README 구조 설명과 사용법 갱신

@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Fullrate } from '../../index';
+import {
+  FakeChannel,
+  fakeScrolling,
+  overlayOf,
+  restoreScrolling,
+  scrollBy,
+  touch,
+} from '../../testing/webkit';
 
 import type { Frame, FullrateConfig, FullrateEvent } from '../../index';
 
@@ -16,87 +24,10 @@ const FAKED = [
 const FRAME_MS = 16;
 // 120Hz 화면 한 프레임(8.33ms)이 지나면 그 사이에 읽은 값이 프레임에 담긴다.
 const DISPLAY_FRAME_MS = 10;
-const scrolls = new WeakMap<Element, { left: number; top: number }>();
-const descriptors = [
-  'scrollLeft',
-  'scrollTop',
-  'scrollWidth',
-  'scrollHeight',
-].map(
-  (name) =>
-    [name, Object.getOwnPropertyDescriptor(Element.prototype, name)] as const,
-);
-
-// jsdom에는 스크롤이 없다. 스크롤 위치를 저장만 하는 가짜로 바꿔, 테스트가 브라우저 대신 스크롤을 움직인다.
-// 스크롤 영역은 아주 크다고 보고, 끝단은 위치가 0일 때만 생긴다.
-function fakeScrolling() {
-  const position = (el: Element) => scrolls.get(el) ?? { left: 0, top: 0 };
-  const define = (
-    name: string,
-    get: (el: Element) => number,
-    set?: (el: Element, value: number) => void,
-  ) =>
-    Object.defineProperty(Element.prototype, name, {
-      configurable: true,
-      get() {
-        return get(this);
-      },
-      set(value: number) {
-        set?.(this, value);
-      },
-    });
-  define(
-    'scrollLeft',
-    (el) => position(el).left,
-    (el, left) => scrolls.set(el, { ...position(el), left }),
-  );
-  define(
-    'scrollTop',
-    (el) => position(el).top,
-    (el, top) => scrolls.set(el, { ...position(el), top }),
-  );
-  define('scrollWidth', () => 1e9);
-  define('scrollHeight', () => 1e9);
-}
-
-// MessageChannel은 가짜 타이머가 바꾸지 못한다. 같은 일을 setTimeout(0)으로 하는 가짜로 바꾼다.
-class FakeChannel {
-  readonly port1 = { onmessage: null as (() => void) | null, close() {} };
-  readonly port2 = {
-    postMessage: () => setTimeout(() => this.port1.onmessage?.(), 0),
-  };
-}
-
 function element() {
   const el = document.createElement('div');
   document.body.append(el);
   return el;
-}
-
-function overlayOf(el: HTMLElement) {
-  const overlay = el.querySelector<HTMLElement>('[data-fullrate-overlay]');
-  if (!overlay) {
-    throw new Error('오버레이가 없다.');
-  }
-  return overlay;
-}
-
-function touch(type: string, target: HTMLElement, x: number, y: number) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  const point = { identifier: 0, clientX: x, clientY: y };
-  const ended = type === 'touchend' || type === 'touchcancel';
-  Object.defineProperty(event, 'touches', { value: ended ? [] : [point] });
-  Object.defineProperty(event, 'changedTouches', { value: [point] });
-  target.dispatchEvent(event);
-}
-
-// 브라우저가 스크롤한 것처럼, 손가락이 움직인 거리(CSS 픽셀)만큼 스크롤 위치를 옮긴다.
-// 손가락이 오른쪽과 아래로 가면 스크롤 위치는 줄어든다.
-function scrollBy(overlay: HTMLElement, dx: number, dy: number) {
-  const dpr = window.devicePixelRatio || 1;
-  overlay.scrollLeft -= dx * dpr;
-  overlay.scrollTop -= dy * dpr;
-  overlay.dispatchEvent(new Event('scroll'));
 }
 
 function advance(ms: number) {
@@ -133,11 +64,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  for (const [name, descriptor] of descriptors) {
-    if (descriptor) {
-      Object.defineProperty(Element.prototype, name, descriptor);
-    }
-  }
+  restoreScrolling();
   document.body.replaceChildren();
 });
 
