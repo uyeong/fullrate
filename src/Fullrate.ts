@@ -226,7 +226,7 @@ class Fullrate<Data = unknown, Message = unknown> {
     if (this.#destroyed) {
       return;
     }
-    this.setView(null);
+    // 그룹을 없애며 알린 cancelled에서 앱이 post()할 수 있게, 그리기 대상은 맨 마지막에 없앤다.
     for (const group of this.#groups.values()) {
       group.destroy();
     }
@@ -235,6 +235,7 @@ class Fullrate<Data = unknown, Message = unknown> {
       scroll.destroy();
     }
     this.#scrolls.clear();
+    this.setView(null);
     this.#impl.destroy();
     this.#destroyed = true;
   }

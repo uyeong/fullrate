@@ -95,17 +95,13 @@ function notCloneable(where: string, cause: unknown) {
   );
 }
 
-// 한 프레임에서 던진 오류로 그리기를 멈추지 않는다. 다음 입력이나 post()가 오면 다시 그린다.
-function drawFrame<State, Data>(
-  spec: ViewSpec<State, Data>,
-  state: State,
-  frame: ViewFrame<Data>,
-) {
+// 그리기 모듈이 한 번 던진 오류로 그리기를 멈추지 않는다. 다음 입력이나 post()가 오면 다시 그린다.
+function guarded(name: 'frame' | 'resize', run: () => unknown) {
   try {
-    return spec.frame(state, frame) === true;
+    return run();
   } catch (error) {
-    console.error("fullrate: the drawing module's frame() threw.", error);
-    return false;
+    console.error(`fullrate: the drawing module's ${name}() threw.`, error);
+    return undefined;
   }
 }
 
@@ -148,14 +144,11 @@ function serveView<State, Data, Message>(
     }
     if (ready && data.type === 'resize') {
       const { width, height, dpr } = data;
-      fit(ready.canvas, data);
-      spec.resize?.(ready.state, {
-        canvas: ready.canvas,
-        width,
-        height,
-        dpr,
-        emit,
-      });
+      const { canvas, state } = ready;
+      fit(canvas, data);
+      guarded('resize', () =>
+        spec.resize?.(state, { canvas, width, height, dpr, emit }),
+      );
       return;
     }
     if (data.type === 'destroy') {
@@ -172,13 +165,14 @@ function serveView<State, Data, Message>(
     }
     if (ready && data.type === 'frame') {
       const frame = data.frame as ViewFrame<Data>;
-      const value = drawFrame(spec, ready.state, frame);
+      const { state } = ready;
+      const value = guarded('frame', () => spec.frame(state, frame)) === true;
       scope.postMessage({ type: 'continue', value } satisfies ViewReply);
     }
   };
 }
 
-export { defineView, drawFrame, fit, notCloneable, serveView };
+export { defineView, fit, guarded, notCloneable, serveView };
 export type {
   ViewContext,
   ViewFrame,

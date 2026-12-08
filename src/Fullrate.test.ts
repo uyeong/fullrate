@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { defineView } from './index';
 import { destroyCreated, Fullrate } from './testing/fullrate';
 import {
   FakeChannel,
@@ -1658,6 +1659,81 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         'pressed',
         'cancelled',
       ]);
+    });
+    it('누르는 도중에 없애도 cancelled를 받은 앱이 post()할 수 있고, 정리를 끝까지 마친다', () => {
+      const pad = element();
+      const canvas = document.createElement('canvas');
+      document.body.append(canvas);
+      const view = defineView({ setup: () => null, frame: () => false });
+      const fullrate = new Fullrate({
+        groups: {
+          pads: {
+            elements: [pad],
+            onFrame: ({ events }) => {
+              if (events.some((event) => event.kind === 'cancelled')) {
+                fullrate.post(null);
+              }
+            },
+          },
+        },
+        view: { canvas, load: () => Promise.resolve(view) },
+      });
+      press(pad, 100, 100);
+      advance(FRAME_MS);
+      expect(() => fullrate.destroy()).not.toThrow();
+      expect(() => fullrate.group('pads')).toThrow(/destroyed/);
+    });
+    it('onFrame 리스너가 오류를 던지면 콘솔에 알리고, 그 뒤의 입력과 다른 그룹의 프레임은 이어 간다', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const broken = element();
+      const other = element();
+      const { onFrame, all } = recorder();
+      const cause = new Error('app bug');
+      new Fullrate({
+        groups: {
+          broken: {
+            elements: [broken],
+            onFrame: () => {
+              throw cause;
+            },
+          },
+          other: { elements: [other], onFrame },
+        },
+      });
+      press(broken, 100, 100, 1);
+      advance(FRAME_MS);
+      release(broken, 100, 100);
+      press(other, 100, 100, 2);
+      release(other, 100, 100);
+      advance(FRAME_MS);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringMatching(/^fullrate: .*onFrame/),
+        cause,
+      );
+      expect(all('released')).toHaveLength(1);
+      error.mockRestore();
+    });
+    it('같은 그룹의 리스너는 저마다 따로 만든 프레임을 받아, 한 리스너가 고친 값이 다른 리스너에 보이지 않는다', () => {
+      const el = element();
+      const seen: number[] = [];
+      const fullrate = new Fullrate({
+        groups: {
+          g: {
+            elements: [el],
+            onFrame: ({ events }) => {
+              for (const event of events) {
+                event.point.x = 9999;
+              }
+            },
+          },
+        },
+      });
+      fullrate.group('g').onFrame(({ events }) => {
+        seen.push(...events.map((event) => event.point.x));
+      });
+      press(el, 100, 100);
+      advance(FRAME_MS);
+      expect(seen).toEqual([100]);
     });
     it('없앤 뒤에는 주입한 스타일도 문서에 남기지 않는다', () => {
       const el = element();

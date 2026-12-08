@@ -1,5 +1,6 @@
 import { judge, START } from './gesture';
 import { SampleHistory } from './history';
+import { notify } from './notify';
 import {
   assertBoolean,
   assertFunction,
@@ -197,11 +198,11 @@ function createGroup({
   const pointerAt = (now: number): ActivePointer | null =>
     active && {
       id: active.member.id,
-      point: { ...active.point },
-      offset: { ...active.judgement.offset },
+      point: active.point,
+      offset: active.judgement.offset,
       velocity: active.history.velocity(now),
       lock: active.judgement.lock,
-      rect: { ...active.rect },
+      rect: active.rect,
     };
   const tick = (now: number) => {
     const frame: Frame = {
@@ -210,15 +211,13 @@ function createGroup({
       pointer: pointerAt(now),
       pinch: pinch && {
         id: pinch.id,
-        origin: { ...pinch.origin },
-        center: { ...pinch.center },
+        origin: pinch.origin,
+        center: pinch.center,
         scale: pinch.scale,
       },
     };
     queue = [];
-    for (const listener of [...listeners]) {
-      listener(frame);
-    }
+    notify(listeners, frame);
     if (!active && (releasedAt === null || now - releasedAt >= config.idleMs)) {
       stop();
     }
@@ -228,13 +227,12 @@ function createGroup({
       unsubscribe = clock.subscribe(tick);
     }
   };
-  // 앱과 그리기 모듈이 받은 값을 고쳐도 판정에 쓰는 값이 바뀌지 않게 복사해 넘긴다.
   const base = (current: Active, at: number) => ({
     id: current.member.id,
-    point: { ...current.point },
-    offset: { ...current.judgement.offset },
+    point: current.point,
+    offset: current.judgement.offset,
     at,
-    rect: { ...current.rect },
+    rect: current.rect,
   });
   const moved = (current: Active, at: number): FullrateEvent => {
     const { offset } = current.judgement;
@@ -472,17 +470,14 @@ function createGroup({
         handle.remove(element);
       }
       // 앱이 누르기에 건 타이머를 정리할 수 있게, 빼면서 생긴 cancelled는 다음 프레임을 기다리지 않고 알린다.
-      try {
-        if (queue.length > 0) {
-          tick(clock.now());
-        }
-      } finally {
-        listeners.clear();
-        watchers.clear();
-        queue = [];
-        stop();
-        removed = true;
+      if (queue.length > 0) {
+        tick(clock.now());
       }
+      listeners.clear();
+      watchers.clear();
+      queue = [];
+      stop();
+      removed = true;
     },
   };
   if (group.elements !== undefined && !Array.isArray(group.elements)) {

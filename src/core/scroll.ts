@@ -1,4 +1,5 @@
 import { SampleHistory } from './history';
+import { notify } from './notify';
 import { assertFunction } from '../config/config';
 
 import type { FrameClock } from './clock';
@@ -52,12 +53,7 @@ function createScroll({
       last = position;
       changedAt = now;
     }
-    return {
-      now,
-      position: { ...position },
-      velocity: history.velocity(now),
-      max: { ...max },
-    };
+    return { now, position, velocity: history.velocity(now), max };
   };
   const stop = () => {
     unsubscribe?.();
@@ -65,9 +61,7 @@ function createScroll({
   };
   const tick = (now: number) => {
     const frame = frameAt(now);
-    for (const listener of [...listeners]) {
-      listener(frame);
-    }
+    notify(listeners, frame);
     if (now - changedAt >= config.idleMs) {
       stop();
     }

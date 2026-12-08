@@ -982,6 +982,39 @@ describe('그리기: 경로 고르기와 메서드', () => {
     error.mockRestore();
   });
   it.each(Object.entries(paths))(
+    '그리기 모듈의 resize가 오류를 던지면(%s) resize에서 실패했다고 콘솔 오류로 알리고, 다음 그리기를 이어 간다',
+    async (_, path) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const cause = new Error('bad resize');
+      let frames = 0;
+      const view = defineView({
+        setup: () => null,
+        frame: () => {
+          frames += 1;
+          return false;
+        },
+        resize: () => {
+          throw cause;
+        },
+      });
+      const target = canvas();
+      new Fullrate({ view: { canvas: target, ...path(view) } });
+      await advance(FRAME_MS);
+      const drawn = frames;
+      vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 300, 100),
+      );
+      FakeResizeObserver.resize(target);
+      await advance(FRAME_MS);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringMatching(/^fullrate: .*resize\(\)/),
+        cause,
+      );
+      expect(frames).toBeGreaterThan(drawn);
+      error.mockRestore();
+    },
+  );
+  it.each(Object.entries(paths))(
     '그리기 모듈의 frame이 오류를 던지면(%s) frame에서 실패했다고 콘솔 오류로 알리고, 다음에도 다시 그린다',
     async (_, path) => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});

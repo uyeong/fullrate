@@ -1,4 +1,4 @@
-import { drawFrame, fit, notCloneable } from './spec';
+import { fit, guarded, notCloneable } from './spec';
 import {
   assertFunction,
   assertInstance,
@@ -169,11 +169,14 @@ async function mainRenderer(
     size,
     // 워커 경로처럼 프레임마다 복사본을 넘겨, 그리기 모듈이 고친 값이 layout이나 data에 남지 않게 한다.
     frame: (frame) =>
-      channel.onContinue(drawFrame(spec, state, structuredClone(frame))),
+      channel.onContinue(
+        guarded('frame', () => spec.frame(state, structuredClone(frame))) ===
+          true,
+      ),
     resize(next) {
       renderer.size = next;
       fit(canvas, next);
-      spec.resize?.(state, { canvas, ...next, emit });
+      guarded('resize', () => spec.resize?.(state, { canvas, ...next, emit }));
     },
     destroy: () => spec.destroy?.(state),
   };
