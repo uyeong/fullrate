@@ -1,12 +1,32 @@
 {
   "name": "fullrate",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "터치, 마우스, 펜 입력을 화면 주사율 그대로 읽고 그린다. iOS Safari의 60FPS 제한을 넘어 120Hz로 동작한다.",
+  "keywords": [
+    "120hz",
+    "promotion",
+    "ios",
+    "safari",
+    "webkit",
+    "pointer",
+    "touch",
+    "gesture",
+    "drag",
+    "pinch",
+    "canvas",
+    "offscreencanvas",
+    "agent-skills"
+  ],
+  "license": "MIT",
+  "author": "UYEONG",
+  "homepage": "https://uyeong.github.io/fullrate/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uyeong/fullrate.git"
+  },
+  "bugs": "https://github.com/uyeong/fullrate/issues",
   "type": "module",
   "packageManager": "pnpm@12.14.0+sha512.c18ba6d87993d3d164cb5e8948f32b2c06ee854487e06cd8d86781342fb3e5bb4634367034711e86802baa9c37bea906ce1929ad08d70884c97d801df13389a6",
-  "engines": {
-    "node": ">=26.13.0 <27.0.0"
-  },
   "files": [
     "dist",
     "skills"
@@ -31,6 +51,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
+    "prepublishOnly": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "demo": "vite --config demo/vite.config.ts",
     "demo:build": "vite build --config demo/vite.config.ts"
   },
@@ -67,5 +88,9 @@
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

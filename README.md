@@ -8,6 +8,14 @@ iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다. f
 - **그린 만큼 화면에 빠짐없이**: 캔버스에 그리면 120Hz 화면의 iPhone에서도 1초에 120번까지 화면이 바뀐다.
 - **코드 하나로 어느 브라우저든**: 브라우저마다 코드를 나누지 않아도 된다. 어떤 방식을 사용할지는 fullrate가 환경에 따라 결정한다.
 
+## 설치
+
+```bash
+npm i fullrate
+```
+
+pnpm(`pnpm add fullrate`)과 Yarn(`yarn add fullrate`)으로도 설치한다.
+
 ## 선언
 
 끌 요소를 그룹에 등록해 선언하면, 누르는 동안 fullrate가 프레임마다 `onFrame`을 호출한다.
@@ -120,7 +128,17 @@ fullrate.configure({ tapSlop: 20 });
 
 ## 에이전트와 함께 쓰기
 
-패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. 이 폴더를 받은 에이전트는 사용처에 맞는 구현 방법과 함정을 참고해 코드를 쓴다.
+패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. 이 스킬을 받은 에이전트는 사용처에 맞는 구현 방법과 함정을 참고해 코드를 쓴다.
+
+스킬은 [skills](https://github.com/vercel-labs/skills) CLI로 프로젝트에 연결한다. 이 명령은 Node.js 22.20 이상에서 동작한다.
+
+```bash
+npx skills sync
+```
+
+`skills sync`는 `node_modules`에 든 패키지의 스킬을 찾아, `.agents/skills`와 쓰고 있는 에이전트의 스킬 폴더(`.claude/skills` 등)에 링크로 연결한다. 링크는 `node_modules` 안의 스킬을 가리키므로, fullrate를 업데이트하면 스킬도 그 버전으로 바뀐다.
+
+Yarn의 Plug'n'Play처럼 `node_modules`가 없는 환경에서는 `skills sync`가 스킬을 찾지 못한다. 이때는 `.yarnrc.yml`에 `nodeLinker: node-modules`를 두거나, 저장소의 `skills/fullrate` 폴더를 에이전트의 스킬 폴더(예: `.claude/skills/fullrate`)에 복사한다.
 
 ## 지원 환경
 
