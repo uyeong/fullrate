@@ -153,7 +153,7 @@ const home: Page = {
       'section',
       'hero',
       `<h1>손끝을 <em>120Hz</em>로</h1>
-      <p class="lead">iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다. fullrate는 120Hz 화면에서도 손가락을 따라가는 UI를 화면 주사율 그대로 그릴 수 있도록 도와준다. 다른 브라우저에서는 표준 방식을 따라 호환성을 지킨다.</p>
+      <p class="lead">iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다.<br class="wide-break"> fullrate는 120Hz 화면에서도 손가락을 따라가는 UI를 화면 주사율 그대로 그릴 수 있도록 도와준다.<br class="wide-break"> 다른 브라우저에서는 표준 방식을 따라 호환성을 지킨다.</p>
       <div class="actions"><a class="button primary" href="#/usage">시작하기 <span aria-hidden="true">→</span></a><a class="button" href="#/showcase/tab-bar">쇼케이스 보기</a></div>`,
     );
     const stage = element(

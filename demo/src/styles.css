@@ -1076,6 +1076,10 @@ pre code {
 }
 
 @media (max-width: 860px) {
+  .wide-break {
+    display: none;
+  }
+
   .shell,
   .shell[data-layout='landing'] {
     grid-template-columns: minmax(0, 1fr);
