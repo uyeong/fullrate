@@ -11,8 +11,9 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "types": ["node"]
+    "types": ["node", "vite/client"],
+    "paths": { "fullrate": ["./src/index.ts"] }
   },
-  "include": ["src/**/*.ts", "*.config.ts", "*.config.mts"],
+  "include": ["src/**/*.ts", "demo/**/*.ts", "*.config.ts", "*.config.mts"],
   "exclude": ["node_modules", "dist"]
 }

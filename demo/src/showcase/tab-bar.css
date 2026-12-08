@@ -1,0 +1,28 @@
+.tab-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: min(420px, calc(100% - 32px));
+  height: 64px;
+  border-radius: 999px;
+  background: rgb(22 22 26 / 0.06);
+}
+
+.tab-bar button {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: color 0.2s;
+}
+
+.tab-bar button[aria-current] {
+  color: var(--surface);
+}

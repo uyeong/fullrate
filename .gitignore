@@ -19,3 +19,4 @@ pnpm-debug.log*
 
 # claude code
 .claude/settings.local.json
+dist-demo

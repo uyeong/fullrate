@@ -52,12 +52,12 @@ const config = defineConfig([
   },
   {
     // 설정 파일은 도구가 default export를 요구한다.
-    files: ['*.config.{ts,mts,mjs}'],
+    files: ['**/*.config.{ts,mts,mjs}'],
     rules: {
       'import/no-default-export': 'off',
     },
   },
-  globalIgnores(['dist/**', 'coverage/**']),
+  globalIgnores(['dist/**', 'dist-demo/**', 'coverage/**']),
 ]);
 
 export default config;
