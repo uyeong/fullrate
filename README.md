@@ -36,7 +36,7 @@ const fullrate = new Fullrate({
 fullrate.destroy();
 ```
 
-이벤트는 `pressed`, `moved`, `released`, `cancelled` 네 가지다. 모든 이벤트에는 위치(`point`), 누른 뒤로 움직인 거리(`offset`), 시각(`at`), 누를 때 잰 요소 영역(`rect`)이 들어 있다. 손을 떼면 속도(`velocity`)와 탭인지 여부(`tap`)도 함께 온다.
+이벤트는 `pressed`, `moved`, `released`, `cancelled` 네 가지다. 모든 이벤트에는 위치(`point`), 누른 뒤로 움직인 거리(`offset`), 시각(`at`), 누를 때 잰 요소 영역(`rect`)이 들어 있다. 손을 떼면 속도(`velocity`)와 탭인지 여부(`tap`)도 함께 제공한다.
 
 ## 캔버스로 그리기
 

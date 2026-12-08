@@ -322,7 +322,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       advance(FRAME_MS);
       expect(find('released')?.tap).toBe(tap);
     });
-    it('탭이면 요소에 click이 간다', () => {
+    it('탭이면 요소에 click이 발생한다', () => {
       const dms = element();
       new Fullrate({ groups: { tabs: { elements: [dms] } } });
       const onClick = vi.fn();
@@ -347,7 +347,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       expect(last[1]?.offset).toEqual(last[0]?.offset);
       expect(last[1]?.offset).toEqual({ x: 45, y: 0 });
     });
-    it('끈 뒤에는 요소에 click이 가지 않는다', () => {
+    it('끌고 난 뒤에는 요소에 click이 발생하지 않는다', () => {
       const dms = element();
       new Fullrate({ groups: { tabs: { elements: [dms] } } });
       const onClick = vi.fn();

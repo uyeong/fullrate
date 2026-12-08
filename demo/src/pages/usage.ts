@@ -83,17 +83,17 @@ const usage: Page = {
       ${block(DECLARE)}
 
       <h2>프레임과 이벤트</h2>
-      <p>fullrate는 누르는 동안 화면 주사율에 맞춰 <code>onFrame</code>을 호출하고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 호출합니다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담습니다.</p>
+      <p>fullrate는 누르는 동안 화면 주사율에 맞춰 <code>onFrame</code>을 호출하고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 호출합니다. <code>onFrame</code>은 직전 호출 뒤에 발생한 이벤트 목록(<code>events</code>)과 지금 누르고 있는 요소의 상태(<code>pointer</code>)를 받습니다.</p>
       <div class="table-scroll"><table>
-        <thead><tr><th>이벤트</th><th>뜻</th><th>더 담는 값</th></tr></thead>
+        <thead><tr><th>이벤트</th><th>뜻</th><th>더 제공하는 값</th></tr></thead>
         <tbody>
           <tr><td><code>pressed</code></td><td>누름</td><td></td></tr>
-          <tr><td><code>moved</code></td><td>위치가 바뀐 샘플마다 하나</td><td><code>delta</code>: 직전 이벤트 뒤로 움직인 거리</td></tr>
+          <tr><td><code>moved</code></td><td>손가락 위치가 바뀔 때마다 발생</td><td><code>delta</code>: 직전 이벤트 뒤로 움직인 거리</td></tr>
           <tr><td><code>released</code></td><td>손을 뗌</td><td><code>velocity</code>, <code>lock</code>, <code>tap</code></td></tr>
           <tr><td><code>cancelled</code></td><td>브라우저나 다른 제스처가 입력을 가져감</td><td><code>velocity</code>, <code>lock</code></td></tr>
         </tbody>
       </table></div>
-      <p>모든 이벤트는 <code>id</code>, <code>point</code>(뷰포트 기준 위치), <code>offset</code>(누른 뒤로 움직인 거리), <code>at</code>(일어난 시각), <code>rect</code>(누른 시점의 요소 위치와 크기)를 담습니다. 프레임의 <code>pointer</code>도 같은 <code>rect</code>를 담습니다. 끌고 난 뒤에는 요소에 click이 가지 않습니다. 탭이면 click이 갑니다.</p>
+      <p>모든 이벤트는 <code>id</code>, <code>point</code>(뷰포트 기준 위치), <code>offset</code>(누른 뒤로 움직인 거리), <code>at</code>(일어난 시각), <code>rect</code>(누른 시점의 요소 위치와 크기)를 제공합니다. 프레임의 <code>pointer</code>도 같은 <code>rect</code>를 제공합니다. 끌고 난 뒤에는 요소가 <code>click</code>되지 않습니다. 탭일 때에만 <code>click</code>이 발생합니다.</p>
 
       <h2>실행 중에 바꾸기</h2>
       <p>메서드가 받는 값은 선언의 같은 자리와 모양이 같습니다. 축과 슬롭처럼 판정에 쓰는 값은 다음 누르기부터 적용합니다.</p>
