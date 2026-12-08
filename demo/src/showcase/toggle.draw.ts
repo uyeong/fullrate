@@ -5,8 +5,6 @@ import { alpha, palette } from '../palette';
 import type { Rect, ViewContext } from 'fullrate';
 
 interface ToggleData {
-  // 무대 기준 스위치 영역
-  switches: Rect[];
   checked: boolean[];
 }
 
@@ -86,12 +84,15 @@ const view = defineView<
       lastAt: 0,
     };
   },
-  frame(state, { now, frames, data }) {
+  frame(state, { now, frames, layout, data }) {
     const { ctx, size } = state;
-    const switches = data?.switches ?? [];
     const checked = data?.checked ?? [];
+    const switches = checked.flatMap((_, i) => layout.toggles?.[i] ?? []);
     const frame = frames.toggles;
     const pointer = frame?.pointer ?? null;
+    if (switches.length === 0 || switches.length !== checked.length) {
+      return false;
+    }
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
     state.lastAt = now;
     state.knobs = switches.map(

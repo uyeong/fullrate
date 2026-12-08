@@ -6,7 +6,7 @@ import './segmented.css';
 
 import type { Showcase } from '../types';
 import type { SegmentedData } from './segmented.draw';
-import type { Frame, Rect } from 'fullrate';
+import type { Frame } from 'fullrate';
 
 const LABELS = ['일간', '주간', '월간', '연간'];
 // 손을 뗀 자리에 속도를 조금 더해, 빠르게 밀면 한 칸 더 가게 한다.
@@ -28,13 +28,7 @@ const showcase: Showcase = {
       option.textContent = label;
       return option;
     });
-    const data: SegmentedData = {
-      bar: { x: 0, y: 0, width: 0, height: 0 },
-      labels: LABELS,
-      selected: 0,
-    };
-    // released에는 rect가 없어, 누를 때 받은 막대 영역을 손을 뗄 때까지 둔다.
-    let pressed: Rect | null = null;
+    const data: SegmentedData = { labels: LABELS, selected: 0 };
     readout.className = 'segmented-readout';
     readout.setAttribute('aria-hidden', 'true');
     bar.className = 'segmented';
@@ -43,16 +37,6 @@ const showcase: Showcase = {
     bar.setAttribute('aria-label', '기간');
     bar.append(...options);
     stage.append(canvas, readout, bar);
-    const measure = () => {
-      const origin = stage.getBoundingClientRect();
-      const rect = bar.getBoundingClientRect();
-      data.bar = {
-        x: rect.left - origin.left,
-        y: rect.top - origin.top,
-        width: rect.width,
-        height: rect.height,
-      };
-    };
     const select = (index: number) => {
       data.selected = Math.max(0, Math.min(LABELS.length - 1, index));
       options.forEach((option, i) =>
@@ -64,17 +48,12 @@ const showcase: Showcase = {
     const onFrame = ({ events }: Frame) => {
       meter.frame();
       for (const event of events) {
-        if (event.kind === 'pressed') {
-          pressed = event.rect;
+        if (event.kind !== 'released') {
           continue;
         }
-        if (event.kind !== 'released' || !pressed) {
-          continue;
-        }
-        const segment = pressed.width / LABELS.length;
-        const local = event.point.x - pressed.x;
+        const segment = event.rect.width / LABELS.length;
+        const local = event.point.x - event.rect.x;
         const thrown = event.tap ? local : local + event.velocity.x * THROW_S;
-        pressed = null;
         select(Math.floor(thrown / segment));
       }
     };
@@ -106,17 +85,10 @@ const showcase: Showcase = {
           ),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      fullrate.post(data);
-    });
     meter.driver(fullrate.driver);
     bar.addEventListener('keydown', onKey);
-    observer.observe(stage);
-    measure();
     select(0);
     return () => {
-      observer.disconnect();
       bar.removeEventListener('keydown', onKey);
       fullrate.destroy();
     };

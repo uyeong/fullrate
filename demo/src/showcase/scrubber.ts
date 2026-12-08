@@ -6,7 +6,7 @@ import './scrubber.css';
 
 import type { Showcase } from '../types';
 import type { ScrubberData } from './scrubber.draw';
-import type { Frame, Rect } from 'fullrate';
+import type { Frame } from 'fullrate';
 
 const KEY_STEP = 1;
 const showcase: Showcase = {
@@ -21,14 +21,7 @@ const showcase: Showcase = {
     const root = document.createElement('div');
     const track = document.createElement('div');
     const hint = document.createElement('p');
-    const data: ScrubberData = {
-      track: { x: 0, y: 0, width: 1, height: 1 },
-      time: 42,
-      zone: 0,
-      finger: null,
-    };
-    // 누를 때 받은 트랙 영역(뷰포트 기준)이다. 세밀도와 이동 비율을 여기에 맞춰 계산한다.
-    let pressedRect: Rect | null = null;
+    const data: ScrubberData = { time: 42, zone: 0 };
     let lastOffsetX = 0;
     root.className = 'scrubber';
     track.className = 'scrubber-track';
@@ -48,48 +41,28 @@ const showcase: Showcase = {
       track.setAttribute('aria-valuetext', clock(data.time));
       fullrate.post(data);
     };
-    const measure = () => {
-      const origin = stage.getBoundingClientRect();
-      const rect = track.getBoundingClientRect();
-      data.track = {
-        x: rect.left - origin.left,
-        y: rect.top - origin.top,
-        width: rect.width,
-        height: rect.height,
-      };
-    };
-    const onFrame = ({ events, pointer }: Frame) => {
+    const onFrame = ({ events }: Frame) => {
       meter.frame();
       for (const event of events) {
         if (event.kind === 'pressed') {
-          pressedRect = event.rect;
           lastOffsetX = 0;
           data.zone = 0;
           data.time =
             ((event.point.x - event.rect.x) / event.rect.width) * DURATION;
           continue;
         }
-        if (!pressedRect) {
-          continue;
-        }
-        const center = pressedRect.y + pressedRect.height / 2;
+        // 세밀도와 이동 비율은 누를 때 잰 트랙 영역에 맞춰 계산한다.
+        const { rect } = event;
+        const center = rect.y + rect.height / 2;
         const distance = Math.max(
           0,
-          Math.abs(event.point.y - center) - pressedRect.height / 2,
+          Math.abs(event.point.y - center) - rect.height / 2,
         );
         const dx = event.offset.x - lastOffsetX;
         data.zone = zoneOf(distance);
-        data.time +=
-          (dx / pressedRect.width) * DURATION * ZONES[data.zone].factor;
+        data.time += (dx / rect.width) * DURATION * ZONES[data.zone].factor;
         lastOffsetX = event.offset.x;
-        if (event.kind !== 'moved') {
-          pressedRect = null;
-        }
       }
-      const origin = stage.getBoundingClientRect();
-      data.finger = pointer
-        ? { x: pointer.point.x - origin.left, y: pointer.point.y - origin.top }
-        : null;
       update();
     };
     const onKey = (event: KeyboardEvent) => {
@@ -121,17 +94,10 @@ const showcase: Showcase = {
           ),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      update();
-    });
     meter.driver(fullrate.driver);
     track.addEventListener('keydown', onKey);
-    observer.observe(stage);
-    measure();
     update();
     return () => {
-      observer.disconnect();
       track.removeEventListener('keydown', onKey);
       fullrate.destroy();
     };

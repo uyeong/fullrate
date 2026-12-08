@@ -5,14 +5,10 @@ import { alpha, palette } from '../palette';
 import type { Point, Rect, ViewContext } from 'fullrate';
 
 interface ScrubberData {
-  // 무대 기준 트랙 영역
-  track: Rect;
   // 초 단위 재생 위치
   time: number;
   // ZONES의 순서
   zone: number;
-  // 누르고 있는 손가락의 무대 기준 위치. 손을 뗐으면 null이다.
-  finger: Point | null;
 }
 
 const DURATION = 180;
@@ -163,10 +159,10 @@ function drawThumb(ctx: Ctx, rect: Rect, time: number) {
 function drawGuides(
   ctx: Ctx,
   size: ViewContext,
-  data: ScrubberData,
+  track: Rect,
+  zone: number,
   alpha: number,
 ) {
-  const { track, zone } = data;
   const center = track.y + track.height / 2;
   const half = track.height / 2;
   const bands = [0, ...ZONE_EDGES, Math.max(size.height, 400)];
@@ -203,8 +199,7 @@ function drawGuides(
   ctx.restore();
 }
 
-function drawTrack(ctx: Ctx, data: ScrubberData, lift: number) {
-  const { track, time } = data;
+function drawTrack(ctx: Ctx, track: Rect, time: number, lift: number) {
   const center = track.y + track.height / 2;
   const bar = 6 + lift * 4;
   const gap = 3;
@@ -266,11 +261,12 @@ function drawFinger(ctx: Ctx, finger: Point, head: number, center: number) {
 function drawBubble(
   ctx: Ctx,
   size: ViewContext,
+  track: Rect,
   data: ScrubberData,
   head: number,
   alpha: number,
 ) {
-  const { track, time, zone } = data;
+  const { time, zone } = data;
   const rise = (1 - alpha) * 10;
   const bottom = track.y - 10 + rise;
   const top = bottom - BUBBLE_HEIGHT;
@@ -323,26 +319,28 @@ const view = defineView<
   setup(context) {
     return { ctx: contextOf(context), size: context, alpha: 0, lastAt: 0 };
   },
-  frame(state, { now, data }) {
+  frame(state, { now, frames, layout, data }) {
     const { ctx, size } = state;
-    if (!data) {
+    const track = layout.scrubber?.[0];
+    const finger = frames.scrubber?.pointer?.point;
+    if (!data || !track) {
       return false;
     }
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
-    const target = data.finger ? 1 : 0;
+    const target = finger ? 1 : 0;
     state.lastAt = now;
     state.alpha += (target - state.alpha) * Math.min(1, dt * 14);
     if (Math.abs(target - state.alpha) < 0.01) {
       state.alpha = target;
     }
     ctx.clearRect(0, 0, size.width, size.height);
-    drawGuides(ctx, size, data, state.alpha);
-    const head = drawTrack(ctx, data, state.alpha);
-    if (data.finger) {
-      drawFinger(ctx, data.finger, head, data.track.y + data.track.height / 2);
+    drawGuides(ctx, size, track, data.zone, state.alpha);
+    const head = drawTrack(ctx, track, data.time, state.alpha);
+    if (finger) {
+      drawFinger(ctx, finger, head, track.y + track.height / 2);
     }
     if (state.alpha > 0) {
-      drawBubble(ctx, size, data, head, state.alpha);
+      drawBubble(ctx, size, track, data, head, state.alpha);
     }
     return state.alpha !== target;
   },

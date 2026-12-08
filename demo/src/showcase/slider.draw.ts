@@ -5,8 +5,6 @@ import { alpha, palette } from '../palette';
 import type { Point, Rect, ViewContext } from 'fullrate';
 
 interface SliderData {
-  // 무대 기준 트랙 영역
-  track: Rect;
   value: number;
 }
 
@@ -147,8 +145,9 @@ const view = defineView<SliderState, SliderData>({
       lastAt: 0,
     };
   },
-  frame(state, { now, frames, data }) {
-    if (!data) {
+  frame(state, { now, frames, layout, data }) {
+    const track = layout.slider?.[0];
+    if (!data || !track) {
       return false;
     }
     const { ctx, size } = state;
@@ -165,7 +164,8 @@ const view = defineView<SliderState, SliderData>({
         state.held = true;
       } else if (event.kind === 'released' || event.kind === 'cancelled') {
         state.held = false;
-        state.velocity = (event.velocity.x / span(state.width)) * (MAX - MIN);
+        state.velocity =
+          (event.velocity.x / span(event.rect.width)) * (MAX - MIN);
       }
     }
     // 그리기 쪽 애니메이션으로 부른 프레임에는 그룹 프레임이 없을 수 있어, 마지막 offset을 이어 쓴다.
@@ -182,10 +182,10 @@ const view = defineView<SliderState, SliderData>({
     }
     state.lift +=
       ((state.held ? 1 : 0) - state.lift) * (1 - Math.exp(-dt / 0.07));
-    const x = positionOf(state.display, data.track);
+    const x = positionOf(state.display, track);
     ctx.clearRect(0, 0, size.width, size.height);
-    drawTrack(ctx, data.track, x);
-    drawHandle(ctx, data.track, x, state.lift);
+    drawTrack(ctx, track, x);
+    drawHandle(ctx, track, x, state.lift);
     const settled =
       !state.held &&
       Math.abs(data.value - state.display) < 0.01 &&

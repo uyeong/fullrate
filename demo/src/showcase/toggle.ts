@@ -61,28 +61,13 @@ const showcase: Showcase = {
       list.append(item);
       return button;
     });
-    const data: ToggleData = {
-      switches: [],
-      checked: ROWS.map((row) => row.checked),
-    };
+    const data: ToggleData = { checked: ROWS.map((row) => row.checked) };
     list.className = 'toggle-list';
     hint.className = 'toggle-hint';
     hint.textContent =
       '탭하거나 손잡이를 끌어 바꾼다. 키보드에서는 Tab으로 옮겨 Space로 바꾼다.';
     stage.classList.add('toggle-stage');
     stage.append(list, hint, canvas);
-    const measure = () => {
-      const origin = stage.getBoundingClientRect();
-      data.switches = buttons.map((button) => {
-        const rect = button.getBoundingClientRect();
-        return {
-          x: rect.left - origin.left,
-          y: rect.top - origin.top,
-          width: rect.width,
-          height: rect.height,
-        };
-      });
-    };
     const set = (index: number, checked: boolean) => {
       data.checked[index] = checked;
       buttons[index].setAttribute('aria-checked', String(checked));
@@ -100,8 +85,7 @@ const showcase: Showcase = {
           continue;
         }
         const index = Number(event.id);
-        const rect = data.switches[index];
-        const travel = Math.max(1, rect.width - rect.height);
+        const travel = Math.max(1, event.rect.width - event.rect.height);
         const start = data.checked[index] ? 1 : 0;
         const thrown =
           start + (event.offset.x + event.velocity.x * THROW_S) / travel;
@@ -121,20 +105,13 @@ const showcase: Showcase = {
           }),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      fullrate.post(data);
-    });
     buttons.forEach((button, i) => {
       button.setAttribute('aria-checked', String(data.checked[i]));
       button.addEventListener('click', onClick);
     });
     meter.driver(fullrate.driver);
-    observer.observe(stage);
-    measure();
     fullrate.post(data);
     return () => {
-      observer.disconnect();
       buttons.forEach((button) => button.removeEventListener('click', onClick));
       fullrate.destroy();
       stage.classList.remove('toggle-stage');

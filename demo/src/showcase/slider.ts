@@ -33,13 +33,9 @@ const showcase: Showcase = {
     const track = document.createElement('div');
     const scale = document.createElement('div');
     const hint = document.createElement('p');
-    const data: SliderData = {
-      track: { x: 0, y: 0, width: 0, height: 0 },
-      value: 40,
-    };
+    const data: SliderData = { value: 40 };
     let base = data.value;
     let before = data.value;
-    let width = 1;
     panel.className = 'slider';
     output.className = 'slider-value';
     rail.className = 'slider-rail';
@@ -67,29 +63,18 @@ const showcase: Showcase = {
       show(data.value);
       fullrate.post(data);
     };
-    const measure = () => {
-      const origin = stage.getBoundingClientRect();
-      const rect = track.getBoundingClientRect();
-      data.track = {
-        x: rect.left - origin.left,
-        y: rect.top - origin.top,
-        width: rect.width,
-        height: rect.height,
-      };
-    };
     const onFrame = ({ events }: Frame) => {
       meter.frame();
       for (const event of events) {
         if (event.kind === 'pressed') {
           before = data.value;
           base = pressBase(data.value, event.rect, event.point);
-          width = event.rect.width;
           show(base);
           track.focus({ preventScroll: true });
         } else if (event.kind === 'moved') {
-          show(clamp(dragValue(base, event.offset.x, width)));
+          show(clamp(dragValue(base, event.offset.x, event.rect.width)));
         } else if (event.kind === 'released') {
-          commit(dragValue(base, event.offset.x, width));
+          commit(dragValue(base, event.offset.x, event.rect.width));
         } else {
           commit(before);
         }
@@ -116,17 +101,10 @@ const showcase: Showcase = {
           }),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      fullrate.post(data);
-    });
     meter.driver(fullrate.driver);
     track.addEventListener('keydown', onKey);
-    observer.observe(stage);
-    measure();
     commit(data.value);
     return () => {
-      observer.disconnect();
       track.removeEventListener('keydown', onKey);
       fullrate.destroy();
     };

@@ -5,8 +5,6 @@ import { alpha, palette } from '../palette';
 import type { Rect, ViewContext } from 'fullrate';
 
 interface SegmentedData {
-  // 무대 기준 막대 영역
-  bar: Rect;
   labels: string[];
   selected: number;
 }
@@ -20,15 +18,12 @@ interface SegmentedState {
   scene: AnyCanvas | null;
   lensScene: AnyCanvas | null;
   sceneKey: string;
-  // 렌즈 가운데의 무대 기준 x
+  // 렌즈 가운데의 캔버스 기준 x
   x: number | null;
   velocity: number;
   lift: number;
   liftVelocity: number;
   stretch: number;
-  // 누른 순간 막대의 뷰포트 기준 왼쪽 끝과, 뷰포트 픽셀을 무대 픽셀로 바꾸는 비율
-  pressLeft: number;
-  pressScale: number;
   lastAt: number;
 }
 
@@ -91,8 +86,7 @@ function paintBackdrop(
   ctx.stroke();
 }
 
-function paintBar(ctx: Context2D, data: SegmentedData, lens: boolean) {
-  const { bar, labels } = data;
+function paintBar(ctx: Context2D, bar: Rect, labels: string[], lens: boolean) {
   const width = bar.width / labels.length;
   ctx.save();
   ctx.shadowColor = alpha('#000000', 0.4);
@@ -124,15 +118,20 @@ function paintBar(ctx: Context2D, data: SegmentedData, lens: boolean) {
 }
 
 // 렌즈 밖과 렌즈 안의 장면을 미리 그려 둔다. 렌즈 안에서는 글자를 진하게 써서 고른 칸이 떠오르게 한다.
-function paintScene(size: ViewContext, data: SegmentedData, lens: boolean) {
+function paintScene(
+  size: ViewContext,
+  bar: Rect,
+  labels: string[],
+  lens: boolean,
+) {
   const canvas = makeCanvas(
     Math.round(size.width * size.dpr),
     Math.round(size.height * size.dpr),
   );
   const ctx = canvas.getContext('2d') as Context2D;
   ctx.scale(size.dpr, size.dpr);
-  paintBackdrop(ctx, size, data.bar);
-  paintBar(ctx, data, lens);
+  paintBackdrop(ctx, size, bar);
+  paintBar(ctx, bar, labels, lens);
   return canvas;
 }
 
@@ -256,21 +255,15 @@ function fit(bar: Rect, x: number, width: number) {
   return { x: center, width: squeezed };
 }
 
-function refreshScene(state: SegmentedState, data: SegmentedData) {
+function refreshScene(state: SegmentedState, bar: Rect, labels: string[]) {
   const { size } = state;
-  const key = JSON.stringify([
-    size.width,
-    size.height,
-    size.dpr,
-    data.bar,
-    data.labels,
-  ]);
+  const key = JSON.stringify([size.width, size.height, size.dpr, bar, labels]);
   if (key === state.sceneKey) {
     return;
   }
   state.sceneKey = key;
-  state.scene = paintScene(size, data, false);
-  state.lensScene = paintScene(size, data, true);
+  state.scene = paintScene(size, bar, labels, false);
+  state.lensScene = paintScene(size, bar, labels, true);
 }
 
 // 누르는 동안 렌즈가 떠올라 손가락을 따라가고, 빠르게 밀수록 옆으로 늘어난다.
@@ -288,35 +281,27 @@ const view = defineView<SegmentedState, SegmentedData>({
       lift: 0,
       liftVelocity: 0,
       stretch: 0,
-      pressLeft: 0,
-      pressScale: 1,
       lastAt: 0,
     };
   },
-  frame(state, { now, frames, data }) {
-    if (!data || data.labels.length === 0 || data.bar.width === 0) {
+  frame(state, { now, frames, layout, data }) {
+    const bar = layout.segments?.[0];
+    if (!data || data.labels.length === 0 || !bar || bar.width === 0) {
       return false;
     }
     const { ctx, size } = state;
-    const { bar, labels, selected } = data;
+    const { labels, selected } = data;
     const segment = bar.width / labels.length;
     const target = bar.x + segment * (selected + 0.5);
     const pointer = frames.segments?.pointer;
-    refreshScene(state, data);
+    refreshScene(state, bar, labels);
     state.x ??= target;
-    for (const event of frames.segments?.events ?? []) {
-      if (event.kind === 'pressed') {
-        state.pressLeft = event.rect.x;
-        state.pressScale = bar.width / event.rect.width;
-      }
-    }
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
     state.lastAt = now;
     if (pointer) {
       const first = bar.x + segment / 2;
       const last = bar.x + bar.width - segment / 2;
-      const raw =
-        bar.x + (pointer.point.x - state.pressLeft) * state.pressScale;
+      const raw = pointer.point.x;
       // 양 끝을 넘어서면 넘은 거리의 일부만 따라가게 해 고무줄처럼 느끼게 한다.
       const over = raw < first ? raw - first : raw > last ? raw - last : 0;
       const follow = raw - over + over * 0.25;
