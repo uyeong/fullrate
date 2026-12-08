@@ -129,7 +129,7 @@ class ReadLoop implements FrameScheduler {
     }
   };
 
-  // setTimeout을 이어 부르면 브라우저가 지연을 4ms 이상으로 늘린다. 메시지를 한 번 거쳐 이 제한을 피한다.
+  // setTimeout을 이어 호출하면 브라우저가 지연을 4ms 이상으로 늘린다. 메시지를 한 번 거쳐 이 제한을 피한다.
   #post() {
     if (!this.#channel) {
       this.#channel = new MessageChannel();

@@ -25,7 +25,7 @@ interface ViewConfig<Data = unknown> {
   // 메인 스레드에서 그릴 때 그리기 모듈을 가져온다. 예: async () => (await import('./draw')).view
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   load: () => Promise<ViewSpec<any, Data>>;
-  // 워커에서 그릴 때 워커를 만든다. 워커 파일은 serveView()를 부른다.
+  // 워커에서 그릴 때 워커를 만든다. 워커 파일은 serveView()를 호출한다.
   // 번들러는 new URL(..., import.meta.url)이 코드에 그대로 있어야 워커 파일을 만들므로, 앱이 직접 만든다.
   worker?: () => Worker;
   // 그리기 모듈이 context.emit()으로 보낸 값을 받는다.
@@ -161,7 +161,7 @@ function workerRenderer(
       renderer.size = next;
       post({ type: 'resize', ...next });
     },
-    // 그리기 모듈의 destroy는 워커 안에서 불러야 하므로, 워커가 마쳤다고 알리면 그때 끝낸다.
+    // 그리기 모듈의 destroy는 워커 안에서 호출해야 하므로, 워커가 마쳤다고 알리면 그때 끝낸다.
     destroy: () => post({ type: 'destroy' }),
   };
   return renderer;

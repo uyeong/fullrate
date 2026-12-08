@@ -37,7 +37,7 @@ const showcase: Showcase = {
       },
     });
     meter.driver(fullrate.driver);
-    // 그리기 모듈은 입력이나 post()가 있어야 처음 그린다. 넘길 값은 없지만 첫 화면을 그리려고 부른다.
+    // 그리기 모듈은 입력이나 post()가 있어야 처음 그린다. 넘길 값은 없지만 첫 화면을 그리려고 호출한다.
     fullrate.post(null);
     return () => fullrate.destroy();
   },

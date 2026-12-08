@@ -144,7 +144,7 @@ const view = defineView<SliderState, SliderData>({
           (event.velocity.x / span(event.rect.width)) * (MAX - MIN);
       }
     }
-    // 그리기 쪽 애니메이션으로 부른 프레임에는 그룹 프레임이 없을 수 있어, 마지막 offset을 이어 쓴다.
+    // 그리기 쪽 애니메이션으로 호출한 프레임에는 그룹 프레임이 없을 수 있어, 마지막 offset을 이어 쓴다.
     state.offset = frame?.pointer?.offset.x ?? state.offset;
     if (state.held) {
       state.nudge *= Math.exp(-dt / 0.06);

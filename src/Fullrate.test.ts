@@ -635,7 +635,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
   });
 
   describe('프레임 루프', () => {
-    it('아무것도 누르지 않으면 부르지 않는다', () => {
+    it('아무것도 누르지 않으면 호출하지 않는다', () => {
       const onFrame = vi.fn();
       new Fullrate({ groups: { tabs: { elements: [element()], onFrame } } });
       advance(500);
@@ -712,7 +712,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       });
       expect(fullrate.group('tabs').add(element()).id).toBe(1);
     });
-    it('onFrame이 돌려준 함수를 부르면 그 리스너는 더 받지 않는다', () => {
+    it('onFrame이 돌려준 함수를 호출하면 그 리스너는 더 받지 않는다', () => {
       const el = element();
       const onFrame = vi.fn();
       const fullrate = new Fullrate({ groups: { tabs: { elements: [el] } } });

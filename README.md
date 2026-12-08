@@ -8,7 +8,7 @@ fullrate는 이 환경에서 손가락 위치를 1초에 최대 120번 읽고, �
 
 ## 써 보기
 
-끌 요소를 그룹으로 묶어 선언하면, 누르는 동안 fullrate가 프레임마다 `onFrame`을 부른다.
+끌 요소를 그룹으로 묶어 선언하면, 누르는 동안 fullrate가 프레임마다 `onFrame`을 호출한다.
 
 ```ts
 import { Fullrate } from 'fullrate';

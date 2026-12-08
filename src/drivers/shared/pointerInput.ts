@@ -86,7 +86,7 @@ function listenPointer(
       return;
     }
     const at = performance.now();
-    // getBoundingClientRect()는 부를 때마다 새 값을 돌려주므로, 누른 시점의 값으로 남는다.
+    // getBoundingClientRect()는 호출할 때마다 새 값을 돌려주므로, 누른 시점의 값으로 남는다.
     const rect = element.getBoundingClientRect();
     if (!sink.press({ x: event.clientX, y: event.clientY, at, rect })) {
       return;

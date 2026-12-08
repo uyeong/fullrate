@@ -26,14 +26,14 @@ interface ViewFrame<Data = unknown> {
 }
 
 // 그리기 모듈이다. 메인 스레드와 워커에서 같은 코드가 돈다.
-// frame이 true를 돌려주면 입력이 없어도 다음 프레임에 다시 부른다.
-// 캔버스 크기가 바뀌면 캔버스의 픽셀 크기를 다시 맞추고 resize를 부른 뒤, frame을 한 번 더 부른다.
+// frame이 true를 돌려주면 입력이 없어도 다음 프레임에 다시 호출한다.
+// 캔버스 크기가 바뀌면 캔버스의 픽셀 크기를 다시 맞추고 resize를 호출한 뒤, frame을 한 번 더 호출한다.
 interface ViewSpec<State = unknown, Data = unknown> {
   setup(context: ViewContext): State;
   frame(state: State, frame: ViewFrame<Data>): boolean | void;
   resize?(state: State, context: ViewContext): void;
-  // 그리기를 멈출 때 한 번 부른다. Fullrate를 없애거나 setView()로 그리기 대상을 바꿀 때다.
-  // 워커로 그릴 때는 이 함수를 부른 뒤 워커를 끝낸다.
+  // 그리기를 멈출 때 한 번 호출한다. Fullrate를 없애거나 setView()로 그리기 대상을 바꿀 때다.
+  // 워커로 그릴 때는 이 함수를 호출한 뒤 워커를 끝낸다.
   destroy?(state: State): void;
 }
 
@@ -75,7 +75,7 @@ function fit(canvas: HTMLCanvasElement | OffscreenCanvas, size: ViewSize) {
   canvas.height = Math.round(size.height * size.dpr);
 }
 
-// 워커 파일에서 부른다.
+// 워커 파일에서 호출한다.
 function serveView<State, Data>(
   spec: ViewSpec<State, Data>,
   scope: WorkerScope = self as unknown as WorkerScope,

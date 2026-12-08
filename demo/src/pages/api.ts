@@ -207,7 +207,7 @@ const CONTROLLER_GROUP = table(
     [
       '`onFrame(listener)`',
       '`() => void`',
-      '프레임 리스너 더하기. 반환값인 함수를 부르면 그만 받기',
+      '프레임 리스너 더하기. 반환값인 함수를 호출하면 그만 받기',
     ],
   ],
 );
@@ -281,7 +281,7 @@ const SCROLL_FRAME = table(
   ],
 );
 const SPEC = table(
-  ['함수', '부르는 때', '설명'],
+  ['함수', '호출 시점', '설명'],
   [
     ['`setup(context)`', '처음 한 번', '상태를 만들어 돌려줌'],
     [
@@ -297,7 +297,7 @@ const SPEC = table(
     [
       '`destroy(state)`',
       '`destroy()`나 `setView()`로 그리기를 멈출 때',
-      '선택. 워커에서는 부른 뒤 워커를 끝냄',
+      '선택. 워커에서는 호출한 뒤 워커를 끝냄',
     ],
   ],
 );
@@ -420,7 +420,7 @@ const api: Page = {
         'frame',
         '프레임과 이벤트',
         p(
-          'fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 부르고, 손을 뗀 뒤에도 `idleMs` 동안 더 부릅니다. 끌고 난 뒤에는 요소에 click이 가지 않습니다. 탭이면 click이 갑니다. 키보드로 일어난 click은 막지 않습니다.',
+          'fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 호출하고, 손을 뗀 뒤에도 `idleMs` 동안 더 호출합니다. 끌고 난 뒤에는 요소에 click이 가지 않습니다. 탭이면 click이 갑니다. 키보드로 일어난 click은 막지 않습니다.',
         ) +
           '<h3>Frame</h3>' +
           FRAME +
@@ -440,7 +440,7 @@ const api: Page = {
         'view',
         '그리기 모듈',
         p(
-          '그리기 모듈은 `defineView(spec)`로 만들고, 워커 파일에서 `serveView(view)`를 부릅니다. Apple의 WebKit에서는 워커에서, 그 밖에서는 메인 스레드에서 같은 코드가 돕니다. 그리기 모듈이 받는 위치(`point`, `rect`, `layout`)는 모두 캔버스 기준입니다.',
+          '그리기 모듈은 `defineView(spec)`로 만들고, 워커 파일에서 `serveView(view)`를 호출합니다. Apple의 WebKit에서는 워커에서, 그 밖에서는 메인 스레드에서 같은 코드가 돕니다. 그리기 모듈이 받는 위치(`point`, `rect`, `layout`)는 모두 캔버스 기준입니다.',
         ) +
           '<h3>ViewSpec</h3>' +
           SPEC +

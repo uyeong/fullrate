@@ -154,7 +154,7 @@ const paths = {
       return { transferred: this } as unknown as OffscreenCanvas;
     };
     return {
-      load: () => Promise.reject(new Error('워커 경로에서는 부르지 않는다.')),
+      load: () => Promise.reject(new Error('워커 경로에서는 호출하지 않는다.')),
       worker: () => new FakeWorker(view) as unknown as Worker,
     };
   },
@@ -176,7 +176,7 @@ afterEach(() => {
 });
 
 describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
-  it('setup을 한 번 부르고, 캔버스를 기기 픽셀 크기로 맞춘다', async () => {
+  it('setup을 한 번 호출하고, 캔버스를 기기 픽셀 크기로 맞춘다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const target = canvas();
     new Fullrate({ view: { canvas: target, ...path(spec(drawn)) } });
@@ -275,7 +275,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
       data: { selected: 2 },
     });
   });
-  it('frame이 true를 돌려주면 다음 프레임에도 부르고, false를 돌려주면 멈춘다', async () => {
+  it('frame이 true를 돌려주면 다음 프레임에도 호출하고, false를 돌려주면 멈춘다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     let animating = true;
     const fullrate = new Fullrate({
@@ -291,7 +291,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
     await advance(FRAME_MS * 10);
     expect(drawn.frames).toHaveLength(stopped);
   });
-  it('캔버스 크기가 바뀌면 기기 픽셀 크기를 다시 맞추고, resize를 부른 뒤 다시 그린다', async () => {
+  it('캔버스 크기가 바뀌면 기기 픽셀 크기를 다시 맞추고, resize를 호출한 뒤 다시 그린다', async () => {
     const drawn: Drawn = { contexts: [], frames: [], resized: [] };
     const target = canvas();
     new Fullrate({ view: { canvas: target, ...path(spec(drawn)) } });
@@ -312,7 +312,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
     // 처음 한 번 그리고, 크기가 바뀐 뒤 한 번 더 그린다.
     expect(drawn.frames).toHaveLength(2);
   });
-  it('크기가 그대로면 resize를 부르지 않는다', async () => {
+  it('크기가 그대로면 resize를 호출하지 않는다', async () => {
     const drawn: Drawn = { contexts: [], frames: [], resized: [] };
     const target = canvas();
     new Fullrate({ view: { canvas: target, ...path(spec(drawn)) } });
@@ -333,7 +333,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
       false,
     );
   });
-  it('Fullrate를 없애거나 setView로 그리기 대상을 바꾸면 그리기 모듈의 destroy를 state와 함께 한 번 부른다', async () => {
+  it('Fullrate를 없애거나 setView로 그리기 대상을 바꾸면 그리기 모듈의 destroy를 state와 함께 한 번 호출한다', async () => {
     const destroyed: unknown[] = [];
     const view = (name: string) =>
       defineView({
@@ -677,7 +677,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
     fullrate.setView(null);
     expect(() => fullrate.post({ selected: 2 })).toThrow(Error);
   });
-  it('모듈을 가져오는 동안 그리기 대상을 바꾸면 이전 모듈의 setup은 부르지 않는다', async () => {
+  it('모듈을 가져오는 동안 그리기 대상을 바꾸면 이전 모듈의 setup은 호출하지 않는다', async () => {
     const first: Drawn = { contexts: [], frames: [] };
     const second: Drawn = { contexts: [], frames: [] };
     const fullrate = new Fullrate({
@@ -706,7 +706,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
     });
     await advance(FRAME_MS);
     fullrate.destroy();
-    // 워커가 그리기 모듈의 destroy를 부른 뒤에 끝낸다.
+    // 워커가 그리기 모듈의 destroy를 호출한 뒤에 끝낸다.
     await advance(FRAME_MS);
     expect(created).toMatchObject({ terminated: true });
   });

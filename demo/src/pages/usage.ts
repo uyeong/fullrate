@@ -57,10 +57,10 @@ export const view = defineView({
     const tabs = frames.tabs; // 그룹 이름으로 꺼낸다. 모든 그룹이 늘 들어 있다
     const home = layout.tabs.home; // 요소의 영역(캔버스 기준)
     // ...그리기
-    return animating; // true면 입력이 없어도 다음 프레임에 다시 부른다
+    return animating; // true면 입력이 없어도 다음 프레임에 다시 호출한다
   },
   resize: (state, { width, height, dpr }) => {},
-  // 선택. Fullrate를 없애거나 그리기 대상을 바꿀 때 부른다
+  // 선택. Fullrate를 없애거나 그리기 대상을 바꿀 때 호출한다
   destroy: (state) => {},
 });
 
@@ -83,7 +83,7 @@ const usage: Page = {
       ${block(DECLARE)}
 
       <h2>프레임과 이벤트</h2>
-      <p>fullrate는 누르는 동안 화면 주사율에 맞춰 <code>onFrame</code>을 부르고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 부릅니다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담습니다.</p>
+      <p>fullrate는 누르는 동안 화면 주사율에 맞춰 <code>onFrame</code>을 호출하고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 호출합니다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담습니다.</p>
       <div class="table-scroll"><table>
         <thead><tr><th>이벤트</th><th>뜻</th><th>더 담는 값</th></tr></thead>
         <tbody>

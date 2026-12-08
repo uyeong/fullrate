@@ -120,7 +120,7 @@ interface ScrollConfig {
 // 메서드는 선언(ScrollConfig)과 같은 모양의 값을 받는다.
 interface ScrollSource {
   readonly element: HTMLElement;
-  // 반환값인 함수를 부르면 그만 받는다.
+  // 반환값인 함수를 호출하면 그만 받는다.
   onFrame(listener: ScrollListener): () => void;
 }
 
@@ -140,8 +140,8 @@ interface ControllerGroup {
   remove(element: HTMLElement): void;
   // 바꾼 axis는 다음 누르기부터 적용한다.
   configure(settings: GroupSettings): void;
-  // 누르는 동안 화면 주사율에 맞춰 부르고, 손을 뗀 뒤에도 idleMs 동안 더 부른다.
-  // 반환값인 함수를 부르면 그만 받는다.
+  // 누르는 동안 화면 주사율에 맞춰 호출하고, 손을 뗀 뒤에도 idleMs 동안 더 호출한다.
+  // 반환값인 함수를 호출하면 그만 받는다.
   onFrame(listener: FrameListener): () => void;
 }
 

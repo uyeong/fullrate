@@ -9,7 +9,7 @@ interface AxisTracking {
 
 const UNCALIBRATED: AxisTracking = { correction: null };
 
-// 터치 이벤트가 올 때 부른다. touch와 scroll은 같은 순간의 값이어야 보정값이 정확하다.
+// 터치 이벤트가 올 때 호출한다. touch와 scroll은 같은 순간의 값이어야 보정값이 정확하다.
 function calibrate(
   state: AxisTracking,
   touch: number,

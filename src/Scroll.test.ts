@@ -85,7 +85,7 @@ describe.each(DRIVERS)('스크롤 읽기(%s 드라이버)', (driver) => {
     advance(FRAME_MS);
     expect(frames.at(-1)?.position.y).toBe(40);
   });
-  it('스크롤하지 않으면 부르지 않는다', () => {
+  it('스크롤하지 않으면 호출하지 않는다', () => {
     const onFrame = vi.fn();
     new Fullrate({
       driver,
@@ -151,7 +151,7 @@ describe('스크롤 읽기: 메서드', () => {
     advance(FRAME_MS);
     expect(frames.at(-1)?.position.y).toBe(30);
   });
-  it('이름으로 가져와 리스너를 더하고, 반환값인 함수를 부르면 그만 받는다', () => {
+  it('이름으로 가져와 리스너를 더하고, 반환값인 함수를 호출하면 그만 받는다', () => {
     const el = scroller();
     const onFrame = vi.fn();
     const fullrate = new Fullrate({ scrolls: { sheet: { element: el } } });

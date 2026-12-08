@@ -51,7 +51,7 @@ function createDrawer({ nav, toggle, page, narrow }: DrawerOptions) {
     overlay.hidden = false;
     scroller.scrollLeft = closedAt();
     sync();
-    // 즉시 스크롤과 부드러운 스크롤을 바로 이어 부르면 스크롤이 멈추는 경우가 있어, 한 프레임 뒤에 연다.
+    // 즉시 스크롤과 부드러운 스크롤을 바로 이어 호출하면 스크롤이 멈추는 경우가 있어, 한 프레임 뒤에 연다.
     requestAnimationFrame(() =>
       scroller.scrollTo({ left: 0, behavior: behavior() }),
     );
