@@ -21,7 +21,6 @@ const config = defineConfig({
       // 문자열로 주면 타입 선언(index.d)까지 같은 이름이 되어 index.ts로 나온다.
       fileName: (_format, entryName) => `${entryName}.js`,
     },
-    sourcemap: true,
     minify: false,
   },
 });
