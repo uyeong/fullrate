@@ -99,7 +99,7 @@ function drawTrack(ctx: CanvasRenderingContext2D, track: Rect, x: number) {
   ctx.fill();
 }
 
-// 유리 손잡이는 아래 트랙을 세로로 키워 다시 그려 렌즈처럼 보이게 하고, 위에 반사광과 테두리를 얹는다.
+// 손잡이는 불투명한 흰 원이다. 누르는 동안 조금 커지고, 둘레에 옅은 강조색 고리가 퍼진다.
 function drawHandle(
   ctx: CanvasRenderingContext2D,
   track: Rect,
@@ -107,53 +107,24 @@ function drawHandle(
   lift: number,
 ) {
   const y = track.y + track.height / 2;
-  const radius = RADIUS * (1 + lift * 0.18);
+  const radius = RADIUS * (1 + lift * 0.12);
+  ctx.fillStyle = `rgb(255 90 31 / ${0.16 * lift})`;
+  ctx.beginPath();
+  ctx.arc(x, y, radius + 8 * lift, 0, Math.PI * 2);
+  ctx.fill();
   ctx.save();
-  ctx.shadowColor = `rgb(22 22 26 / ${0.14 + lift * 0.1})`;
-  ctx.shadowBlur = 10 + lift * 10;
-  ctx.shadowOffsetY = 3 + lift * 3;
-  ctx.fillStyle = 'rgb(255 255 255 / 0.5)';
+  ctx.shadowColor = `rgb(22 22 26 / ${0.18 + lift * 0.08})`;
+  ctx.shadowBlur = 8 + lift * 6;
+  ctx.shadowOffsetY = 2 + lift * 2;
+  ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.translate(x, y);
-  ctx.scale(1.25, 2.1);
-  ctx.translate(-x, -y);
-  drawTrack(ctx, track, x);
-  ctx.restore();
-  const body = ctx.createLinearGradient(x, y - radius, x, y + radius);
-  body.addColorStop(0, 'rgb(255 255 255 / 0.55)');
-  body.addColorStop(0.5, 'rgb(255 255 255 / 0.12)');
-  body.addColorStop(1, 'rgb(255 255 255 / 0.35)');
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgb(255 255 255 / 0.7)';
-  ctx.beginPath();
-  ctx.ellipse(
-    x - radius * 0.2,
-    y - radius * 0.5,
-    radius * 0.5,
-    radius * 0.22,
-    -0.3,
-    0,
-    Math.PI * 2,
-  );
-  ctx.fill();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgb(22 22 26 / 0.14)';
+  ctx.strokeStyle = 'rgb(22 22 26 / 0.1)';
   ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgb(255 255 255 / 0.9)';
-  ctx.beginPath();
-  ctx.arc(x, y, radius - 1.5, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.arc(x, y, radius - 0.5, 0, Math.PI * 2);
   ctx.stroke();
 }
 
