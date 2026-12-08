@@ -103,7 +103,7 @@ const GROUP = table(
       '`[]`',
       '그룹에 추가할 요소 목록. 요소를 그대로 넣거나 `{ element, id, axis }`로 지정',
     ],
-    ['`onFrame`', '`(frame: Frame) => void`', '없음', '프레임마다 호출할 함수'],
+    ['`onFrame`', '`(frame: Frame) => void`', '없음', '프레임마다 호출될 함수'],
   ],
 );
 const ELEMENT = table(
@@ -137,7 +137,7 @@ const SCROLL = table(
       '`onFrame`',
       '`(frame: ScrollFrame) => void`',
       '없음',
-      '스크롤하는 동안 프레임마다 호출할 함수',
+      '스크롤하는 동안 프레임마다 호출될 함수',
     ],
   ],
 );
