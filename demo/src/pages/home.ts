@@ -3,6 +3,22 @@ import { Fullrate } from 'fullrate';
 import { createMeter } from '../meter';
 
 import type { Page } from '../types';
+import type { FullrateConfig } from 'fullrate';
+
+type Mode = NonNullable<FullrateConfig['driver']>;
+
+const MODES: { mode: Mode; label: string }[] = [
+  { mode: 'auto', label: '자동' },
+  { mode: 'scroll', label: '120Hz 기법' },
+  { mode: 'pointer', label: '표준 방식' },
+];
+const STORAGE_KEY = 'fullrate-demo-driver';
+
+// 고른 모드는 다시 열어도 남긴다. 저장된 값이 없거나 알 수 없으면 자동이다.
+function savedMode(): Mode {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return MODES.some(({ mode }) => mode === saved) ? (saved as Mode) : 'auto';
+}
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -17,7 +33,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
 
 // 같은 손가락을 두 방식으로 따라간다. 회색 고리는 보통 웹 페이지처럼 이벤트와 rAF로 DOM을 옮기고,
 // 주황 점은 fullrate로 읽어 그리기 모듈이 그린다.
-function race(stage: HTMLElement, onFrame: () => void) {
+function race(stage: HTMLElement, driver: Mode, onFrame: () => void) {
   const canvas = element('canvas');
   const ring = element('div', 'base-dot');
   const hint = element(
@@ -52,6 +68,7 @@ function race(stage: HTMLElement, onFrame: () => void) {
   stage.addEventListener('touchmove', onTouch, { passive: true });
   raf = requestAnimationFrame(loop);
   const fullrate = new Fullrate({
+    driver,
     groups: { trail: { elements: [stage], onFrame } },
     view: {
       canvas,
@@ -66,7 +83,12 @@ function race(stage: HTMLElement, onFrame: () => void) {
     driver: fullrate.driver,
     destroy() {
       cancelAnimationFrame(raf);
+      stage.removeEventListener('pointermove', onPointer);
+      stage.removeEventListener('touchmove', onTouch);
       fullrate.destroy();
+      canvas.remove();
+      ring.remove();
+      hint.remove();
     },
   };
 }
@@ -88,8 +110,18 @@ const home: Page = {
     const note = element(
       'p',
       'lead',
-      '회색 고리는 rAF와 DOM으로, 주황 점은 fullrate로 그린다. Apple의 WebKit은 rAF를 60FPS로 묶으므로, 120Hz 화면의 iPhone에서는 두 점의 빠르기 차이가 드러난다.',
+      '회색 고리는 rAF와 DOM으로, 주황 점은 fullrate로 그린다. Apple의 WebKit은 rAF를 60FPS로 묶으므로, 120Hz 화면의 iPhone에서는 두 점의 빠르기 차이가 드러난다. 표준 방식을 고르면 fullrate도 120Hz 기법을 쓰지 않으므로, 두 방식을 바꿔 가며 손맛을 비교할 수 있다.',
     );
+    const modes = element('div', 'modes');
+    const buttons = MODES.map(({ mode, label }) => {
+      const button = element('button', '', label);
+      button.type = 'button';
+      button.dataset.mode = mode;
+      return button;
+    });
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', '드라이버');
+    modes.append(...buttons);
     const cards = element(
       'section',
       'cards',
@@ -102,11 +134,36 @@ const home: Page = {
       'actions',
       `<a class="button primary" href="#/usage">사용법 보기</a><a class="button" href="#/showcase/tab-bar">쇼케이스 보기</a>`,
     );
-    root.append(hero, stage, note, cards, actions);
+    root.append(hero, modes, stage, note, cards, actions);
     const meter = createMeter(hero);
-    const demo = race(stage, () => meter.frame());
-    meter.driver(demo.driver);
+    let demo = race(stage, savedMode(), () => meter.frame());
+    // 모드를 바꾸면 그 드라이버로 Fullrate를 새로 만든다. driver는 실행 중에 바꿀 수 없기 때문이다.
+    const start = (mode: Mode) => {
+      demo.destroy();
+      demo = race(stage, mode, () => meter.frame());
+      localStorage.setItem(STORAGE_KEY, mode);
+      show(mode);
+    };
+    const show = (mode: Mode) => {
+      meter.driver(demo.driver);
+      for (const button of buttons) {
+        button.setAttribute(
+          'aria-pressed',
+          String(button.dataset.mode === mode),
+        );
+      }
+    };
+    const onPick = (event: MouseEvent) => {
+      const mode = (event.target as HTMLElement).closest('button')?.dataset
+        .mode;
+      if (mode) {
+        start(mode as Mode);
+      }
+    };
+    modes.addEventListener('click', onPick);
+    show(savedMode());
     return () => {
+      modes.removeEventListener('click', onPick);
       demo.destroy();
       meter.destroy();
     };
