@@ -143,7 +143,7 @@ The demo is at [uyeong.github.io/fullrate](https://uyeong.github.io/fullrate/), 
 
 ### Use with agents
 
-The package ships a skill for coding agents in `skills/fullrate`. Agents read `SKILL.md`, written in English; a Korean version is in [SKILL.ko.md](./skills/fullrate/SKILL.ko.md). With this skill, an agent writes code by referring to implementation approaches and pitfalls for each use case.
+The package ships a skill for coding agents in `skills/fullrate`. Agents read `SKILL.md`, written in English; a Korean version is in [SKILL.ko.md](./skills/fullrate/SKILL.ko.md). The skill tells the agent what fullrate provides, how to use it, and its API, and points to the demo's examples and their source code.
 
 Link the skill to your project with the `skills` CLI, an installer for agent skills. The CLI requires Node.js 22.20 or later.
 
@@ -336,7 +336,7 @@ fullrate.configure({ tapSlop: 20 });
 
 ### 에이전트와 함께 쓰기
 
-패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. `SKILL.md`는 에이전트가 읽는 영어판이다. 한국어판은 같은 폴더의 [SKILL.ko.md](./skills/fullrate/SKILL.ko.md)를 참고한다. 이 스킬을 받은 에이전트는 사용처에 맞는 구현 방법과 함정을 참고해 코드를 쓴다.
+패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. `SKILL.md`는 에이전트가 읽는 영어판이다. 한국어판은 같은 폴더의 [SKILL.ko.md](./skills/fullrate/SKILL.ko.md)를 참고한다. 스킬은 fullrate가 제공하는 것, 사용법, API를 알려 주고, 데모의 예제와 소스 코드를 안내한다.
 
 스킬은 에이전트 스킬 설치 도구인 `skills` CLI로 프로젝트에 연결한다. 이 CLI는 Node.js 22.20 이상에서 동작한다.
 
