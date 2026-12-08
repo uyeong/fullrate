@@ -25,7 +25,7 @@ const showcase: Showcase = {
   order: 2,
   title: '바텀 시트',
   summary:
-    '시트는 네이티브 scroll snap으로 움직이고, 시트를 따라 뒤 화면이 물러나는 효과는 fullrate가 시트 스크롤 위치를 읽어 그린다. 끌기, 관성, 스냅, 바운스는 브라우저가 처리한다. 손잡이를 누르면 접힘과 펼침을 오간다.',
+    '시트는 네이티브 scroll snap으로 움직인다. fullrate는 시트 스크롤 위치를 읽어, 시트를 따라 뒤 화면이 물러나는 효과를 그린다. 끌기, 관성, 스냅, 바운스는 브라우저가 처리한다. 손잡이를 누르면 시트가 접힘과 펼침을 오간다.',
   file: 'bottom-sheet',
   stage: 'bottom-sheet-stage',
   mount(stage, meter, driver) {

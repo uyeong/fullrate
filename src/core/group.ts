@@ -52,7 +52,7 @@ interface Member {
   unlisten: () => void;
 }
 
-// 누르는 동안 쓰는 판정 값은 누를 때 정해 둔다. 그래서 실행 중에 설정을 바꿔도 다음 누르기부터 적용된다.
+// 누르는 동안 쓰는 판정 값은 누를 때 정해 둔다. 그래서 실행 중에 바꾼 설정은 다음 누르기부터 적용한다.
 interface Active {
   member: Member;
   axis: Axis;

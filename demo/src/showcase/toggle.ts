@@ -33,7 +33,7 @@ const showcase: Showcase = {
   order: 7,
   title: '토글 스위치',
   summary:
-    '스위치마다 요소를 넣은 그룹 하나로 설정 목록을 만든다. 탭하면 상태가 바뀌고, 손잡이를 끌면 손가락을 따라가다가 손을 뗀 자리에서 가까운 쪽이나 튕긴 쪽으로 넘어간다. 탭과 키보드는 같은 click으로 상태를 바꾼다.',
+    '스위치마다 요소를 넣은 그룹 하나로 설정 목록을 만든다. 탭하면 상태가 바뀐다. 손잡이를 끌면 손잡이가 손가락을 따라가다가, 손을 뗀 자리에서 가까운 쪽이나 튕긴 쪽으로 넘어간다. 탭과 키보드는 같은 click으로 상태를 바꾼다.',
   file: 'toggle',
   stage: 'toggle-stage',
   mount(stage, meter, driver) {
@@ -65,7 +65,7 @@ const showcase: Showcase = {
     list.className = 'toggle-list';
     hint.className = 'toggle-hint';
     hint.textContent =
-      '탭하거나 손잡이를 끌어 바꾼다. 키보드에서는 Tab으로 옮겨 Space로 바꾼다.';
+      '탭하거나 손잡이를 끌어 바꾼다. 키보드에서는 Tab으로 옮겨 Space나 Enter로 바꾼다.';
     stage.append(list, hint, canvas);
     const set = (index: number, checked: boolean) => {
       data.checked[index] = checked;

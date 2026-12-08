@@ -1,7 +1,7 @@
 import type { DriverKind, ResolvedConfig } from '../config/config';
 import type { FrameClock } from '../core/clock';
 
-// 'either'는 처음 움직인 방향 하나로 잠근다.
+// 'either'는 tapSlop을 처음 넘을 때 더 많이 움직인 축 하나로 잠근다.
 type Axis = 'x' | 'y' | 'both' | 'either';
 type Lock = 'x' | 'y';
 type ControllerId = string | number;
@@ -59,8 +59,8 @@ interface EventBase {
 
 // moved는 위치가 바뀐 샘플마다 하나씩 시간순으로 쌓인다. 한 프레임에 여러 개가 올 수 있고, 손가락이 멈춰 있으면 오지 않는다.
 // velocity는 초당 CSS 픽셀이다. 손가락을 멈췄다 떼면 0에 가깝다.
-// tap은 슬롭(tapSlop) 안에서 뗐는지를 알린다. 끈 뒤에는 요소에 click이 가지 않고, 탭이면 간다.
-// 끈 뒤 300ms 안에 오는 포인터의 click만 막는다. 키보드로 일어난 click(detail 0)은 막지 않는다.
+// tap은 슬롭(tapSlop) 안에서 뗐는지를 알린다. 끌고 난 뒤에는 요소에 click이 가지 않는다. 탭이면 간다.
+// 끌고 난 뒤 300ms 안에 오는 포인터의 click만 막는다. 키보드로 일어난 click(detail 0)은 막지 않는다.
 // 손을 뗀 위치가 마지막 moved와 다르면 moved를 먼저 알리므로, released의 offset은 마지막 moved와 같다.
 // cancelled는 브라우저나 다른 제스처가 입력을 가져갔다는 뜻이다. 그때까지의 값을 함께 준다.
 type FullrateEvent =
@@ -152,7 +152,7 @@ interface GroupHandle extends ControllerGroup {
 }
 
 // 사용자 코드는 Fullrate를 거쳐서만 쓴다.
-// init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 읽을 때마다 읽는다.
+// init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 쓸 때마다 읽는다.
 interface Driver {
   readonly kind: DriverKind;
   // 그룹과 그리기가 함께 쓴다. init 뒤에 읽는다.

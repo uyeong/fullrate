@@ -83,7 +83,7 @@ const usage: Page = {
       ${block(DECLARE)}
 
       <h2>프레임과 이벤트</h2>
-      <p><code>onFrame</code>은 누르는 동안 화면 주사율에 맞춰 불리고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 불린다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담는다.</p>
+      <p>Fullrate는 누르는 동안 화면 주사율에 맞춰 <code>onFrame</code>을 부르고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 부른다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담는다.</p>
       <div class="table-scroll"><table>
         <thead><tr><th>이벤트</th><th>뜻</th><th>더 담는 값</th></tr></thead>
         <tbody>
@@ -93,7 +93,7 @@ const usage: Page = {
           <tr><td><code>cancelled</code></td><td>브라우저나 다른 제스처가 입력을 가져감</td><td><code>velocity</code>, <code>lock</code></td></tr>
         </tbody>
       </table></div>
-      <p>모든 이벤트는 <code>id</code>, <code>point</code>(뷰포트 기준 위치), <code>offset</code>(누른 뒤로 움직인 거리), <code>at</code>(일어난 시각), <code>rect</code>(누른 시점의 요소 위치와 크기)를 담는다. 프레임의 <code>pointer</code>도 같은 <code>rect</code>를 담는다. 끈 뒤에는 요소에 click이 가지 않고, 탭이면 간다.</p>
+      <p>모든 이벤트는 <code>id</code>, <code>point</code>(뷰포트 기준 위치), <code>offset</code>(누른 뒤로 움직인 거리), <code>at</code>(일어난 시각), <code>rect</code>(누른 시점의 요소 위치와 크기)를 담는다. 프레임의 <code>pointer</code>도 같은 <code>rect</code>를 담는다. 끌고 난 뒤에는 요소에 click이 가지 않는다. 탭이면 click이 간다.</p>
 
       <h2>실행 중에 바꾼다</h2>
       <p>메서드가 받는 값은 선언의 같은 자리와 모양이 같다. 축과 슬롭처럼 판정에 쓰는 값은 다음 누르기부터 적용한다.</p>
@@ -101,7 +101,7 @@ const usage: Page = {
 
       <h2>그린다</h2>
       <p>캔버스에 그릴 때는 <code>view</code>를 함께 선언한다. 그리기 모듈은 Apple의 WebKit에서는 워커의 OffscreenCanvas에서, 그 밖에서는 메인 스레드에서 돈다. 두 곳에서 같은 코드가 돈다. 워커 파일은 번들러가 찾을 수 있게 앱이 직접 만든다.</p>
-      <p>그리기 모듈이 받는 위치는 모두 캔버스 기준이다. <code>layout</code>은 그룹 요소의 영역을 담아, 앱이 요소 위치를 직접 재어 보내지 않아도 된다. 그리기 모듈은 <code>emit()</code>으로 메인 스레드에 값을 보내고, 메인 스레드는 <code>onMessage</code>로 받는다.</p>
+      <p>그리기 모듈이 받는 위치는 모두 캔버스 기준이다. <code>layout</code>은 그룹 요소의 영역을 담는다. 그래서 앱이 요소 위치를 직접 재어 보내지 않아도 된다. 그리기 모듈은 <code>emit()</code>으로 메인 스레드에 값을 보내고, 메인 스레드는 <code>onMessage</code>로 받는다.</p>
       ${block(VIEW)}
 
       <h2>설정과 메서드</h2>

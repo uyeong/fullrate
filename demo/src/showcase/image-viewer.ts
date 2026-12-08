@@ -11,7 +11,7 @@ const showcase: Showcase = {
   order: 5,
   title: '이미지 전체 보기',
   summary:
-    '무대보다 큰 그림을 한 손가락으로 두 축 모두 끈다. 손을 떼면 관성으로 미끄러지다가 범위를 넘은 만큼 고무줄처럼 돌아온다. 두 번 탭하면 누른 자리를 중심으로 1배와 2배를 오간다.',
+    '무대보다 큰 그림을 한 손가락으로 두 축 모두 끈다. 손을 떼면 그림이 관성으로 미끄러지다가 범위를 넘은 만큼 고무줄처럼 돌아온다. 두 번 탭하면 누른 자리를 중심으로 1배와 2배를 오간다.',
   file: 'image-viewer',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');

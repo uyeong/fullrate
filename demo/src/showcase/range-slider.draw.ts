@@ -31,7 +31,7 @@ interface RangeState {
 
 const TRACK = 6;
 const RADIUS = 13;
-// 시간 상수다. 80ms면 탭한 자리로 0.3초 안에 닿는다.
+// 시간 상수다. 80ms면 0.3초 뒤에 처음 거리의 약 2%가 남는다.
 const GLIDE_MS = 80;
 const GROW_MS = 60;
 

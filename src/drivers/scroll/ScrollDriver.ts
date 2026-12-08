@@ -40,7 +40,7 @@ function injectStyle(doc: Document) {
   doc.head.append(style);
 }
 
-// scrollLeft와 scrollTop은 정수로 반올림된다. 그래서 스크롤 영역을 기기 픽셀 비율(dpr)만큼 키우고 CSS로 1/dpr만큼 줄인다.
+// 브라우저는 scrollLeft와 scrollTop을 정수로 반올림한다. 그래서 스크롤 영역을 기기 픽셀 비율(dpr)만큼 키우고 CSS로 1/dpr만큼 줄인다.
 // 그러면 정수 1이 1/dpr CSS 픽셀이 되어, 기기 픽셀 단위로 읽을 수 있다.
 function createOverlay(axis: Axis, dpr: number) {
   const overlay = document.createElement('div');

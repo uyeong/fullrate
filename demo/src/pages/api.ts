@@ -85,7 +85,7 @@ const GROUP = table(
       '`axis`',
       "`'x' | 'y' | 'both' | 'either'`",
       "`'both'`",
-      '받을 축. `either`는 처음 움직인 축 하나로 잠금',
+      '받을 축. `either`는 `tapSlop`을 처음 넘을 때 더 많이 움직인 축 하나로 잠금',
     ],
     [
       '`elements`',
@@ -352,7 +352,7 @@ const ERRORS = table(
   ['상황', '오류'],
   [
     [
-      '설정 값이 범위를 벗어남(0 이하의 `displayHz`, 음수 `tapSlop` 등)',
+      '설정 값이 범위를 벗어나거나 유한한 수가 아님(정해진 값이 아닌 `driver`, 0 이하의 `displayHz`, 음수 `tapSlop` 등)',
       '`RangeError`',
     ],
     ['`configure()`에 `driver`를 넣음', '`TypeError`'],
@@ -384,13 +384,13 @@ const api: Page = {
     doc.className = 'doc';
     doc.innerHTML = `
       <h1>API</h1>
-      <p class="lead">설정 옵션과 메서드, 이벤트, 그리기 모듈이 받는 값을 정리한다. 쓰는 순서와 예제는 <a href="#/usage">사용법</a>에 있다.</p>
+      <p class="lead">설정 옵션, 메서드, 이벤트, 그리기 모듈이 받는 값을 정리한다. 쓰는 순서와 예제는 <a href="#/usage">사용법</a>에 있다.</p>
       <nav class="doc-toc" aria-label="이 페이지의 목차"><ul>${TOC.map(([id, title]) => `<li><a href="#/api" data-anchor="${id}">${title}</a></li>`).join('')}</ul></nav>
       ${section(
         'config',
         '설정',
         p(
-          '`new Fullrate(config)`에 넘긴다. 주지 않은 값은 기본값을 쓰고, `driver`를 뺀 값은 `configure()`로 실행 중에 바꾼다. 만든 뒤 고른 드라이버는 `fullrate.driver`(`scroll` 또는 `pointer`)로 읽는다.',
+          '`new Fullrate(config)`에 넘긴다. 주지 않은 값은 기본값을 쓴다. `driver`를 뺀 값은 실행 중에 `configure()`로 바꾼다. 고른 드라이버는 만든 뒤 `fullrate.driver`(`scroll` 또는 `pointer`)로 읽는다.',
         ) +
           SETTINGS +
           '<h3>그룹(<code>groups[name]</code>)</h3>' +
@@ -420,7 +420,7 @@ const api: Page = {
         'frame',
         '프레임과 이벤트',
         p(
-          '`onFrame`은 누르는 동안 화면 주사율에 맞춰 불리고, 손을 뗀 뒤에도 `idleMs` 동안 더 불린다. 끈 뒤에는 요소에 click이 가지 않고, 탭이면 간다. 키보드로 일어난 click은 막지 않는다.',
+          'Fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 부르고, 손을 뗀 뒤에도 `idleMs` 동안 더 부른다. 끌고 난 뒤에는 요소에 click이 가지 않는다. 탭이면 click이 간다. 키보드로 일어난 click은 막지 않는다.',
         ) +
           '<h3>Frame</h3>' +
           FRAME +
@@ -433,7 +433,7 @@ const api: Page = {
         'scroll',
         '스크롤 프레임',
         p(
-          '스크롤되는 동안 그룹과 같은 시계로 프레임마다 위치를 읽고, 멈춘 뒤 `idleMs` 동안 더 알린다. 스크롤 영역에는 오버레이를 덮지 않으므로 네이티브 스크롤과 스냅, 관성이 그대로 남는다.',
+          '스크롤되는 동안 그룹과 같은 시계로 프레임마다 위치를 읽는다. 스크롤이 멈춘 뒤에도 `idleMs` 동안 더 알린다. 스크롤 영역에는 오버레이를 덮지 않으므로 네이티브 스크롤, 스냅, 관성이 그대로 남는다.',
         ) + SCROLL_FRAME,
       )}
       ${section(

@@ -14,7 +14,7 @@ const showcase: Showcase = {
   order: 1,
   title: '탭 바',
   summary:
-    '버튼마다 요소를 넣은 그룹 하나로 탭 바를 만든다. 탭하면 그 탭을 고르고, 끌면 선택 표시가 손가락을 따라가다가 손을 뗀 자리에서 가장 가까운 탭에 멈춘다.',
+    '버튼마다 요소를 넣은 그룹 하나로 탭 바를 만든다. 탭하면 그 탭을 고른다. 끌면 선택 표시가 손가락을 따라가다가, 손을 뗀 자리에서 가장 가까운 탭에 멈춘다. 빠르게 밀면 한 칸 더 간다.',
   file: 'tab-bar',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');

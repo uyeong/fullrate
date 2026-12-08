@@ -473,7 +473,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
     });
   });
 
-  describe('카드 스와이프: 처음 움직인 방향으로 잠그는 그룹', () => {
+  describe('카드 스와이프: 더 많이 움직인 축으로 잠그는 그룹', () => {
     it('슬롭을 넘기 전에는 거리를 0으로 알리고 축을 잠그지 않는다', () => {
       const el = element();
       const { onFrame, frames, events } = recorder();

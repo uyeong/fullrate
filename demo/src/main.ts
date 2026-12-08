@@ -145,7 +145,7 @@ function showcasePage(showcase: Showcase, path: string): Page {
         details.append(label, pre);
         code.append(details);
       }
-      // 캔버스는 DOM 컨트롤을 그려 보이는 것이므로, 보조 기술에는 DOM 쪽만 읽힌다.
+      // 캔버스는 DOM 컨트롤을 그려 보이기만 하므로, 보조 기술은 DOM 쪽만 읽는다.
       const mount = (driver: Mode) => {
         const cleanup = showcase.mount(stage, meter, driver);
         for (const canvas of stage.querySelectorAll('canvas')) {

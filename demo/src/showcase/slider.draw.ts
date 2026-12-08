@@ -26,7 +26,7 @@ interface SliderState {
   width: number;
   offset: number;
   held: boolean;
-  // 트랙을 눌러 값이 건너뛸 때 손잡이가 순간이동하지 않도록, 눌렀을 때의 차이를 남겨 두었다가 줄여 간다.
+  // 트랙을 눌러 값이 건너뛸 때 손잡이가 순간 이동하지 않도록, 눌렀을 때의 차이를 남겨 두었다가 줄여 간다.
   nudge: number;
   lift: number;
   lastAt: number;
