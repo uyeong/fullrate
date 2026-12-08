@@ -424,7 +424,9 @@ li {
   color: var(--faint);
 }
 
+/* 아래쪽 --badge-room은 그린 횟수 배지(fps.ts)의 자리다. 무대 아래에 붙는 요소는 이 높이 위에 둔다. */
 .stage {
+  --badge-room: 48px;
   position: relative;
   background: var(--deep);
   min-height: 440px;
@@ -1062,10 +1064,6 @@ pre code {
 
   .race-qr {
     display: none;
-  }
-
-  .stage {
-    min-height: 360px;
   }
 
   .search-button {

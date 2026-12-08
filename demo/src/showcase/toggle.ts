@@ -69,6 +69,7 @@ const showcase: Showcase = {
     hint.className = 'toggle-hint';
     hint.textContent =
       '탭하거나 손잡이를 끌어 바꾼다. 키보드에서는 Tab으로 옮겨 Space로 바꾼다.';
+    stage.classList.add('toggle-stage');
     stage.append(list, hint, canvas);
     const measure = () => {
       const origin = stage.getBoundingClientRect();
@@ -136,6 +137,7 @@ const showcase: Showcase = {
       observer.disconnect();
       buttons.forEach((button) => button.removeEventListener('click', onClick));
       fullrate.destroy();
+      stage.classList.remove('toggle-stage');
     };
   },
 };

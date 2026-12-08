@@ -1,8 +1,8 @@
 .tab-bar {
   position: absolute;
   left: 50%;
-  bottom: 32px;
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   width: min(420px, calc(100% - 32px));

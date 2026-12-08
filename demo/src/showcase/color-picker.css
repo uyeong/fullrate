@@ -3,7 +3,7 @@
   display: grid;
   justify-content: center;
   gap: 22px;
-  padding: 104px 24px 36px;
+  padding: 64px 24px calc(var(--badge-room) + 16px);
 }
 
 .color-picker-square {

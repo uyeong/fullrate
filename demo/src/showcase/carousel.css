@@ -7,7 +7,7 @@
 .carousel-dots {
   position: absolute;
   left: 50%;
-  bottom: 36px;
+  bottom: var(--badge-room);
   transform: translateX(-50%);
   display: flex;
   gap: 4px;

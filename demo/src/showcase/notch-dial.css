@@ -17,7 +17,7 @@
 .notch-dial-readout {
   position: absolute;
   left: 50%;
-  bottom: 28px;
+  bottom: var(--badge-room);
   transform: translateX(-50%);
   display: flex;
   align-items: baseline;
