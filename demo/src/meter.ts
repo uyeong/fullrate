@@ -1,4 +1,12 @@
+import { savedMode } from './modes';
+
 import type { Meter } from './types';
+
+// 칩에는 식별자(scroll, pointer) 대신 모드 버튼과 같은 이름을 쓴다. 자동이면 실제로 고른 결과를 함께 보여 준다.
+const DRIVER_LABEL: Record<string, string> = {
+  scroll: '120Hz 기법',
+  pointer: '표준 방식',
+};
 
 // 입력 프레임 수와 rAF 수를 1초마다 보여 준다.
 // Apple의 WebKit에서는 rAF가 60/s에 묶여 있어도 입력 프레임은 120/s까지 오르는 차이를 볼 수 있다.
@@ -16,14 +24,16 @@ function createMeter(root: HTMLElement): Meter & { destroy(): void } {
   };
   const timer = setInterval(() => {
     framesLabel.textContent = `입력 프레임 ${frames}/s`;
-    rafLabel.textContent = `rAF ${rafs}/s`;
+    rafLabel.textContent = `화면 갱신 ${rafs}/s`;
     frames = 0;
     rafs = 0;
   }, 1000);
   view.className = 'meter';
   driverLabel.className = 'meter-driver';
   framesLabel.textContent = '입력 프레임 0/s';
-  rafLabel.textContent = 'rAF 0/s';
+  rafLabel.textContent = '화면 갱신 0/s';
+  framesLabel.title = 'fullrate가 1초에 보낸 입력 프레임 수';
+  rafLabel.title = '브라우저가 1초에 화면을 갱신한 횟수(requestAnimationFrame)';
   view.append(driverLabel, framesLabel, rafLabel);
   root.append(view);
   raf = requestAnimationFrame(loop);
@@ -32,7 +42,10 @@ function createMeter(root: HTMLElement): Meter & { destroy(): void } {
       frames += 1;
     },
     driver(kind) {
-      driverLabel.textContent = `${kind} 드라이버`;
+      const label = DRIVER_LABEL[kind] ?? kind;
+      driverLabel.textContent =
+        savedMode() === 'auto' ? `자동: ${label}` : `${label}로 동작 중`;
+      driverLabel.title = `${kind} 드라이버`;
     },
     destroy() {
       cancelAnimationFrame(raf);

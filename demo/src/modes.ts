@@ -30,10 +30,17 @@ function createModeSwitch(onChange: (mode: Mode) => void) {
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     }
   };
-  view.className = 'modes';
-  view.setAttribute('role', 'group');
-  view.setAttribute('aria-label', '드라이버');
-  view.append(...buttons);
+  const label = document.createElement('span');
+  const group = document.createElement('div');
+  label.className = 'modes-label';
+  label.id = `modes-label-${Math.random().toString(36).slice(2)}`;
+  label.textContent = '동작 방식';
+  group.className = 'modes';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-labelledby', label.id);
+  group.append(...buttons);
+  view.className = 'modes-field';
+  view.append(label, group);
   view.addEventListener('click', (event) => {
     const mode = (event.target as HTMLElement).closest('button')?.dataset.mode;
     if (!mode) {

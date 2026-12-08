@@ -6,7 +6,9 @@
   --line: #e3e1dc;
   --accent: #ff5a1f;
   --accent-soft: #ffe7dc;
-  --base: #9a9aa6;
+  /* 밝은 바탕 위 글자에 쓰는 강조색. --accent는 큰 면과 그래픽에만 쓴다. */
+  --accent-ink: #c2410c;
+  --base: #7a7a86;
   --radius: 14px;
   --menu-width: 248px;
   color-scheme: light;
@@ -35,6 +37,17 @@ a {
   color: inherit;
 }
 
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* 키보드로 옮겨 간 곳을 모든 컨트롤에서 같은 모양으로 보인다. */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
 .shell {
   display: grid;
   grid-template-columns: var(--menu-width) minmax(0, 1fr);
@@ -57,6 +70,9 @@ a {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 800;
   letter-spacing: -0.02em;
   font-size: 18px;
@@ -65,8 +81,9 @@ a {
 
 .menu-toggle {
   display: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
   border: 0;
   background: none;
   padding: 0;
@@ -135,8 +152,9 @@ a {
 }
 
 .menu-list a[aria-current] {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .page {
@@ -168,11 +186,19 @@ li {
   max-width: 68ch;
 }
 
+/* 동작 방식 선택과 계기판을 한 줄에 둔다. 좁은 화면에서는 줄을 바꾼다. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+
 .meter {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0 0 16px;
 }
 
 .meter span {
@@ -224,12 +250,16 @@ li {
 
 .code summary {
   cursor: pointer;
-  padding: 10px 14px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
 }
 
 pre {
+  position: relative;
   margin: 0;
   padding: 14px;
   overflow: auto;
@@ -304,14 +334,14 @@ pre code {
 
 .hero h1 {
   font-size: clamp(44px, 9vw, 96px);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   line-height: 0.95;
   margin-bottom: 20px;
 }
 
 .hero h1 em {
   font-style: normal;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .hero .lead {
@@ -334,20 +364,14 @@ pre code {
   pointer-events: none;
 }
 
-.race-label i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 6px;
-  vertical-align: -1px;
-}
-
 .race-hint {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  padding: 24px max(24px, 22%);
+  text-align: center;
+  text-wrap: balance;
   color: var(--muted);
   font-size: 15px;
   pointer-events: none;
@@ -381,7 +405,7 @@ pre code {
   border: 1px solid var(--line);
 }
 
-.card h3 {
+.card h2 {
   margin: 0 0 6px;
   font-size: 16px;
 }
@@ -417,11 +441,22 @@ pre code {
 }
 
 /* 모드 고르기 */
+.modes-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modes-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 .modes {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  margin-bottom: 12px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -468,6 +503,129 @@ pre code {
   vertical-align: top;
 }
 
+/* 코드 복사 */
+.copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+  color: #ecebe7;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* 이전, 다음 쇼케이스 */
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.pager a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 64px;
+  justify-content: center;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.pager a:hover {
+  border-color: var(--ink);
+}
+
+.pager small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pager-next {
+  grid-column: 2;
+  text-align: right;
+}
+
+/* 표는 좁은 화면에서 가로로 넘치지 않고 안에서 스크롤한다. */
+.table-scroll {
+  overflow-x: auto;
+}
+
+/* 홈 비교 무대 */
+.note {
+  margin: 0 0 12px;
+  max-width: 68ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.legend-ring,
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.legend-ring {
+  border: 2px solid var(--base);
+}
+
+.legend-dot {
+  background: var(--accent);
+}
+
+.race-qr {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 148px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgb(22 22 26 / 0.08);
+  pointer-events: none;
+}
+
+.race-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.race-qr p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.scrim {
+  position: fixed;
+  inset: 56px 0 0;
+  z-index: 15;
+  background: rgb(22 22 26 / 0.32);
+}
+
 @media (max-width: 860px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -491,5 +649,26 @@ pre code {
   .menu-open .menu {
     transform: none;
     box-shadow: 0 10px 40px rgb(0 0 0 / 0.15);
+  }
+
+  .menu-list a {
+    padding: 11px 10px;
+  }
+
+  .modes button {
+    height: 44px;
+  }
+
+  .page > header .lead {
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+
+  .race-qr {
+    display: none;
+  }
+
+  .stage {
+    min-height: 360px;
   }
 }

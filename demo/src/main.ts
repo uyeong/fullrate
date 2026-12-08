@@ -18,6 +18,9 @@ const shell = document.querySelector<HTMLElement>('.shell');
 const nav = document.querySelector<HTMLElement>('.menu');
 const main = document.querySelector<HTMLElement>('.page');
 const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+const scrim = document.querySelector<HTMLElement>('.scrim');
+const narrow = window.matchMedia('(max-width: 860px)');
+const order = Object.keys(catalog);
 let cleanup = () => {};
 
 function renderMenu(items: MenuItem[], depth = 0): HTMLElement {
@@ -45,6 +48,68 @@ function renderMenu(items: MenuItem[], depth = 0): HTMLElement {
   return list;
 }
 
+// 좁은 화면에서 메뉴는 서랍이다. 닫혀 있으면 inert로 탭 순서와 보조 기술에서 뺀다.
+function setMenu(open: boolean) {
+  const drawer = narrow.matches;
+  shell?.classList.toggle('menu-open', open && drawer);
+  nav?.toggleAttribute('inert', drawer && !open);
+  if (scrim) {
+    scrim.hidden = !(open && drawer);
+  }
+  toggle?.setAttribute('aria-expanded', String(open && drawer));
+  toggle?.setAttribute(
+    'aria-label',
+    open && drawer ? '메뉴 닫기' : '메뉴 열기',
+  );
+  if (open && drawer) {
+    const current = nav?.querySelector<HTMLElement>('a[aria-current]');
+    (current ?? nav?.querySelector<HTMLElement>('a'))?.focus();
+  }
+}
+
+// 코드 상자마다 복사 버튼을 둔다.
+function copyButton(text: string) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'copy';
+  button.textContent = '복사';
+  button.addEventListener('click', () => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      button.textContent = '복사했다';
+      setTimeout(() => (button.textContent = '복사'), 1500);
+    });
+  });
+  return button;
+}
+
+// 쇼케이스 끝에 이전, 다음 쇼케이스로 가는 링크를 둔다.
+function pager(path: string) {
+  const nav = document.createElement('nav');
+  const index = order.indexOf(path);
+  const link = (
+    target: string | undefined,
+    label: string,
+    className: string,
+  ) => {
+    const showcase = target ? catalog[target] : undefined;
+    if (!target || !showcase) {
+      return document.createElement('span');
+    }
+    const anchor = document.createElement('a');
+    anchor.href = `#${target}`;
+    anchor.className = className;
+    anchor.innerHTML = `<small>${label}</small>${showcase.title}`;
+    return anchor;
+  };
+  nav.className = 'pager';
+  nav.setAttribute('aria-label', '쇼케이스 이동');
+  nav.append(
+    link(order[index - 1], '이전', 'pager-prev'),
+    link(order[index + 1], '다음', 'pager-next'),
+  );
+  return nav;
+}
+
 function sourceOf(file: string) {
   return [`./showcase/${file}.ts`, `./showcase/${file}.draw.ts`]
     .filter((path) => sources[path])
@@ -52,7 +117,7 @@ function sourceOf(file: string) {
 }
 
 // 쇼케이스 화면: 설명, 조작할 무대, 계기판, 그 쇼케이스의 코드
-function showcasePage(showcase: Showcase): Page {
+function showcasePage(showcase: Showcase, path: string): Page {
   return {
     title: showcase.title,
     mount(root) {
@@ -75,20 +140,30 @@ function showcasePage(showcase: Showcase): Page {
         label.textContent = name;
         block.className = 'hljs';
         block.innerHTML = highlight(text);
-        pre.append(block);
+        pre.append(block, copyButton(text));
         details.append(label, pre);
         code.append(details);
       }
+      // 캔버스는 DOM 컨트롤을 그려 보이는 것이므로, 보조 기술에는 DOM 쪽만 읽힌다.
+      const mount = (driver: Mode) => {
+        const cleanup = showcase.mount(stage, meter, driver);
+        for (const canvas of stage.querySelectorAll('canvas')) {
+          canvas.setAttribute('aria-hidden', 'true');
+        }
+        return cleanup;
+      };
       // 모드를 바꾸면 쇼케이스를 정리하고 고른 드라이버로 다시 띄운다.
       const start = (driver: Mode) => {
         unmount();
         stage.replaceChildren();
-        unmount = showcase.mount(stage, meter, driver);
+        unmount = mount(driver);
       };
-      const modes = createModeSwitch(start);
-      root.append(header, modes, stage, code);
-      const meter = createMeter(header);
-      let unmount = showcase.mount(stage, meter, savedMode());
+      const controls = document.createElement('div');
+      controls.className = 'controls';
+      controls.append(createModeSwitch(start));
+      root.append(header, controls, stage, code, pager(path));
+      const meter = createMeter(controls);
+      let unmount = mount(savedMode());
       return () => {
         unmount();
         meter.destroy();
@@ -100,7 +175,7 @@ function showcasePage(showcase: Showcase): Page {
 function route() {
   const path = location.hash.replace(/^#/, '') || '/';
   const showcase = catalog[path];
-  const page = showcase ? showcasePage(showcase) : (pages[path] ?? home);
+  const page = showcase ? showcasePage(showcase, path) : (pages[path] ?? home);
   if (!main || !nav) {
     return;
   }
@@ -112,10 +187,20 @@ function route() {
   for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {
     link.toggleAttribute('aria-current', link.dataset.path === path);
   }
-  shell?.classList.remove('menu-open');
+  setMenu(false);
 }
 
 nav?.append(renderMenu(menu));
-toggle?.addEventListener('click', () => shell?.classList.toggle('menu-open'));
+toggle?.addEventListener('click', () =>
+  setMenu(!shell?.classList.contains('menu-open')),
+);
+scrim?.addEventListener('click', () => setMenu(false));
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && shell?.classList.contains('menu-open')) {
+    setMenu(false);
+    toggle?.focus();
+  }
+});
+narrow.addEventListener('change', () => setMenu(false));
 window.addEventListener('hashchange', route);
 route();

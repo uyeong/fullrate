@@ -1,3 +1,5 @@
+import createQr from 'qrcode-generator';
+
 import { Fullrate } from 'fullrate';
 
 import { createMeter } from '../meter';
@@ -19,14 +21,38 @@ function element<K extends keyof HTMLElementTagNameMap>(
 
 // 같은 손가락을 두 방식으로 따라간다. 회색 고리는 보통 웹 페이지처럼 이벤트와 rAF로 DOM을 옮기고,
 // 주황 점은 fullrate로 읽어 그리기 모듈이 그린다.
+// 개발 서버는 같은 와이파이의 휴대폰이 열 수 있는 주소를 넣어 준다. 빌드한 사이트는 지금 주소를 그대로 쓴다.
+function phoneUrl() {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const origin =
+    local && __DEMO_LAN_ORIGIN__ ? __DEMO_LAN_ORIGIN__ : location.origin;
+  return `${origin}/${location.hash}`;
+}
+
+// 표준 방식으로 도는 데스크톱에서는 두 점이 같이 움직인다. 차이를 볼 수 있는 기기로 옮겨 가게 QR을 보여 준다.
+function phonePanel() {
+  const panel = element('aside', 'race-qr');
+  const code = createQr(0, 'M');
+  const url = phoneUrl();
+  code.addData(url);
+  code.make();
+  panel.innerHTML = `${code.createSvgTag({ cellSize: 3, margin: 0, scalable: true })}<p>iPhone 카메라로 찍으면 이 화면이 열린다</p>`;
+  panel.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+  panel.setAttribute('aria-label', `iPhone에서 열기: ${url}`);
+  return panel;
+}
+
+const HINT = {
+  scroll:
+    '여기를 끌어 본다. 120Hz 화면에서는 주황 점이 회색 고리보다 먼저 손가락에 닿는다.',
+  pointer:
+    '이 브라우저는 표준 방식으로도 화면 주사율대로 그리므로 두 점이 같이 움직인다. 차이는 iPhone에서 보인다.',
+};
+
 function race(stage: HTMLElement, driver: Mode, onFrame: () => void) {
   const canvas = element('canvas');
   const ring = element('div', 'base-dot');
-  const hint = element(
-    'div',
-    'race-hint',
-    '여기를 끌면 두 점이 손가락을 따라간다',
-  );
+  const hint = element('div', 'race-hint');
   let target: { x: number; y: number } | null = null;
   let raf = 0;
   const follow = (x: number, y: number) => {
@@ -65,9 +91,20 @@ function race(stage: HTMLElement, driver: Mode, onFrame: () => void) {
         }),
     },
   });
+  const panel =
+    fullrate.driver === 'pointer' &&
+    window.matchMedia('(pointer: fine)').matches
+      ? phonePanel()
+      : null;
+  hint.textContent = HINT[fullrate.driver];
+  canvas.setAttribute('aria-hidden', 'true');
+  if (panel) {
+    stage.append(panel);
+  }
   return {
     driver: fullrate.driver,
     destroy() {
+      panel?.remove();
       cancelAnimationFrame(raf);
       stage.removeEventListener('pointermove', onPointer);
       stage.removeEventListener('touchmove', onTouch);
@@ -91,19 +128,19 @@ const home: Page = {
     const stage = element(
       'div',
       'stage race',
-      `<div class="race-label"><span><i style="border:2px solid var(--base)"></i>기본 방식(rAF)</span><span><i style="background:var(--accent)"></i>fullrate</span></div>`,
+      `<div class="race-label"><span><i class="legend-ring"></i>기본 방식(rAF와 DOM)</span><span><i class="legend-dot"></i>fullrate</span></div>`,
     );
     const note = element(
       'p',
-      'lead',
-      '회색 고리는 rAF와 DOM으로, 주황 점은 fullrate로 그린다. Apple의 WebKit은 rAF를 60FPS로 묶으므로, 120Hz 화면의 iPhone에서는 두 점의 빠르기 차이가 드러난다. 표준 방식을 고르면 fullrate도 120Hz 기법을 쓰지 않으므로, 두 방식을 바꿔 가며 손맛을 비교할 수 있다.',
+      'note',
+      '같은 손가락을 두 방식으로 따라간다. Apple의 WebKit은 rAF를 60FPS로 묶으므로, 120Hz 화면의 iPhone에서 두 점의 빠르기 차이가 드러난다. 동작 방식을 표준 방식으로 바꾸면 fullrate도 120Hz 기법을 쓰지 않는다.',
     );
     const cards = element(
       'section',
       'cards',
-      `<article class="card"><h3>120Hz로 읽는다</h3><p>Apple의 WebKit에서는 투명한 스크롤 영역을 겹쳐 두고, 스크롤 위치를 vsync에 맞춰 읽는다.</p></article>
-      <article class="card"><h3>120FPS로 그린다</h3><p>그리기 모듈을 워커의 OffscreenCanvas에서 돌린다. 이 프레임은 메인 스레드의 렌더링을 기다리지 않는다.</p></article>
-      <article class="card"><h3>인터페이스는 하나</h3><p>만들 때 환경을 보고 구현을 고른다. 다른 브라우저에서는 포인터 이벤트와 rAF를 그대로 쓴다.</p></article>`,
+      `<article class="card"><h2>120Hz로 읽는다</h2><p>Apple의 WebKit에서는 투명한 스크롤 영역을 겹쳐 두고, 스크롤 위치를 vsync에 맞춰 읽는다.</p></article>
+      <article class="card"><h2>120FPS로 그린다</h2><p>그리기 모듈을 워커의 OffscreenCanvas에서 돌린다. 이 프레임은 메인 스레드의 렌더링을 기다리지 않는다.</p></article>
+      <article class="card"><h2>인터페이스는 하나</h2><p>만들 때 환경을 보고 구현을 고른다. 다른 브라우저에서는 포인터 이벤트와 rAF를 그대로 쓴다.</p></article>`,
     );
     const actions = element(
       'div',
@@ -116,8 +153,10 @@ const home: Page = {
       demo = race(stage, mode, () => meter.frame());
       meter.driver(demo.driver);
     });
-    root.append(hero, modes, stage, note, cards, actions);
-    const meter = createMeter(hero);
+    const controls = element('div', 'controls');
+    controls.append(modes);
+    root.append(hero, controls, note, stage, cards, actions);
+    const meter = createMeter(controls);
     let demo = race(stage, savedMode(), () => meter.frame());
     meter.driver(demo.driver);
     return () => {

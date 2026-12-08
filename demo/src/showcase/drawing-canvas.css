@@ -23,8 +23,8 @@
 }
 
 .drawing-tools .drawing-swatch {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: var(--swatch);
@@ -38,8 +38,16 @@
   outline-color: var(--swatch);
 }
 
+/* 고른 색의 테두리와 겹치지 않게, 키보드 포커스는 바깥에 다른 색으로 그린다. */
+.drawing-tools .drawing-swatch:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--surface),
+    0 0 0 4px var(--accent-ink);
+}
+
 .drawing-tools .drawing-clear {
-  height: 32px;
+  height: 44px;
+  white-space: nowrap;
   margin-left: 4px;
   padding: 0 14px;
   border: 0;

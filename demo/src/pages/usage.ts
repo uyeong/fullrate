@@ -81,7 +81,7 @@ const usage: Page = {
 
       <h2>프레임과 이벤트</h2>
       <p><code>onFrame</code>은 누르는 동안 화면 주사율에 맞춰 불리고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 불린다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담는다.</p>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>이벤트</th><th>뜻</th><th>더 담는 값</th></tr></thead>
         <tbody>
           <tr><td><code>pressed</code></td><td>누름</td><td><code>rect</code>: 누른 시점의 요소 위치와 크기</td></tr>
@@ -89,7 +89,7 @@ const usage: Page = {
           <tr><td><code>released</code></td><td>손을 뗌</td><td><code>velocity</code>, <code>lock</code>, <code>tap</code></td></tr>
           <tr><td><code>cancelled</code></td><td>브라우저나 다른 제스처가 입력을 가져감</td><td><code>velocity</code>, <code>lock</code></td></tr>
         </tbody>
-      </table>
+      </table></div>
       <p>모든 이벤트는 <code>id</code>, <code>point</code>(뷰포트 기준 위치), <code>offset</code>(누른 뒤로 움직인 거리), <code>at</code>(일어난 시각)을 담는다. 끈 뒤에는 요소에 click이 가지 않고, 탭이면 간다.</p>
 
       <h2>실행 중에 바꾼다</h2>
@@ -102,7 +102,7 @@ const usage: Page = {
       ${block(VIEW)}
 
       <h2>설정</h2>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>이름</th><th>기본값</th><th>뜻</th></tr></thead>
         <tbody>
           <tr><td><code>driver</code></td><td><code>'auto'</code></td><td>환경을 보고 <code>'scroll'</code>과 <code>'pointer'</code> 가운데 고른다. 실행 중에는 바꿀 수 없다</td></tr>
@@ -114,7 +114,7 @@ const usage: Page = {
           <tr><td><code>boost</code></td><td><code>true</code></td><td>화면 주사율을 120Hz로 유지하는 숨긴 스크롤(<code>scroll</code> 드라이버)</td></tr>
           <tr><td><code>history</code></td><td><code>{ capacity: 32, velocityWindowMs: 80 }</code></td><td>속도 계산에 쓰는 샘플 수와 시간 범위</td></tr>
         </tbody>
-      </table>
+      </table></div>
 
       <h2>지원 환경</h2>
       <p>데스크톱은 최신 브라우저, iOS는 16.0 이상, Android는 9.0 이상을 지원한다. iOS 16.0~16.3에는 <code>transferControlToOffscreen</code>이 없어 메인 스레드에서 그린다.</p>
