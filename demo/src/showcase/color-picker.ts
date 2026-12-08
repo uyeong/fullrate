@@ -73,7 +73,7 @@ const showcase: Showcase = {
     readout.append(swatch, hexLabel, rgbLabel);
     panel.append(square, hue, readout);
     stage.append(canvas, panel);
-    // 견본은 그룹 요소가 아니어서 layout에 없으므로 직접 잰다. 그룹에 넣으면 견본을 눌러도 색을 고르게 된다.
+    // 견본은 그룹 요소가 아니어서 layout에 없으므로 직접 잰다. 그룹에 넣으면 견본을 누를 때도 색을 고른다.
     const measure = () => {
       const origin = canvas.getBoundingClientRect();
       const rect = swatch.getBoundingClientRect();
