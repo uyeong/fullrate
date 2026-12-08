@@ -174,6 +174,12 @@ pnpm demo           # 데모 개발 서버
 
 Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.md](./CLAUDE.md)를, 남은 일은 [TODO.md](./TODO.md)를 참고한다.
 
+## 고마운 분
+
+fullrate는 Rida F'kih의 글 [Bypassing iOS Safari's 60 FPS Limit to Build Web Applications That Feel Native](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit)에서 출발했다. 스크롤 영역으로 입력을 120Hz로 읽는 방법과 워커의 `OffscreenCanvas`로 120FPS로 그리는 방법을 모두 이 글에서 배웠다. 이 방법을 찾아 자세히 공개해 준 Rida에게 고마움을 전한다.
+
+Rida의 다른 글은 [rida.dev](https://rida.dev/blog)에서 볼 수 있다. X에서는 [@ridafkih](https://x.com/ridafkih)로 새 글과 작업 소식을 전하니, 이 주제에 관심이 있다면 팔로우해 보기를 권한다.
+
 ## 참고 문서
 
 - [Bypassing iOS Safari's 60 FPS Limit to Build Web Applications That Feel Native](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit): fullrate가 따르는 방법의 원문
