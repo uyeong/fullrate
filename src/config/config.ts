@@ -32,13 +32,16 @@ interface FullrateSettings {
 }
 
 /** `Data` is the type of `data` the drawing module receives. It is inferred from `view.load`, and `post()` accepts only that type. */
-interface FullrateConfig<Data = unknown> extends FullrateSettings {
+interface FullrateConfig<
+  Data = unknown,
+  Message = unknown,
+> extends FullrateSettings {
   /** Groups of draggable elements, keyed by name. */
   groups?: Record<string, GroupConfig>;
   /** Existing scroll areas whose position is read, keyed by name. */
   scrolls?: Record<string, ScrollConfig>;
   /** Where and how to draw. */
-  view?: ViewConfig<Data>;
+  view?: ViewConfig<Data, Message>;
 }
 
 interface ResolvedConfig {
@@ -66,8 +69,21 @@ const DEFAULT_CONFIG: ResolvedConfig = {
 const DRIVERS = ['auto', 'scroll', 'pointer'];
 
 // 문자열 '120'을 숫자 120과 구별해 보여 준다.
-function shown(value: unknown) {
-  return typeof value === 'string' ? `'${value}'` : String(value);
+function shown(value: unknown): string {
+  if (typeof value === 'string') {
+    return `'${value}'`;
+  }
+  if (typeof Element !== 'undefined' && value instanceof Element) {
+    return `<${value.tagName.toLowerCase()}>`;
+  }
+  if (typeof value === 'object' && value !== null) {
+    try {
+      return JSON.stringify(value) ?? String(value);
+    } catch {
+      return String(value);
+    }
+  }
+  return String(value);
 }
 
 function assertPositive(name: string, value: number) {
@@ -96,7 +112,7 @@ function assertWhole(name: string, value: number) {
 
 function assertBoolean(name: string, value: unknown) {
   if (typeof value !== 'boolean') {
-    throw new RangeError(`${name} must be true or false: ${shown(value)}`);
+    throw new TypeError(`${name} must be true or false: ${shown(value)}`);
   }
 }
 
@@ -104,6 +120,21 @@ function defined<T extends object>(settings: T | undefined): Partial<T> {
   return Object.fromEntries(
     Object.entries(settings ?? {}).filter(([, value]) => value !== undefined),
   ) as Partial<T>;
+}
+
+// 알 수 없는 키를 오류로 거부하면 다음 버전에 더할 설정을 쓰는 코드가 깨지므로, 무시하되 오타를 찾을 수 있게 경고한다.
+function warnUnknown(
+  value: object | undefined,
+  known: readonly string[],
+  where: string,
+) {
+  for (const key of Object.keys(value ?? {})) {
+    if (!known.includes(key)) {
+      console.warn(
+        `fullrate: unknown setting ${shown(key)} in ${where} is ignored.`,
+      );
+    }
+  }
 }
 
 function assertOneOf(name: string, value: unknown, options: readonly string[]) {
@@ -128,10 +159,23 @@ function assertInstance(
 }
 
 function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
+  warnUnknown(config, Object.keys(DEFAULT_CONFIG), 'the settings');
+  warnUnknown(config.history, Object.keys(DEFAULT_CONFIG.history), 'history');
+  const given = defined(config);
+  const history = defined(config.history);
   const resolved: ResolvedConfig = {
-    ...DEFAULT_CONFIG,
-    ...defined(config),
-    history: { ...DEFAULT_CONFIG.history, ...defined(config.history) },
+    driver: given.driver ?? DEFAULT_CONFIG.driver,
+    displayHz: given.displayHz ?? DEFAULT_CONFIG.displayHz,
+    samplesPerFrame: given.samplesPerFrame ?? DEFAULT_CONFIG.samplesPerFrame,
+    leadMs: given.leadMs ?? DEFAULT_CONFIG.leadMs,
+    idleMs: given.idleMs ?? DEFAULT_CONFIG.idleMs,
+    tapSlop: given.tapSlop ?? DEFAULT_CONFIG.tapSlop,
+    boost: given.boost ?? DEFAULT_CONFIG.boost,
+    history: {
+      capacity: history.capacity ?? DEFAULT_CONFIG.history.capacity,
+      velocityWindowMs:
+        history.velocityWindowMs ?? DEFAULT_CONFIG.history.velocityWindowMs,
+    },
   };
   assertOneOf('driver', resolved.driver, DRIVERS);
   assertPositive('displayHz', resolved.displayHz);
@@ -153,6 +197,7 @@ export {
   DEFAULT_CONFIG,
   resolveConfig,
   shown,
+  warnUnknown,
 };
 export type {
   DriverKind,

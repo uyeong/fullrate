@@ -19,7 +19,7 @@
     "pinch": "During a pinch, `pointer` keeps following the first pointer. The 120Hz technique can't infer the distance between two pointers from the scroll position, so it reads pinches from touch events instead. As a result, pinches update 60 times per second on iOS.",
     "scroll": "While a scroll area scrolls, its position is read at the same rate as groups and `onFrame` is called. Calls continue for `idleMs` after scrolling stops. fullrate doesn't intercept scrolling, so native scrolling, snapping, and momentum work as usual.",
     "view": "Create a drawing module with `defineView(spec)`, and call `serveView(view)` in the worker file. fullrate runs the same drawing module in a worker on Apple's WebKit and on the main thread in other browsers. All positions the drawing module receives (`point`, `rect`, `layout`) are relative to the canvas.",
-    "errors": "fullrate throws on invalid requests instead of silently ignoring them."
+    "errors": "fullrate throws on invalid requests instead of silently ignoring them. Unknown setting keys are ignored with a console warning."
   },
   "headings": {
     "group": "Group (`groups[name]`)",
@@ -87,7 +87,7 @@
     "canvas": "Canvas to draw on.",
     "load": "Loads the drawing module when drawing on the main thread. If it rejects, fullrate logs the error to the console and draws nothing.",
     "worker": "Creates the worker when drawing in a worker. If omitted, drawing always happens on the main thread.",
-    "onMessage": "Receives values the drawing module sends with `emit()`.",
+    "onMessage": "Receives values the drawing module sends with `emit()`, typed by the drawing module's `Message`.",
     "data": "Value passed to the drawing module for the first draw. Same type as `post()`."
   },
   "methods": {
@@ -167,7 +167,7 @@
     "canvas": "The original canvas on the main thread, or the transferred `OffscreenCanvas` in a worker.",
     "size": "Canvas size in CSS pixels. The actual pixel size is this value multiplied by `dpr`.",
     "dpr": "Device pixel ratio.",
-    "emit": "Sends a value to `onMessage` on the main thread."
+    "emit": "Sends a value to `onMessage` on the main thread. The value's type is the drawing module's `Message`, and it is copied when sent."
   },
   "viewFrame": {
     "now": "Frame time in ms. Uses the same clock as the main thread, even in a worker.",
@@ -177,7 +177,7 @@
     "data": "The value last sent with `post()`, or `view.data`."
   },
   "errors": {
-    "range": "A setting is out of range or of the wrong type (an unknown `driver` or `axis`, a `displayHz` of 0 or less, a negative `tapSlop`, a `samplesPerFrame` that isn't a whole number, a `boost` or `pinch` that isn't a boolean, and so on)",
+    "range": "A setting is out of range (an unknown `driver` or `axis`, a `displayHz` of 0 or less, a negative `tapSlop`, a `samplesPerFrame` that isn't a whole number, and so on)",
     "configureDriver": "`driver` is passed to `configure()`",
     "noChildren": "An element that can't render children (`canvas`, `img`, `input`, and so on) is added to a group",
     "duplicate": "A group or scroll area is added again under an existing name, the same element is added twice, or two elements in a group share an `id`",
@@ -186,6 +186,7 @@
     "reusedCanvas": "A canvas that was handed to a worker is set as a drawing target again",
     "notElement": "A group element, scroll area, or `view.canvas` is not an element, such as `null` from a `querySelector()` that found nothing",
     "destroyed": "A method is called on a destroyed `Fullrate`, or on a group or scroll area that was removed",
-    "notCloneable": "`post()`, `view.data`, or `emit()` gets a value that can't be structured-cloned, such as a function or a DOM element"
+    "notCloneable": "`post()`, `view.data`, or `emit()` gets a value that can't be structured-cloned, such as a function or a DOM element",
+    "notBoolean": "`boost` or `pinch` isn't a boolean, or `elements` isn't an array"
   }
 }

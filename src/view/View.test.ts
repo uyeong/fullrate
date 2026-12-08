@@ -922,6 +922,19 @@ describe('그리기: 경로 고르기와 메서드', () => {
       expect(() => emit?.({ run: () => 1 })).toThrow(/emit\(\)/);
     },
   );
+  it('view 설정의 알 수 없는 키는 콘솔 경고로 알린다', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const drawn: Drawn = { contexts: [], frames: [] };
+    new Fullrate({
+      view: {
+        canvas: canvas(),
+        ...paths['메인 스레드'](spec(drawn)),
+        onmessage: () => {},
+      } as never,
+    });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("'onmessage'"));
+    warn.mockRestore();
+  });
   it('Fullrate를 없애면 워커를 끝낸다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const { worker, ...rest } = paths.워커(spec(drawn));
@@ -960,6 +973,27 @@ describe('그리기: 경로 고르기와 메서드', () => {
     // @ts-expect-error 선언한 data도 같은 타입이어야 한다.
     new Fullrate({ view: { canvas: canvas(), load, data: { picked: 0 } } });
     expect(fullrate.driver).toBe('pointer');
+  });
+  it('그리기 모듈이 정한 Message 타입으로 emit을 검사하고, onMessage는 그 타입을 받는다', async () => {
+    const received: number[] = [];
+    const view = defineView<null, { selected: number }, { score: number }>({
+      setup: ({ emit }) => {
+        emit({ score: 3 });
+        // @ts-expect-error Message와 다른 값은 emit할 수 없다.
+        expect(() => emit({ score: () => 1 })).toThrow(TypeError);
+        return null;
+      },
+      frame: () => false,
+    });
+    new Fullrate({
+      view: {
+        canvas: canvas(),
+        load: () => Promise.resolve(view),
+        onMessage: (message) => received.push(message.score),
+      },
+    });
+    await advance(FRAME_MS);
+    expect(received).toEqual([3]);
   });
   it('setView는 선언과 같은 모양의 설정을 받는다', () => {
     const config: ViewConfig = {

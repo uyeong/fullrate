@@ -27,7 +27,7 @@ class PointerDriver implements Driver {
     this.#config = config;
   }
 
-  group(group: GroupConfig): GroupHandle {
+  group(group: GroupConfig, name: string): GroupHandle {
     if (!this.#config) {
       throw new Error('init() must be called first.');
     }
@@ -41,6 +41,7 @@ class PointerDriver implements Driver {
           listenPinch(element, sink, points),
         ),
       group,
+      name,
     });
   }
 

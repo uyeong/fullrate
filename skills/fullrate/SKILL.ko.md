@@ -135,7 +135,7 @@ serveView(view);
 - 그리기 모듈은 만들자마자 한 번 그린다. `onFrame` 안에서 `post()`한 값은 같은 프레임의 그리기에 함께 들어간다.
 - 시각은 `ViewFrame.now`를 쓴다. 워커의 `performance.now()`는 기준이 메인 스레드와 다르다.
 - `post()`와 `view.data`는 그리기 모듈의 `Data` 타입으로 검사한다. 보낼 때 복제하므로 구조화 복제할 수 있는 값만 보낸다.
-- 그리기 모듈에서 메인 스레드로 값을 보낼 때는 `setup`이 받은 `emit()`을 쓰고, 메인 스레드는 `view.onMessage`로 받는다.
+- 그리기 모듈에서 메인 스레드로 값을 보낼 때는 `setup`이 받은 `emit()`을 쓰고, 메인 스레드는 `view.onMessage`로 받는다. 메시지 타입을 `defineView`의 세 번째 타입 매개변수로 주면(예: `defineView<State, Data, { score: number }>`), `emit()`과 `onMessage`가 그 타입을 쓴다.
 - `frame`이 false를 돌려주면 fullrate는 다음 입력, `post()`, 캔버스 크기 변화가 있을 때까지 `frame`을 호출하지 않는다. 그래서 다음 프레임의 `now - 이전 now`가 아주 클 수 있다. 스프링과 관성은 프레임 사이 시간을 1/30초 정도로 자르고, 멈출 때 이전 시각을 지운다.
 - 포인터를 따라가는 중인지는 `frames[group].pointer`가 있는지로 안다. 있으면 `pointer.offset`으로 따라가고, 없으면 `data`의 값으로 스프링처럼 다가간다. 탭으로 값이 건너뛰어도 손을 뗀 뒤라 `pointer`가 없으므로, 따로 표시를 보내지 않아도 부드럽게 옮겨 간다.
 - 매 프레임 캔버스를 지우는 그리기 모듈은 그릴 영역이 없어 일찍 끝날 때도 먼저 지운다.
@@ -203,10 +203,10 @@ serveView(view);
 
 ### 오류
 
-fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진다.
+fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진다. `idleMS` 같은 오타처럼 알 수 없는 설정 키는 콘솔 경고를 남기고 무시한다. 그래야 다음 버전의 설정을 쓰는 코드도 계속 동작한다.
 
-- `RangeError`: 설정 값이 범위를 벗어나거나 타입이 맞지 않음(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, `'x'`, `'y'`, `'both'`, `'either'`가 아닌 `axis`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`, 정수가 아닌 `samplesPerFrame`이나 `history.capacity`, boolean이 아닌 `boost`나 `pinch`). 값이 `undefined`인 설정은 지정하지 않은 것으로 본다.
-- `TypeError`: `configure()`에 `driver`를 넣음, 자식을 그리지 않는 요소를 그룹에 넣음, 그룹 요소나 스크롤 영역, `view.canvas`에 요소가 아닌 값(`querySelector()`가 돌려준 `null` 등)을 넘김, `post()`, `view.data`, `emit()`에 구조화 복제할 수 없는 값(함수 등)을 넘김
+- `RangeError`: 설정 값이 범위를 벗어나거나 유한한 수가 아님(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, `'x'`, `'y'`, `'both'`, `'either'`가 아닌 `axis`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`, 정수가 아닌 `samplesPerFrame`이나 `history.capacity`). 값이 `undefined`인 설정은 지정하지 않은 것으로 본다.
+- `TypeError`: `configure()`에 `driver`를 넣음, boolean이 아닌 `boost`나 `pinch`, 배열이 아닌 `elements`, 자식을 그리지 않는 요소를 그룹에 넣음, 그룹 요소나 스크롤 영역, `view.canvas`에 요소가 아닌 값(`querySelector()`가 돌려준 `null` 등)을 넘김, `post()`, `view.data`, `emit()`에 구조화 복제할 수 없는 값(함수 등)을 넘김
 - `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 한 그룹 안의 두 요소에 같은 `id`를 줌, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 호출함, 워커로 넘긴 캔버스를 다시 그리기 대상으로 정함, 없앤 `Fullrate`, 또는 뺀 그룹이나 스크롤 영역 핸들의 메서드를 호출함(`destroy()`는 다시 호출해도 됨)
 
 예외는 `view.load`가 실패하거나 메인 스레드에서 `setup()`이 오류를 던질 때다. 비동기로 일어나므로, fullrate는 오류를 던지지 않고 어느 쪽이 실패했는지 콘솔에 남긴 뒤 그리지 않는다. 워커 안에서 그리기 모듈이 던진 오류도 `fullrate:`로 시작하는 메시지로 콘솔에 남긴다. 그리기 모듈의 `destroy()`가 오류를 던지면 콘솔에 남기고, 워커 종료까지 나머지 정리를 마친다.

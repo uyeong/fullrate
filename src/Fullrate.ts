@@ -1,4 +1,10 @@
-import { assertInstance, defined, resolveConfig, shown } from './config/config';
+import {
+  assertInstance,
+  defined,
+  resolveConfig,
+  shown,
+  warnUnknown,
+} from './config/config';
 import { chooseDriver, readEnvironment } from './core/environment';
 import { createScroll } from './core/scroll';
 import { PointerDriver } from './drivers/pointer/PointerDriver';
@@ -24,7 +30,12 @@ import type {
 import type { ViewConfig } from './view/ViewHost';
 
 /** Declare everything up front when creating it; use methods to add things later or change them at runtime. */
-class Fullrate<Data = unknown> {
+// 내부는 Data와 Message를 모르는 채로 값을 나르기만 하므로, 타입 매개변수를 지운 설정으로 다룬다.
+function internal<Data, Message>(view: ViewConfig<Data, Message>) {
+  return view as unknown as ViewConfig;
+}
+
+class Fullrate<Data = unknown, Message = unknown> {
   /** The driver chosen at creation: `'scroll'` or `'pointer'`. */
   readonly driver: DriverKind;
   // 드라이버와 그룹이 같은 객체를 읽는다. configure()는 이 객체를 그 자리에서 고친다.
@@ -40,10 +51,10 @@ class Fullrate<Data = unknown> {
     scrolls = {},
     view,
     ...settings
-  }: FullrateConfig<Data> = {}) {
+  }: FullrateConfig<Data, Message> = {}) {
     this.#config = resolveConfig(settings);
     if (view) {
-      assertViewable(view);
+      assertViewable(internal(view));
     }
     this.driver = chooseDriver(readEnvironment(), this.#config.driver);
     this.#impl =
@@ -79,7 +90,7 @@ class Fullrate<Data = unknown> {
         `Group already exists: ${shown(name)}. Change it through group(${shown(name)}), or remove it first with removeGroup().`,
       );
     }
-    const handle = this.#impl.group(group);
+    const handle = this.#impl.group(group, name);
     this.#groups.set(name, handle);
     this.#view?.watch(name, handle);
     return handle;
@@ -112,6 +123,7 @@ class Fullrate<Data = unknown> {
       'an element',
       'the scroll area',
     );
+    warnUnknown(scroll, ['element', 'onFrame'], `scroll area ${shown(name)}`);
     const handle = createScroll({
       config: this.#config,
       clock: this.#impl.clock,
@@ -158,20 +170,21 @@ class Fullrate<Data = unknown> {
    * A canvas drawn in a worker can't be drawn on again, so pass a new canvas element to replace it.
    * If the new settings are invalid, such as a reused canvas or `data` that can't be cloned, this throws and keeps the current drawing.
    */
-  setView(view: ViewConfig<Data> | null) {
+  setView(view: ViewConfig<Data, Message> | null) {
     this.#assertAlive();
-    if (view) {
-      assertViewable(view);
+    const config = view && internal(view);
+    if (config) {
+      assertViewable(config);
     }
     this.#view?.destroy();
     this.#view = null;
-    if (!view) {
+    if (!config) {
       return;
     }
     // 워커 그리기는 렌더링 업데이트를 60FPS로 묶는 WebKit에서만 쓴다. 다른 브라우저는 메인 스레드로도 화면 주사율을 낸다.
     const offscreen =
-      this.driver === 'scroll' && 'transferControlToOffscreen' in view.canvas;
-    this.#view = new ViewHost(view, this.#impl.clock, offscreen);
+      this.driver === 'scroll' && 'transferControlToOffscreen' in config.canvas;
+    this.#view = new ViewHost(config, this.#impl.clock, offscreen);
     for (const [name, group] of this.#groups) {
       this.#view.watch(name, group);
     }

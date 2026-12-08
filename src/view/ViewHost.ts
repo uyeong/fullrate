@@ -1,5 +1,5 @@
 import { fit, notCloneable } from './spec';
-import { assertInstance } from '../config/config';
+import { assertInstance, warnUnknown } from '../config/config';
 
 import type {
   ViewFrame,
@@ -20,21 +20,21 @@ import type {
   ScrollHandle,
 } from '../drivers/Driver';
 
-interface ViewConfig<Data = unknown> {
+interface ViewConfig<Data = unknown, Message = unknown> {
   canvas: HTMLCanvasElement;
   /**
    * Loads the drawing module when drawing on the main thread. Example: `async () => (await import('./draw')).view`
    * If it rejects, fullrate logs the error to the console and draws nothing.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  load: () => Promise<ViewSpec<any, Data>>;
+  load: () => Promise<ViewSpec<any, Data, Message>>;
   /**
    * Creates the worker when drawing in a worker. The worker file calls `serveView()`.
    * Bundlers only emit the worker file when `new URL(..., import.meta.url)` appears literally in your code, so the app creates the worker itself.
    */
   worker?: () => Worker;
-  /** Receives values the drawing module sends with `context.emit()`. */
-  onMessage?: (message: unknown) => void;
+  /** Receives values the drawing module sends with `context.emit()`, typed by the drawing module's `Message`. */
+  onMessage?: (message: NoInfer<Message>) => void;
   /**
    * `data` passed for the first draw. Same as `post()`, and copied when declared.
    * The type comes from the drawing module returned by `load`; this value is only checked against it.
@@ -255,6 +255,11 @@ class ViewHost {
         }
       },
     };
+    warnUnknown(
+      config,
+      ['canvas', 'load', 'worker', 'onMessage', 'data'],
+      'view',
+    );
     this.#clock = clock;
     this.#canvas = config.canvas;
     this.#onMessage = config.onMessage;

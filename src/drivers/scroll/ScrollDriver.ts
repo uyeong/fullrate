@@ -146,7 +146,7 @@ class ScrollDriver implements Driver {
     this.#clock = new FrameClock(this.#loop);
   }
 
-  group(group: GroupConfig): GroupHandle {
+  group(group: GroupConfig, name: string): GroupHandle {
     if (!this.#config || !this.#loop || !this.#clock) {
       throw new Error('init() must be called first.');
     }
@@ -158,6 +158,7 @@ class ScrollDriver implements Driver {
       listen: (element, axis, sink) =>
         listen(loop, element, axis, sink, points),
       group,
+      name,
     });
   }
 

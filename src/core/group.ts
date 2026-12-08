@@ -5,6 +5,7 @@ import {
   assertInstance,
   assertOneOf,
   shown,
+  warnUnknown,
 } from '../config/config';
 
 import type { FrameClock } from './clock';
@@ -52,6 +53,7 @@ interface GroupOptions {
   clock: FrameClock;
   listen: Listen;
   group: GroupConfig;
+  name: string;
 }
 
 interface Member {
@@ -96,15 +98,20 @@ const CHILDLESS = new Set([
   'WBR',
 ]);
 
-function entryOf(entry: ElementEntry) {
+function entryOf(entry: ElementEntry, where: string) {
   const given: unknown = entry;
   const element =
-    typeof given === 'object' &&
-    given !== null &&
-    !(given instanceof HTMLElement)
+    typeof given === 'object' && given !== null && !(given instanceof Element)
       ? (given as ElementConfig).element
       : given;
-  assertInstance(element, HTMLElement, 'an element', 'the group');
+  assertInstance(element, HTMLElement, 'an element', where);
+  if (!(given instanceof HTMLElement)) {
+    warnUnknown(
+      given as object,
+      ['element', 'id', 'axis'],
+      `an element of ${where}`,
+    );
+  }
   return given instanceof HTMLElement
     ? { element: given }
     : (given as ElementConfig);
@@ -131,7 +138,10 @@ function createGroup({
   clock,
   listen,
   group,
+  name,
 }: GroupOptions): GroupHandle {
+  const where = `group ${shown(name)}`;
+  warnUnknown(group, ['axis', 'pinch', 'elements', 'onFrame'], where);
   const listeners = new Set<FrameListener>();
   const members = new Map<HTMLElement, Member>();
   // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력을 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
@@ -318,14 +328,18 @@ function createGroup({
   const handle: GroupHandle = {
     add(entry): Controller {
       assertAlive();
-      const { element, id = added, axis } = entryOf(entry);
+      const { element, id = added, axis } = entryOf(entry, where);
       checkedAxis(axis);
       if (members.has(element)) {
         throw new Error('Element is already in the group.');
       }
       if ([...members.values()].some((member) => member.id === id)) {
+        const hint =
+          typeof id === 'number'
+            ? ' Elements without an id get their insertion order (from 0) as their id, so give ids to all elements or to none.'
+            : '';
         throw new Error(
-          `Another element in the group already has id ${shown(id)}.`,
+          `Another element in ${where} already has id ${shown(id)}.${hint}`,
         );
       }
       if (CHILDLESS.has(element.tagName)) {
@@ -358,6 +372,7 @@ function createGroup({
     },
     configure(settings: GroupSettings) {
       assertAlive();
+      warnUnknown(settings, ['axis', 'pinch'], where);
       const axis = checkedAxis(settings.axis);
       const pinch = checkedPinch(settings.pinch);
       groupAxis = axis ?? groupAxis;
@@ -400,6 +415,11 @@ function createGroup({
       removed = true;
     },
   };
+  if (group.elements !== undefined && !Array.isArray(group.elements)) {
+    throw new TypeError(
+      `elements of ${where} must be an array: ${shown(group.elements)}`,
+    );
+  }
   try {
     for (const entry of group.elements ?? []) {
       handle.add(entry);

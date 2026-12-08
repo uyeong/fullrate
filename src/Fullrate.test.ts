@@ -194,9 +194,41 @@ describe('Fullrate 만들기', () => {
     ['알 수 없는 driver', { driver: 'canvas' as never }],
     ['samplesPerFrame이 정수가 아님', { samplesPerFrame: 1.5 }],
     ['history.capacity가 정수가 아님', { history: { capacity: 2.5 } }],
-    ['boost가 boolean이 아님', { boost: 'no' as never }],
   ])('%s이면 만들 때 거부한다', (_, config) => {
     expect(() => new Fullrate(config)).toThrow(RangeError);
+  });
+  it('boost가 boolean이 아니면 TypeError로 거부한다', () => {
+    expect(() => new Fullrate({ boost: 'no' as never })).toThrow(TypeError);
+  });
+  it('알 수 없는 설정 키는 오류 없이 무시하되, 오타를 찾을 수 있게 콘솔 경고로 알린다', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fullrate = new Fullrate({
+      idleMS: 300,
+      history: { capasity: 10 },
+      groups: {
+        tabs: { axes: 'x', elements: [{ element: element(), ID: 1 }] },
+      },
+      scrolls: { list: { element: element(), onframe: () => {} } },
+    } as never);
+    fullrate.configure({ tapslop: 4 } as never);
+    const warned = warn.mock.calls.map(([message]) => String(message));
+    for (const key of [
+      'idleMS',
+      'capasity',
+      'axes',
+      'ID',
+      'onframe',
+      'tapslop',
+    ]) {
+      expect(warned.some((message) => message.includes(`'${key}'`))).toBe(true);
+    }
+    warn.mockClear();
+    new Fullrate({
+      tapSlop: 5,
+      groups: { tabs: { axis: 'x', pinch: false, elements: [element()] } },
+    });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
   it('값이 undefined인 설정은 지정하지 않은 것으로 보고 기본값을 쓴다', () => {
     const el = element();
@@ -1030,10 +1062,10 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       const fullrate = new Fullrate({ groups: { tabs: {} } });
       expect(() =>
         fullrate.addGroup('photo', { pinch: 'yes' as never }),
-      ).toThrow(RangeError);
+      ).toThrow(TypeError);
       expect(() =>
         fullrate.group('tabs').configure({ axis: 'x', pinch: 1 as never }),
-      ).toThrow(RangeError);
+      ).toThrow(TypeError);
       const el = element();
       const { onFrame, all } = recorder();
       fullrate.group('tabs').add(el);
@@ -1157,6 +1189,35 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       ];
       for (const [attempt, message] of attempts) {
         expect(attempt).toThrow(TypeError);
+        expect(attempt).toThrow(message);
+      }
+    });
+    it('요소 오류는 어느 그룹인지와 받은 값을 알아볼 수 있게 보여 준다', () => {
+      const fullrate = new Fullrate({ groups: { tabs: {} } });
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const attempts: [() => unknown, ErrorConstructor, RegExp][] = [
+        [
+          () => fullrate.group('tabs').add(null as never),
+          TypeError,
+          /group 'tabs'/,
+        ],
+        [() => fullrate.group('tabs').add(svg as never), TypeError, /<svg>/],
+        [
+          () => fullrate.addGroup('sheet', { elements: element() as never }),
+          TypeError,
+          /elements of group 'sheet' must be an array/,
+        ],
+        [
+          () =>
+            fullrate.addGroup('more', {
+              elements: [{ element: element(), id: 1 }, element(), element()],
+            }),
+          Error,
+          /insertion order/,
+        ],
+      ];
+      for (const [attempt, type, message] of attempts) {
+        expect(attempt).toThrow(type);
         expect(attempt).toThrow(message);
       }
     });

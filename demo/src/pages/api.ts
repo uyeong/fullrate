@@ -316,6 +316,7 @@ const ERRORS = table(
     [t('api:errors.configureDriver'), '`TypeError`'],
     [t('api:errors.noChildren'), '`TypeError`'],
     [t('api:errors.notElement'), '`TypeError`'],
+    [t('api:errors.notBoolean'), '`TypeError`'],
     [t('api:errors.notCloneable'), '`TypeError`'],
     [t('api:errors.duplicate'), '`Error`'],
     [t('api:errors.missing'), '`Error`'],

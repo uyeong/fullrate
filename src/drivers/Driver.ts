@@ -200,7 +200,7 @@ interface Driver {
   // 그룹과 그리기가 함께 쓴다. init 뒤에 읽는다.
   readonly clock: FrameClock;
   init(config: ResolvedConfig): void;
-  group(config: GroupConfig): GroupHandle;
+  group(config: GroupConfig, name: string): GroupHandle;
   destroy(): void;
 }
 

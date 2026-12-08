@@ -1,6 +1,7 @@
 import type { ControllerId, Frame, Rect, ScrollFrame } from '../drivers/Driver';
 
-interface ViewContext {
+/** `Message` is the type of values sent with `emit()`. It is declared on the drawing module and checked by `view.onMessage`. */
+interface ViewContext<Message = unknown> {
   /** `HTMLCanvasElement` on the main thread, `OffscreenCanvas` in a worker. */
   canvas: HTMLCanvasElement | OffscreenCanvas;
   /** Size in CSS pixels. The canvas pixel size is kept at this value multiplied by `dpr`. */
@@ -9,7 +10,7 @@ interface ViewContext {
   /** Device pixel ratio. */
   dpr: number;
   /** Sends a value to the main thread, which receives it with `view.onMessage`. The value is copied; throws a `TypeError` if it can't be structured-cloned. */
-  emit(message: unknown): void;
+  emit(message: Message): void;
 }
 
 /** All positions the drawing module receives (`point`, `rect`, `layout`) are relative to the canvas, in CSS pixels. */
@@ -34,13 +35,13 @@ interface ViewFrame<Data = unknown> {
  * If `frame` returns `true`, it is called again on the next frame even without input.
  * When the canvas resizes, its pixel size is updated, `resize` is called, and then `frame` is called once more.
  */
-interface ViewSpec<State = unknown, Data = unknown> {
+interface ViewSpec<State = unknown, Data = unknown, Message = unknown> {
   /** Called once before the first draw. Create and return the state object, such as the 2D context. */
-  setup(context: ViewContext): State;
+  setup(context: ViewContext<Message>): State;
   /** Called to draw: once after `setup`, then on input, on `post()`, and after a resize. Return `true` to be called again on the next frame. */
   frame(state: State, frame: ViewFrame<Data>): boolean | void;
   /** Called after the canvas resizes, with its pixel size already updated. Set the transform again here, because resizing resets it. */
-  resize?(state: State, context: ViewContext): void;
+  resize?(state: State, context: ViewContext<Message>): void;
   /**
    * Called once when drawing stops: when the `Fullrate` is destroyed or `setView()` replaces the drawing target.
    * In a worker, the worker is terminated after this is called. Values sent with `emit()` here aren't delivered, because drawing has already stopped. If it throws, fullrate logs the error and still finishes tearing down.
@@ -78,7 +79,9 @@ interface WorkerScope {
 }
 
 /** Helps TypeScript infer the drawing module's types. Returns its argument unchanged. */
-function defineView<State, Data = unknown>(spec: ViewSpec<State, Data>) {
+function defineView<State, Data = unknown, Message = unknown>(
+  spec: ViewSpec<State, Data, Message>,
+) {
   return spec;
 }
 
@@ -98,8 +101,8 @@ function fit(canvas: HTMLCanvasElement | OffscreenCanvas, size: ViewSize) {
  * Call this in the worker file to serve a drawing module.
  * `scope` defaults to the worker's global `self`.
  */
-function serveView<State, Data>(
-  spec: ViewSpec<State, Data>,
+function serveView<State, Data, Message>(
+  spec: ViewSpec<State, Data, Message>,
   scope: WorkerScope = self as unknown as WorkerScope,
 ) {
   let ready: { state: State; canvas: OffscreenCanvas } | null = null;
