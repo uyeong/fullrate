@@ -14,7 +14,7 @@ const showcase: Showcase = {
   order: 1,
   title: '탭 바',
   summary:
-    '탭 버튼 네 개를 그룹 하나에 등록해 만든 탭 바입니다. 탭을 누르면 그 탭을 선택합니다. 선택 표시를 끌면 손가락을 따라오다가, 손을 뗀 자리에서 가장 가까운 탭에 멈춥니다. 빠르게 밀면 한 칸 더 갑니다.',
+    '탭 버튼 네 개를 그룹 하나에 등록해 만든 탭 바입니다. 탭을 누르면 그 탭을 선택합니다. 선택 표시를 끌면 손가락을 따라오다가, 손을 뗀 자리에서 가장 가까운 탭에 멈춥니다. 빠르게 밀고 손을 떼면 밀던 방향으로 탭 하나를 더 넘어갑니다.',
   file: 'tab-bar',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
