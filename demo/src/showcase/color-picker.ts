@@ -51,8 +51,6 @@ const showcase: Showcase = {
     const hexLabel = document.createElement('output');
     const rgbLabel = document.createElement('span');
     const data: ColorPickerData = {
-      square: EMPTY,
-      hue: EMPTY,
       swatch: EMPTY,
       h: 157,
       s: 0.88,
@@ -60,8 +58,6 @@ const showcase: Showcase = {
       hex: '',
       active: { square: false, hue: false },
     };
-    // pressed가 알려 준 요소의 뷰포트 위치다. 누르는 동안 point에서 빼 요소 안 좌표를 얻는다.
-    const pressedRects: Record<Area, Rect> = { square: EMPTY, hue: EMPTY };
     const picks: Record<Area, (local: Point, rect: Rect) => void> = {
       square(local, rect) {
         data.s = clamp01(local.x / rect.width);
@@ -78,20 +74,17 @@ const showcase: Showcase = {
     readout.append(swatch, hexLabel, rgbLabel);
     panel.append(square, hue, readout);
     stage.append(canvas, panel);
+    // 사각형과 띠의 영역은 그리기 모듈이 layout으로 받는다. 견본은 그룹 요소가 아니어서 layout에 없으므로 직접 잰다.
+    // 견본을 그룹에 넣으면 견본을 누를 때도 색을 고르게 되므로 그룹에 넣지 않는다.
     const measure = () => {
       const origin = canvas.getBoundingClientRect();
-      const relative = (node: HTMLElement): Rect => {
-        const rect = node.getBoundingClientRect();
-        return {
-          x: rect.left - origin.left,
-          y: rect.top - origin.top,
-          width: rect.width,
-          height: rect.height,
-        };
+      const rect = swatch.getBoundingClientRect();
+      data.swatch = {
+        x: rect.left - origin.left,
+        y: rect.top - origin.top,
+        width: rect.width,
+        height: rect.height,
       };
-      data.square = relative(square);
-      data.hue = relative(hue);
-      data.swatch = relative(swatch);
     };
     const render = () => {
       const rgb = toRgb(data.h, data.s, data.v);
@@ -106,16 +99,9 @@ const showcase: Showcase = {
         const pick = picks[area];
         const active = pointer !== null;
         meter.frame();
-        for (const event of events) {
-          if (event.kind === 'pressed') {
-            pressedRects[area] = event.rect;
-          }
-          if (event.kind !== 'cancelled') {
-            const rect = pressedRects[area];
-            pick(
-              { x: event.point.x - rect.x, y: event.point.y - rect.y },
-              rect,
-            );
+        for (const { kind, point, rect } of events) {
+          if (kind !== 'cancelled') {
+            pick({ x: point.x - rect.x, y: point.y - rect.y }, rect);
           }
         }
         if (events.length === 0 && data.active[area] === active) {

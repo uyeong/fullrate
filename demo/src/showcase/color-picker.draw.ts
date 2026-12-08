@@ -7,9 +7,7 @@ import type { Rect, ViewContext } from 'fullrate';
 type Area = 'square' | 'hue';
 
 interface ColorPickerData {
-  // 캔버스 기준 영역
-  square: Rect;
-  hue: Rect;
+  // 캔버스 기준 견본 영역
   swatch: Rect;
   h: number;
   s: number;
@@ -17,6 +15,12 @@ interface ColorPickerData {
   hex: string;
   // 그룹마다 지금 누르고 있는지
   active: Record<Area, boolean>;
+}
+
+// 메인 스레드가 보낸 값에 layout으로 받은 사각형과 띠의 영역을 더한 것이다.
+interface Scene extends ColorPickerData {
+  square: Rect;
+  hue: Rect;
 }
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -58,7 +62,7 @@ function paintHue(ctx: Ctx, { x, y, width, height }: Rect) {
   ctx.fillRect(x, y, width, height);
 }
 
-function paintArea(ctx: Ctx, area: Area, data: ColorPickerData) {
+function paintArea(ctx: Ctx, area: Area, data: Scene) {
   if (area === 'square') {
     paintSquare(ctx, data.square, data.h);
     return;
@@ -72,7 +76,7 @@ function clipRounded(ctx: Ctx, { x, y, width, height }: Rect, radius: number) {
   ctx.clip();
 }
 
-function handleOf(area: Area, data: ColorPickerData) {
+function handleOf(area: Area, data: Scene) {
   if (area === 'square') {
     const { x, y, width, height } = data.square;
     return { x: x + data.s * width, y: y + (1 - data.v) * height };
@@ -81,7 +85,7 @@ function handleOf(area: Area, data: ColorPickerData) {
   return { x: x + (data.h / 360) * width, y: y + height / 2 };
 }
 
-function drawReticle(ctx: Ctx, data: ColorPickerData) {
+function drawReticle(ctx: Ctx, data: Scene) {
   const { x, y } = handleOf('square', data);
   ctx.lineWidth = 4;
   ctx.strokeStyle = alpha('#000000', 0.45);
@@ -93,7 +97,7 @@ function drawReticle(ctx: Ctx, data: ColorPickerData) {
   ctx.stroke();
 }
 
-function drawHueThumb(ctx: Ctx, data: ColorPickerData) {
+function drawHueThumb(ctx: Ctx, data: Scene) {
   const { x } = handleOf('hue', data);
   const { y, height } = data.hue;
   ctx.beginPath();
@@ -108,7 +112,7 @@ function drawHueThumb(ctx: Ctx, data: ColorPickerData) {
   ctx.stroke();
 }
 
-function drawSwatch(ctx: Ctx, data: ColorPickerData) {
+function drawSwatch(ctx: Ctx, data: Scene) {
   const { x, y, width, height } = data.swatch;
   ctx.beginPath();
   ctx.roundRect(x, y, width, height, 10);
@@ -121,7 +125,7 @@ function drawSwatch(ctx: Ctx, data: ColorPickerData) {
 
 // 돋보기는 손잡이 위로 띄운다. 손가락에 가리지 않게 하려는 것이다.
 // 캔버스 위쪽 끝에 닿으면 손잡이 아래로 내린다.
-function drawLoupe(ctx: Ctx, area: Area, data: ColorPickerData, scale: number) {
+function drawLoupe(ctx: Ctx, area: Area, data: Scene, scale: number) {
   const handle = handleOf(area, data);
   const radius = LOUPE_RADIUS * scale;
   const above = handle.y - LOUPE_LIFT;
@@ -182,14 +186,17 @@ const view = defineView<
       lastAt: 0,
     };
   },
-  frame(state, { now, data }) {
+  frame(state, { now, layout, data: posted }) {
     const { ctx, size } = state;
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
+    const square = layout.square?.[0];
+    const hue = layout.hue?.[0];
     state.lastAt = now;
     ctx.clearRect(0, 0, size.width, size.height);
-    if (!data || data.square.width === 0) {
+    if (!posted || !square || !hue || square.width === 0) {
       return false;
     }
+    const data: Scene = { ...posted, square, hue };
     ctx.save();
     clipRounded(ctx, data.square, 14);
     paintSquare(ctx, data.square, data.h);

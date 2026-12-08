@@ -5,7 +5,7 @@ import { withFps } from '../fps';
 import './game.css';
 
 import type { Showcase } from '../types';
-import type { GameData, GameReport } from './game.draw';
+import type { GameReport } from './game.draw';
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -18,7 +18,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-// 게임 상태는 그리기 모듈(워커일 수 있다)에 있다. 메인 스레드는 BroadcastChannel로 점수를 받아 글자만 바꾼다.
+// 게임 상태는 그리기 모듈(워커일 수 있다)에 있다. 메인 스레드는 그리기 모듈이 emit()한 점수를 받아 글자만 바꾼다.
 const showcase: Showcase = {
   group: '그리기',
   order: 2,
@@ -40,16 +40,13 @@ const showcase: Showcase = {
       '',
       '노란 빛을 모으고 붉은 불꽃은 피한다. 탭하면 시작한다.',
     );
-    // 같은 페이지를 여러 탭에서 열어도 섞이지 않게 이름을 마운트마다 새로 정한다.
-    const name = `fullrate-game-${Math.random().toString(36).slice(2)}`;
-    const channel = new BroadcastChannel(name);
-    const data: GameData = { channel: name };
     hud.setAttribute('aria-live', 'polite');
     hud.append(score, lives, best);
     notice.append(heading, hint);
     stage.classList.add('game-stage');
     stage.append(canvas, pad, hud, notice);
-    channel.onmessage = ({ data: report }: MessageEvent<GameReport>) => {
+    const onMessage = (message: unknown) => {
+      const report = message as GameReport;
       score.textContent = `${report.score}점`;
       lives.textContent = `목숨 ${'●'.repeat(Math.max(0, report.lives))}${'○'.repeat(Math.max(0, 3 - report.lives))}`;
       best.textContent = report.best > 0 ? `최고 ${report.best}점` : '';
@@ -71,12 +68,11 @@ const showcase: Showcase = {
           new Worker(new URL('../workers/game.worker.ts', import.meta.url), {
             type: 'module',
           }),
+        onMessage,
       },
     });
     meter.driver(fullrate.driver);
-    fullrate.post(data);
     return () => {
-      channel.close();
       fullrate.destroy();
       stage.classList.remove('game-stage');
     };

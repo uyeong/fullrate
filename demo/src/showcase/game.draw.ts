@@ -4,11 +4,6 @@ import { palette } from '../palette';
 
 import type { Point, ViewContext } from 'fullrate';
 
-interface GameData {
-  // 그리기 모듈이 점수를 알릴 BroadcastChannel 이름이다.
-  channel: string;
-}
-
 type Phase = 'ready' | 'playing' | 'over';
 
 interface GameReport {
@@ -38,7 +33,6 @@ interface Burst {
 interface GameState {
   ctx: CanvasRenderingContext2D;
   size: ViewContext;
-  channel: BroadcastChannel | null;
   phase: Phase;
   score: number;
   lives: number;
@@ -103,7 +97,7 @@ function report(state: GameState) {
     lives: state.lives,
     best: state.best,
   };
-  state.channel?.postMessage(message);
+  state.size.emit(message);
 }
 
 function begin(state: GameState, now: number) {
@@ -239,13 +233,12 @@ function draw(state: GameState, now: number) {
 }
 
 // 받기를 끌어 빛 알갱이를 모으고 붉은 불꽃을 피하는 게임이다. 게임 상태는 모두 이 모듈에 있다.
-// 그리기 모듈은 이어 그릴지만 돌려줄 수 있어서, 점수와 목숨은 BroadcastChannel로 메인 스레드에 알린다.
-const view = defineView<GameState, GameData>({
+// 점수와 목숨은 emit()으로 메인 스레드에 알린다.
+const view = defineView<GameState>({
   setup(context) {
     return {
       ctx: contextOf(context),
       size: context,
-      channel: null,
       phase: 'ready',
       score: 0,
       lives: LIVES,
@@ -263,11 +256,7 @@ const view = defineView<GameState, GameData>({
       hurtUntil: 0,
     };
   },
-  frame(state, { now, frames, data }) {
-    if (data && !state.channel) {
-      state.channel = new BroadcastChannel(data.channel);
-      report(state);
-    }
+  frame(state, { now, frames }) {
     const input = frames[GROUP];
     for (const event of input?.events ?? []) {
       if (event.kind === 'pressed') {
@@ -315,4 +304,4 @@ const view = defineView<GameState, GameData>({
 });
 
 export { view };
-export type { GameData, GameReport };
+export type { GameReport };
