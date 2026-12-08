@@ -1,4 +1,4 @@
-import { resolveConfig } from './config/config';
+import { assertInstance, defined, resolveConfig, shown } from './config/config';
 import { chooseDriver, readEnvironment } from './core/environment';
 import { createScroll } from './core/scroll';
 import { PointerDriver } from './drivers/pointer/PointerDriver';
@@ -33,6 +33,7 @@ class Fullrate<Data = unknown> {
   readonly #groups = new Map<string, GroupHandle>();
   readonly #scrolls = new Map<string, ScrollHandle>();
   #view: ViewHost | null = null;
+  #destroyed = false;
 
   constructor({
     groups = {},
@@ -48,27 +49,34 @@ class Fullrate<Data = unknown> {
     this.#impl =
       this.driver === 'scroll' ? new ScrollDriver() : new PointerDriver();
     this.#impl.init(this.#config);
-    for (const [name, group] of Object.entries(groups)) {
-      this.addGroup(name, group);
-    }
-    for (const [name, scroll] of Object.entries(scrolls)) {
-      this.addScroll(name, scroll);
-    }
-    if (view) {
-      this.setView(view);
+    try {
+      for (const [name, group] of Object.entries(groups)) {
+        this.addGroup(name, group);
+      }
+      for (const [name, scroll] of Object.entries(scrolls)) {
+        this.addScroll(name, scroll);
+      }
+      if (view) {
+        this.setView(view);
+      }
+    } catch (error) {
+      this.destroy();
+      throw error;
     }
   }
 
   /** Returns the group with the given name. Throws if it doesn't exist. */
   group(name: string): ControllerGroup {
+    this.#assertAlive();
     return this.#find(name);
   }
 
   /** Adds a group. `group` has the same shape as `groups[name]`. Throws if the name is already taken. */
   addGroup(name: string, group: GroupConfig = {}): ControllerGroup {
+    this.#assertAlive();
     if (this.#groups.has(name)) {
       throw new Error(
-        `Group already exists: ${name}. Use group(name).configure() to change it.`,
+        `Group already exists: ${shown(name)}. Change it through group(${shown(name)}), or remove it first with removeGroup().`,
       );
     }
     const handle = this.#impl.group(group);
@@ -79,6 +87,7 @@ class Fullrate<Data = unknown> {
 
   /** Removes a group. Throws if it doesn't exist. */
   removeGroup(name: string) {
+    this.#assertAlive();
     const group = this.#find(name);
     this.#view?.unwatch(name);
     group.destroy();
@@ -87,14 +96,22 @@ class Fullrate<Data = unknown> {
 
   /** Returns the scroll area with the given name. Throws if it doesn't exist. */
   scroll(name: string): ScrollSource {
+    this.#assertAlive();
     return this.#findScroll(name);
   }
 
   /** Adds a scroll area. `scroll` has the same shape as `scrolls[name]`. Throws if the name is already taken. */
   addScroll(name: string, scroll: ScrollConfig): ScrollSource {
+    this.#assertAlive();
     if (this.#scrolls.has(name)) {
-      throw new Error(`Scroll area already exists: ${name}`);
+      throw new Error(`Scroll area already exists: ${shown(name)}`);
     }
+    assertInstance(
+      (scroll as ScrollConfig | undefined)?.element,
+      HTMLElement,
+      'an element',
+      'the scroll area',
+    );
     const handle = createScroll({
       config: this.#config,
       clock: this.#impl.clock,
@@ -109,6 +126,7 @@ class Fullrate<Data = unknown> {
 
   /** Removes a scroll area. Throws if it doesn't exist. */
   removeScroll(name: string) {
+    this.#assertAlive();
     const scroll = this.#findScroll(name);
     this.#view?.unwatchScroll(name);
     scroll.destroy();
@@ -116,19 +134,21 @@ class Fullrate<Data = unknown> {
   }
 
   /**
-   * Changes settings. Throws a `TypeError` if `driver` is included.
+   * Changes settings. Settings whose value is `undefined` are left unchanged. Throws a `TypeError` if `driver` is given.
    * Gesture thresholds such as `tapSlop` take effect from the next `pressed` event.
    */
   configure(settings: Omit<FullrateSettings, 'driver'>) {
-    if ('driver' in settings) {
+    this.#assertAlive();
+    const given = defined(settings as FullrateSettings);
+    if (given.driver !== undefined) {
       throw new TypeError(
         'driver cannot be changed at runtime. Create a new Fullrate instead.',
       );
     }
     const next = resolveConfig({
       ...this.#config,
-      ...settings,
-      history: { ...this.#config.history, ...settings.history },
+      ...given,
+      history: { ...this.#config.history, ...defined(given.history) },
     });
     Object.assign(this.#config, next);
   }
@@ -138,6 +158,7 @@ class Fullrate<Data = unknown> {
    * A canvas drawn in a worker can't be drawn on again, so pass a new canvas element to replace it. Otherwise this throws and keeps the current drawing.
    */
   setView(view: ViewConfig<Data> | null) {
+    this.#assertAlive();
     if (view) {
       assertDrawable(view.canvas);
     }
@@ -160,6 +181,7 @@ class Fullrate<Data = unknown> {
 
   /** Sends app state to the drawing module. It may be sent to a worker, so it must be structured-cloneable. Throws if no drawing target is set. */
   post(data: Data) {
+    this.#assertAlive();
     if (!this.#view) {
       throw new Error(
         'No drawing target. Set one first with the view option or setView().',
@@ -168,8 +190,11 @@ class Fullrate<Data = unknown> {
     this.#view.post(data);
   }
 
-  /** Tears down all groups, scroll areas, and drawing. */
+  /** Tears down all groups, scroll areas, and drawing. Calling it again does nothing; other methods throw afterwards. */
   destroy() {
+    if (this.#destroyed) {
+      return;
+    }
     this.setView(null);
     for (const group of this.#groups.values()) {
       group.destroy();
@@ -180,12 +205,21 @@ class Fullrate<Data = unknown> {
     }
     this.#scrolls.clear();
     this.#impl.destroy();
+    this.#destroyed = true;
+  }
+
+  #assertAlive() {
+    if (this.#destroyed) {
+      throw new Error(
+        'This Fullrate was destroyed. Create a new one to use it again.',
+      );
+    }
   }
 
   #findScroll(name: string) {
     const scroll = this.#scrolls.get(name);
     if (!scroll) {
-      throw new Error(`No such scroll area: ${name}`);
+      throw new Error(`No such scroll area: ${shown(name)}`);
     }
     return scroll;
   }
@@ -193,7 +227,7 @@ class Fullrate<Data = unknown> {
   #find(name: string) {
     const group = this.#groups.get(name);
     if (!group) {
-      throw new Error(`No such group: ${name}`);
+      throw new Error(`No such group: ${shown(name)}`);
     }
     return group;
   }

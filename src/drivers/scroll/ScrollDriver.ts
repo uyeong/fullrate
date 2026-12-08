@@ -30,14 +30,29 @@ interface ScrollReading {
   edge: { x: boolean; y: boolean };
 }
 
+const styled = new WeakMap<
+  Document,
+  { style: HTMLStyleElement; users: number }
+>();
+
 function injectStyle(doc: Document) {
-  if (doc.querySelector(`style[${OVERLAY}]`)) {
-    return;
+  const entry = styled.get(doc) ?? {
+    style: doc.createElement('style'),
+    users: 0,
+  };
+  if (entry.users === 0) {
+    entry.style.setAttribute(OVERLAY, '');
+    entry.style.textContent = STYLE;
+    doc.head.append(entry.style);
+    styled.set(doc, entry);
   }
-  const style = doc.createElement('style');
-  style.setAttribute(OVERLAY, '');
-  style.textContent = STYLE;
-  doc.head.append(style);
+  entry.users += 1;
+  return () => {
+    entry.users -= 1;
+    if (entry.users === 0) {
+      entry.style.remove();
+    }
+  };
 }
 
 // 브라우저는 scrollLeft와 scrollTop을 정수로 반올림한다. 그래서 스크롤 영역을 기기 픽셀 비율(dpr)만큼 키우고 CSS로 1/dpr만큼 줄인다.
@@ -132,8 +147,7 @@ class ScrollDriver implements Driver {
     return createGroup({
       config: this.#config,
       clock: this.#clock,
-      listen: (element, axis, sink, pinch) =>
-        listen(loop, element, axis, sink, pinch),
+      listen: (element, axis, sink) => listen(loop, element, axis, sink),
       group,
     });
   }
@@ -149,17 +163,17 @@ function listen(
   element: HTMLElement,
   axis: Axis,
   sink: InputSink,
-  pinch: boolean,
 ) {
   if (!(navigator.maxTouchPoints > 0)) {
-    const unlisten = listenPointer(element, element, axis, sink);
-    return pinch ? both(unlisten, listenPinch(element, sink)) : unlisten;
+    return both(
+      listenPointer(element, element, axis, sink),
+      listenPinch(element, sink),
+    );
   }
-  const unlisten = both(
-    listenTouch(loop, element, axis, sink),
-    blockZoom(element),
+  return both(
+    both(listenTouch(loop, element, axis, sink), blockZoom(element)),
+    listenTouchPinch(element, sink),
   );
-  return pinch ? both(unlisten, listenTouchPinch(element, sink)) : unlisten;
 }
 
 // pointer 드라이버가 touch-action으로 막는 것과 같게, pinch 설정과 상관없이 막는다.
@@ -311,7 +325,7 @@ function listenTouch(
     }
   };
   const onScroll = () => loop.wake();
-  injectStyle(element.ownerDocument);
+  const unstyle = injectStyle(element.ownerDocument);
   if (getComputedStyle(element).position === 'static') {
     element.style.position = 'relative';
   }
@@ -337,6 +351,7 @@ function listenTouch(
   return () => {
     loop.stopReading(read);
     overlay.remove();
+    unstyle();
     element.style.position = position;
     element.style.isolation = isolation;
   };

@@ -41,7 +41,7 @@ interface ViewSpec<State = unknown, Data = unknown> {
   resize?(state: State, context: ViewContext): void;
   /**
    * Called once when drawing stops: when the `Fullrate` is destroyed or `setView()` replaces the drawing target.
-   * In a worker, the worker is terminated after this is called.
+   * In a worker, the worker is terminated after this is called. Values sent with `emit()` here aren't delivered, because drawing has already stopped.
    */
   destroy?(state: State): void;
 }

@@ -1,4 +1,5 @@
 import { fit } from './spec';
+import { assertInstance } from '../config/config';
 
 import type {
   ViewFrame,
@@ -117,7 +118,16 @@ async function mainRenderer(
   cancelled: () => boolean,
 ): Promise<Renderer | null> {
   const { canvas } = config;
-  const spec = await config.load();
+  let spec: ViewSpec;
+  try {
+    spec = await config.load();
+  } catch (error) {
+    console.error(
+      'fullrate: view.load() failed, so nothing will be drawn.',
+      error,
+    );
+    return null;
+  }
   if (cancelled()) {
     return null;
   }
@@ -146,7 +156,19 @@ async function mainRenderer(
 // 브라우저는 OffscreenCanvas로 넘긴 캔버스의 크기를 바꾸거나 다시 넘기지 못하게 한다.
 const handedOff = new WeakSet<HTMLCanvasElement>();
 
+function copied(data: unknown) {
+  try {
+    return structuredClone(data);
+  } catch (error) {
+    throw new TypeError(
+      "post() and view.data take only values that can be structured-cloned, such as plain objects, arrays, and numbers. Functions and DOM elements can't be sent.",
+      { cause: error },
+    );
+  }
+}
+
 function assertDrawable(canvas: HTMLCanvasElement) {
+  assertInstance(canvas, HTMLCanvasElement, 'a canvas element', 'view.canvas');
   if (handedOff.has(canvas)) {
     throw new Error(
       "This canvas was handed to a worker and can't be drawn on again. Pass a new canvas element.",
@@ -175,6 +197,12 @@ function workerRenderer(
     } else {
       channel.onMessage(data.value);
     }
+  };
+  worker.onerror = (event) => {
+    console.error(
+      'fullrate: the drawing module threw in the worker.',
+      event.error ?? event.message,
+    );
   };
   post({ type: 'setup', canvas, ...size }, [canvas]);
   const renderer: Renderer = {
@@ -220,7 +248,7 @@ class ViewHost {
     this.#clock = clock;
     this.#canvas = config.canvas;
     this.#onMessage = config.onMessage;
-    this.#data = structuredClone(config.data);
+    this.#data = copied(config.data);
     this.#observe(config.canvas);
     window.addEventListener('scroll', this.#stale, {
       capture: true,
@@ -239,7 +267,7 @@ class ViewHost {
       },
       (error: unknown) => {
         console.error(
-          'fullrate: view.load() failed, so nothing will be drawn.',
+          "fullrate: the drawing module's setup() threw, so nothing will be drawn.",
           error,
         );
       },
@@ -289,7 +317,7 @@ class ViewHost {
 
   post(data: unknown) {
     // 워커로 보낼 때와 같게, 메인 스레드에서도 보낸 순간의 값을 복제해 둔다.
-    this.#data = structuredClone(data);
+    this.#data = copied(data);
     this.#request();
   }
 

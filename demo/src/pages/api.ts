@@ -315,10 +315,13 @@ const ERRORS = table(
     [t('api:errors.range'), '`RangeError`'],
     [t('api:errors.configureDriver'), '`TypeError`'],
     [t('api:errors.noChildren'), '`TypeError`'],
+    [t('api:errors.notElement'), '`TypeError`'],
+    [t('api:errors.notCloneable'), '`TypeError`'],
     [t('api:errors.duplicate'), '`Error`'],
     [t('api:errors.missing'), '`Error`'],
     [t('api:errors.postWithoutView'), '`Error`'],
     [t('api:errors.reusedCanvas'), '`Error`'],
+    [t('api:errors.destroyed'), '`Error`'],
   ],
 );
 const TOC = [

@@ -44,9 +44,11 @@ function spec(drawn: Drawn, keepGoing: () => boolean = () => false) {
 }
 
 // 브라우저의 워커 대신 같은 스레드에서 serveView를 돌린다. 메시지는 실제 워커처럼 다음 태스크에 도착한다.
+// 워커 안에서 난 오류는 브라우저가 Worker의 error 이벤트로 알린다.
 class FakeWorker {
   terminated = false;
   onmessage: ((event: MessageEvent) => void) | null = null;
+  onerror: ((event: ErrorEvent) => void) | null = null;
   readonly #scope = {
     onmessage: null as ((event: MessageEvent) => void) | null,
     postMessage: (data: unknown) => {
@@ -64,8 +66,13 @@ class FakeWorker {
 
   postMessage(data: unknown) {
     setTimeout(() => {
-      if (!this.terminated) {
+      if (this.terminated) {
+        return;
+      }
+      try {
         this.#scope.onmessage?.(new MessageEvent('message', { data }));
+      } catch (error) {
+        this.onerror?.(new ErrorEvent('error', { error }));
       }
     }, 0);
   }
@@ -758,6 +765,58 @@ describe('그리기: 경로 고르기와 메서드', () => {
       cause,
     );
     error.mockRestore();
+  });
+  it('그리기 모듈의 setup이 오류를 던지면 load가 아니라 setup에서 실패했다고 콘솔 오류로 알린다', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = new Error('no context');
+    const view = defineView({
+      setup: () => {
+        throw cause;
+      },
+      frame: () => false,
+    });
+    new Fullrate({
+      view: { canvas: canvas(), load: () => Promise.resolve(view) },
+    });
+    await advance(FRAME_MS);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('setup()'),
+      cause,
+    );
+    expect(error).not.toHaveBeenCalledWith(
+      expect.stringContaining('view.load()'),
+      cause,
+    );
+    error.mockRestore();
+  });
+  it('워커 안에서 그리기 모듈이 오류를 던지면 워커에서 실패했다고 콘솔 오류로 알린다', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = new Error('no context');
+    const view = defineView({
+      setup: () => {
+        throw cause;
+      },
+      frame: () => false,
+    });
+    new Fullrate({ view: { canvas: canvas(), ...paths.워커(view) } });
+    await advance(FRAME_MS);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('worker'),
+      cause,
+    );
+    error.mockRestore();
+  });
+  it('복제할 수 없는 값을 post하면 post()에서 무엇이 잘못됐는지 TypeError로 알린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    expect(() => fullrate.post({ selected: () => 1 } as never)).toThrow(
+      TypeError,
+    );
+    expect(() => fullrate.post({ selected: () => 1 } as never)).toThrow(
+      /post\(\)/,
+    );
   });
   it('Fullrate를 없애면 워커를 끝낸다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };

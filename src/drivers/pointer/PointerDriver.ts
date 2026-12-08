@@ -34,10 +34,11 @@ class PointerDriver implements Driver {
     return createGroup({
       config: this.#config,
       clock: this.#clock,
-      listen: (element, axis, sink, pinch) => {
-        const unlisten = listenPointer(element, element, axis, sink);
-        return pinch ? both(unlisten, listenPinch(element, sink)) : unlisten;
-      },
+      listen: (element, axis, sink) =>
+        both(
+          listenPointer(element, element, axis, sink),
+          listenPinch(element, sink),
+        ),
       group,
     });
   }

@@ -100,7 +100,7 @@
     "configure": "설정 변경. `driver`를 넣으면 `TypeError`. 판정 값은 다음 `pressed` 이벤트부터 적용",
     "setView": "그리기 설정 지정 또는 변경. `null`이면 그리기 중단. 워커에서 그린 캔버스는 다시 쓸 수 없으므로, 바꿀 때는 새 캔버스 요소를 넘김",
     "post": "그리기 모듈에 앱 상태 전달. 보낼 때 복제. 그리기 설정이 없으면 오류",
-    "destroy": "그룹, 스크롤 영역, 그리기를 모두 정리"
+    "destroy": "그룹, 스크롤 영역, 그리기를 모두 정리. 다시 호출해도 아무 일도 없고, 그 뒤 다른 메서드는 오류를 던짐"
   },
   "groupMethods": {
     "add": "요소 추가. `entry`는 `elements`의 항목과 같은 형태. 이미 추가한 요소면 오류",
@@ -124,7 +124,7 @@
     "rect": "누를 때 측정한 요소 영역(뷰포트 기준)",
     "velocity": "`released`, `cancelled`에서 제공. 속도(초당 CSS 픽셀)",
     "lock": "`released`, `cancelled`에서 제공. `axis: either`에서 고정한 축",
-    "tap": "`released`에서 제공. 핀치 없이 `tapSlop` 안에서 손을 뗐는지 여부. 탭이면 요소에 `click` 발생",
+    "tap": "`released`에서 제공. 두 번째 포인터가 닿지 않고 `tapSlop` 안에서 손을 뗐는지 여부. 탭이면 요소에 `click` 발생",
     "delta": "`moved`에서 제공. 모두 더하면 `offset`"
   },
   "frame": {
@@ -160,7 +160,7 @@
     },
     "destroy": {
       "called": "`destroy()`나 `setView()`로 그리기를 멈출 때",
-      "description": "선택. 워커에서는 이 함수를 호출한 뒤 워커를 종료"
+      "description": "선택. 워커에서는 이 함수를 호출한 뒤 워커를 종료. 여기서 `emit()`한 값은 메인 스레드에 전하지 않음"
     }
   },
   "context": {
@@ -177,12 +177,15 @@
     "data": "마지막으로 `post()`한 값이나 `view.data`"
   },
   "errors": {
-    "range": "설정 값이 허용 범위를 벗어나거나 유한한 수가 아님(정해진 값이 아닌 `driver`나 `axis`, 0 이하의 `displayHz`, 음수 `tapSlop` 등)",
+    "range": "설정 값이 허용 범위를 벗어나거나 타입이 맞지 않음(정해진 값이 아닌 `driver`나 `axis`, 0 이하의 `displayHz`, 음수 `tapSlop`, 정수가 아닌 `samplesPerFrame`, boolean이 아닌 `boost`나 `pinch` 등)",
     "configureDriver": "`configure()`에 `driver`를 지정",
     "noChildren": "자식 요소를 그릴 수 없는 요소(`canvas`, `img`, `input` 등)를 그룹에 추가",
-    "duplicate": "같은 이름의 그룹이나 스크롤 영역을 다시 추가, 같은 요소를 다시 추가",
+    "duplicate": "같은 이름의 그룹이나 스크롤 영역을 다시 추가, 같은 요소를 다시 추가, 한 그룹 안에서 같은 `id`를 두 요소에 줌",
     "missing": "없는 이름이나 요소를 조회하거나 제거",
     "postWithoutView": "그리기 설정 없이 `post()`를 호출",
-    "reusedCanvas": "워커로 넘긴 캔버스를 다시 그리기 대상으로 정함"
+    "reusedCanvas": "워커로 넘긴 캔버스를 다시 그리기 대상으로 정함",
+    "notElement": "그룹 요소, 스크롤 영역, `view.canvas`가 요소가 아님(찾지 못한 `querySelector()`가 돌려준 `null` 등)",
+    "destroyed": "없앤 `Fullrate`의 메서드를 호출함",
+    "notCloneable": "`post()`나 `view.data`에 구조화 복제할 수 없는 값(함수, DOM 요소 등)을 넘김"
   }
 }

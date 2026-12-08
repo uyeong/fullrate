@@ -93,13 +93,11 @@ interface TabsData {
   selected: string;
 }
 
-const view = defineView<
-  { ctx: CanvasRenderingContext2D; x: number | null },
-  TabsData
->({
+type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+const view = defineView<{ ctx: Context2D; x: number | null }, TabsData>({
   setup: ({ canvas, dpr }) => {
-    const ctx = canvas.getContext('2d') as
-      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    const ctx = canvas.getContext('2d') as Context2D;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, x: null };
   },
@@ -109,7 +107,8 @@ const view = defineView<
       return false; // 처음 몇 프레임에는 영역이 아직 없다
     }
     // ...frames.tabs.pointer를 따라가거나 target으로 스프링처럼 돌아간다
-    return stillMoving; // true면 입력이 없어도 다음 프레임에 다시 호출한다
+    const animating = false; // 돌아가는 중이면 true
+    return animating; // true면 입력이 없어도 다음 프레임에 다시 호출한다
   },
   resize: (state, { canvas, dpr }) => {
     // 캔버스 픽셀 크기가 바뀌면 변환이 초기화되므로 다시 건다
@@ -191,7 +190,7 @@ serveView(view);
 | `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 `pressed` 이벤트부터                                                   |
 | `setView(viewConfig \| null)`                                         | 그리기 대상 정하기, 바꾸기, 끄기. 워커에서 그린 캔버스는 다시 쓸 수 없으므로 새 캔버스 요소를 넘김 |
 | `post(data)`                                                          | 그리기 모듈에 앱 상태 보내기. 보낼 때 복제                                                         |
-| `destroy()`                                                           | 모두 정리. 화면을 떠날 때 호출                                                                     |
+| `destroy()`                                                           | 모두 정리. 화면을 떠날 때 호출. 그 뒤 다른 메서드는 오류를 던짐                                    |
 | 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`                                                    |
 | 그룹의 `configure({ axis, pinch })`                                   | 축이나 핀치 바꾸기. 다음 `pressed` 이벤트부터                                                      |
 | 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 반환값인 함수를 호출하면 그만 받기                                                  |
@@ -200,11 +199,11 @@ serveView(view);
 
 fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진다.
 
-- `RangeError`: 설정 값이 범위를 벗어나거나 유한한 수가 아님(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, `'x'`, `'y'`, `'both'`, `'either'`가 아닌 `axis`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`)
-- `TypeError`: `configure()`에 `driver`를 넣음, 자식을 그리지 않는 요소를 그룹에 넣음
-- `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 호출함, 워커로 넘긴 캔버스를 다시 그리기 대상으로 정함
+- `RangeError`: 설정 값이 범위를 벗어나거나 타입이 맞지 않음(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, `'x'`, `'y'`, `'both'`, `'either'`가 아닌 `axis`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`, 정수가 아닌 `samplesPerFrame`이나 `history.capacity`, boolean이 아닌 `boost`나 `pinch`). 값이 `undefined`인 설정은 지정하지 않은 것으로 본다.
+- `TypeError`: `configure()`에 `driver`를 넣음, 자식을 그리지 않는 요소를 그룹에 넣음, 그룹 요소나 스크롤 영역, `view.canvas`에 요소가 아닌 값(`querySelector()`가 돌려준 `null` 등)을 넘김, `post()`나 `view.data`에 구조화 복제할 수 없는 값(함수 등)을 넘김
+- `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 한 그룹 안의 두 요소에 같은 `id`를 줌, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 호출함, 워커로 넘긴 캔버스를 다시 그리기 대상으로 정함, 없앤 `Fullrate`의 메서드를 호출함(`destroy()`는 다시 호출해도 됨)
 
-예외는 `view.load`가 실패할 때다. 비동기로 일어나므로, fullrate는 오류를 던지지 않고 콘솔에 남긴 뒤 그리지 않는다.
+예외는 `view.load`가 실패하거나 메인 스레드에서 `setup()`이 오류를 던질 때다. 비동기로 일어나므로, fullrate는 오류를 던지지 않고 어느 쪽이 실패했는지 콘솔에 남긴 뒤 그리지 않는다. 워커 안에서 그리기 모듈이 던진 오류도 `fullrate:`로 시작하는 메시지로 콘솔에 남긴다.
 
 ## 사용처별 구현
 
@@ -235,7 +234,7 @@ fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진�
 - 그리기 모듈은 `pinch.id`가 바뀌면 새 핀치로 보고, `origin` 자리의 그림 좌표와 그때의 배율을 기억한다. 그 뒤로는 배율에 `scale`을 곱하고, 기억한 그림 좌표가 `center` 아래에 오게 그린다.
 - 핀치하는 동안에는 `pointer.offset`으로 끌지 않는다. 두 번째 포인터 때문에 첫 포인터의 거리가 튀기 때문이다. 핀치가 끝났는데 포인터가 남아 있으면, 지금 위치에서 `pointer.offset`을 뺀 값을 새 기준점으로 잡아 이어 끈다.
 - 손을 떼면 배율을 허용 범위 안으로 되돌린다. 범위를 조금 넘게 키우거나 줄이게 두면 고무줄처럼 느껴진다.
-- 핀치한 누르기는 손을 떼도 탭으로 보지 않는다. 두 번 탭 확대와 겹치지 않게 하기 위해서다.
+- 두 번째 포인터가 닿은 누르기는 `pinch` 설정과 상관없이 탭으로 보지 않는다. 그래서 두 번 탭 확대와 겹치지 않는다.
 - 120Hz 기법에서는 스크롤 위치로 두 포인터 사이 거리를 알 수 없어 터치 이벤트로 읽는다. 그래서 iOS에서는 핀치가 1초에 60번 갱신된다.
 - 트랙패드의 핀치는 포인터 입력이 아니라 `ctrlKey`가 켜진 `wheel` 이벤트로 온다. 이 이벤트는 앱이 받아 막고, 배율을 `post()`로 보낸다.
 

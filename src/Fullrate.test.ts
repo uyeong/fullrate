@@ -192,8 +192,25 @@ describe('Fullrate 만들기', () => {
     ['leadMs가 음수', { leadMs: -1 }],
     ['tapSlop이 음수', { tapSlop: -1 }],
     ['알 수 없는 driver', { driver: 'canvas' as never }],
+    ['samplesPerFrame이 정수가 아님', { samplesPerFrame: 1.5 }],
+    ['history.capacity가 정수가 아님', { history: { capacity: 2.5 } }],
+    ['boost가 boolean이 아님', { boost: 'no' as never }],
   ])('%s이면 만들 때 거부한다', (_, config) => {
     expect(() => new Fullrate(config)).toThrow(RangeError);
+  });
+  it('값이 undefined인 설정은 지정하지 않은 것으로 보고 기본값을 쓴다', () => {
+    const el = element();
+    const { onFrame, find } = recorder();
+    new Fullrate({
+      tapSlop: undefined,
+      groups: { tabs: { elements: [el], onFrame } },
+    });
+    press(el, 100, 50);
+    advance(FRAME_MS);
+    move(el, 109, 50);
+    release(el, 109, 50);
+    advance(FRAME_MS);
+    expect(find('released')?.tap).toBe(true);
   });
   it('leadMs와 tapSlop은 0을 받는다', () => {
     expect(() => new Fullrate({ leadMs: 0, tapSlop: 0 })).not.toThrow();
@@ -653,6 +670,22 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       advance(FRAME_MS);
       expect(find('released')?.tap).toBe(false);
     });
+    it('pinch를 켜지 않은 그룹도 두 번째 포인터가 닿은 누르기는 탭으로 보지 않는다', () => {
+      const photo = element();
+      const { onFrame, find } = recorder();
+      new Fullrate({ groups: { photo: { elements: [photo], onFrame } } });
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      second('move', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      second('up', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      release(photo, 100, 100);
+      advance(FRAME_MS);
+      expect(find('released')?.tap).toBe(false);
+    });
     it('pinch를 켜지 않은 그룹은 두 번째 포인터를 무시하고 pinch가 늘 null이다', () => {
       const photo = element();
       const { onFrame, frames } = recorder();
@@ -938,6 +971,44 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       );
       expect(fullrate.driver).toBe('pointer');
     });
+    it('configure에 값이 undefined인 driver나 설정이 섞여 있으면 그 값만 바꾸지 않는다', () => {
+      const el = element();
+      const { onFrame, all } = recorder();
+      const fullrate = new Fullrate({
+        groups: { tabs: { elements: [el], onFrame } },
+      });
+      expect(() =>
+        fullrate.configure({
+          driver: undefined,
+          idleMs: undefined,
+          tapSlop: 30,
+        } as never),
+      ).not.toThrow();
+      press(el, 100, 50);
+      advance(FRAME_MS);
+      move(el, 120, 50);
+      release(el, 120, 50);
+      advance(FRAME_MS);
+      expect(all('released').map((event) => event.tap)).toEqual([true]);
+    });
+    it('그룹의 pinch가 boolean이 아니면 오류로 거부하고, 함께 넘긴 axis도 바꾸지 않는다', () => {
+      const fullrate = new Fullrate({ groups: { tabs: {} } });
+      expect(() =>
+        fullrate.addGroup('photo', { pinch: 'yes' as never }),
+      ).toThrow(RangeError);
+      expect(() =>
+        fullrate.group('tabs').configure({ axis: 'x', pinch: 1 as never }),
+      ).toThrow(RangeError);
+      const el = element();
+      const { onFrame, all } = recorder();
+      fullrate.group('tabs').add(el);
+      fullrate.group('tabs').onFrame(onFrame);
+      press(el, 100, 50);
+      advance(FRAME_MS);
+      move(el, 100, 90);
+      advance(FRAME_MS);
+      expect(all('moved').at(-1)?.offset).toEqual({ x: 0, y: 40 });
+    });
     it('바꾸는 값도 만들 때와 같이 검증한다', () => {
       const fullrate = new Fullrate();
       expect(() => fullrate.configure({ tapSlop: -1 })).toThrow(RangeError);
@@ -987,9 +1058,100 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         expect(at30 / atDefault).toBeCloseTo(30 / 120, 1);
       },
     );
+    it('만들거나 그룹을 더하다 오류가 나면, 그 전에 넣은 요소도 입력을 받지 않는다', () => {
+      const first = element();
+      const second = element();
+      const { onFrame, frames } = recorder();
+      expect(
+        () =>
+          new Fullrate({
+            groups: {
+              a: { elements: [first], onFrame },
+              b: { axis: 'z' as never },
+            },
+          }),
+      ).toThrow(RangeError);
+      const fullrate = new Fullrate();
+      expect(() =>
+        fullrate.addGroup('c', {
+          elements: [second, null as never],
+          onFrame,
+        }),
+      ).toThrow(TypeError);
+      press(first, 100, 50);
+      press(second, 100, 50);
+      advance(FRAME_MS);
+      expect(frames).toHaveLength(0);
+      expect([first.style.touchAction, second.style.touchAction]).toEqual([
+        '',
+        '',
+      ]);
+      expect(() => fullrate.addGroup('c')).not.toThrow();
+    });
+    it('같은 그룹에 이미 있는 id로 요소를 넣으면 오류로 거부한다', () => {
+      const home = element();
+      const search = element();
+      const fullrate = new Fullrate({
+        groups: { tabs: { elements: [{ element: home, id: 'home' }] } },
+      });
+      expect(() =>
+        fullrate.group('tabs').add({ element: search, id: 'home' }),
+      ).toThrow(/'home'/);
+      expect(() =>
+        fullrate.addGroup('more', {
+          elements: [
+            { element: element(), id: 'x' },
+            { element: element(), id: 'x' },
+          ],
+        }),
+      ).toThrow(Error);
+    });
     it('이미 있는 이름으로 그룹을 더하면 오류로 거부한다', () => {
       const fullrate = new Fullrate({ groups: { tabs: {} } });
       expect(() => fullrate.addGroup('tabs')).toThrow(Error);
+    });
+    it('요소 자리에 undefined나 선택자 문자열을 넘기거나 설정을 빠뜨려도, 받은 값을 담아 TypeError로 알린다', () => {
+      const fullrate = new Fullrate({ groups: { tabs: {} } });
+      const attempts: [() => unknown, RegExp][] = [
+        [
+          () => fullrate.addGroup('a', { elements: [undefined as never] }),
+          /but got undefined/,
+        ],
+        [() => fullrate.group('tabs').add('#home' as never), /but got '#home'/],
+        [() => fullrate.addScroll('list', undefined as never), /scroll area/],
+      ];
+      for (const [attempt, message] of attempts) {
+        expect(attempt).toThrow(TypeError);
+        expect(attempt).toThrow(message);
+      }
+    });
+    it('이름이 겹치거나 없는 그룹과 스크롤 영역을 알릴 때 이름을 따옴표로 감싼다', () => {
+      const fullrate = new Fullrate({
+        groups: { tabs: {} },
+        scrolls: { list: { element: element() } },
+      });
+      expect(() => fullrate.addGroup('tabs')).toThrow(/'tabs'/);
+      expect(() => fullrate.group('sheet')).toThrow(/'sheet'/);
+      expect(() => fullrate.addScroll('list', { element: element() })).toThrow(
+        /'list'/,
+      );
+      expect(() => fullrate.scroll('menu')).toThrow(/'menu'/);
+    });
+    it('요소 자리에 null을 넘기면 무엇이 잘못됐는지 TypeError로 알린다', () => {
+      const fullrate = new Fullrate({ groups: { tabs: {} } });
+      const missing = document.querySelector<HTMLElement>('.missing');
+      const attempts = [
+        () => fullrate.addGroup('sheet', { elements: [missing as never] }),
+        () => fullrate.group('tabs').add({ element: missing as never }),
+        () => fullrate.addScroll('list', { element: missing as never }),
+        () => fullrate.setView({ canvas: missing as never, load: vi.fn() }),
+      ];
+      for (const attempt of attempts) {
+        expect(attempt).toThrow(TypeError);
+        expect(attempt).toThrow(
+          /Expected an? (canvas )?element .*but got null/,
+        );
+      }
     });
     it.each(['canvas', 'img', 'input', 'video'])(
       '자식을 그릴 수 없는 요소(%s)를 넣으면 오류로 알린다',
@@ -1016,6 +1178,27 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
   });
 
   describe('정리', () => {
+    it('없앤 뒤에는 주입한 스타일도 문서에 남기지 않는다', () => {
+      const el = element();
+      const before = document.head.innerHTML;
+      const fullrate = new Fullrate({ groups: { tabs: { elements: [el] } } });
+      fullrate.destroy();
+      expect(document.head.innerHTML).toBe(before);
+    });
+    it('없앤 뒤에 메서드를 호출하면 오류로 알리고, destroy는 다시 호출해도 된다', () => {
+      const fullrate = new Fullrate({ groups: { tabs: {} } });
+      fullrate.destroy();
+      expect(() => fullrate.destroy()).not.toThrow();
+      const calls = [
+        () => fullrate.addGroup('sheet'),
+        () => fullrate.group('tabs'),
+        () => fullrate.addScroll('list', { element: element() }),
+        () => fullrate.configure({ tapSlop: 20 }),
+      ];
+      for (const call of calls) {
+        expect(call).toThrow(/destroyed/);
+      }
+    });
     it('입력이 취소되면 그때까지의 거리와 속도를 함께 알리고 pointer를 비운다', () => {
       const el = element();
       const { onFrame, frames, find } = recorder();

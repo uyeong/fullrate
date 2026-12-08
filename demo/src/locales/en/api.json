@@ -100,7 +100,7 @@
     "configure": "Changes settings. Throws a `TypeError` if `driver` is included. Gesture thresholds take effect from the next `pressed` event.",
     "setView": "Sets or replaces the drawing settings. Pass `null` to stop drawing. A canvas drawn in a worker can't be drawn on again; pass a new canvas element to replace it.",
     "post": "Sends app state to the drawing module. The value is copied when sent. Throws if no drawing settings are set.",
-    "destroy": "Tears down all groups, scroll areas, and drawing."
+    "destroy": "Tears down all groups, scroll areas, and drawing. Calling it again does nothing; other methods throw afterwards."
   },
   "groupMethods": {
     "add": "Adds an element. `entry` has the same shape as an item in `elements`. Throws if the element has already been added.",
@@ -124,7 +124,7 @@
     "rect": "Element bounds measured at press time, relative to the viewport.",
     "velocity": "Provided on `released` and `cancelled`. Velocity in CSS pixels per second.",
     "lock": "Provided on `released` and `cancelled`. The axis locked under `axis: either`.",
-    "tap": "Provided on `released`. Whether the pointer was released within `tapSlop` with no pinch in between. On a tap, the element receives a `click`.",
+    "tap": "Provided on `released`. Whether the pointer was released within `tapSlop` without a second pointer touching. On a tap, the element receives a `click`.",
     "delta": "Provided on `moved`. All deltas sum to `offset`."
   },
   "frame": {
@@ -160,7 +160,7 @@
     },
     "destroy": {
       "called": "When drawing stops through `destroy()` or `setView()`.",
-      "description": "Optional. In a worker, the worker is terminated after this returns."
+      "description": "Optional. In a worker, the worker is terminated after this returns. Values sent with `emit()` here aren't delivered."
     }
   },
   "context": {
@@ -177,12 +177,15 @@
     "data": "The value last sent with `post()`, or `view.data`."
   },
   "errors": {
-    "range": "A setting is out of range or not a finite number (an unknown `driver` or `axis`, a `displayHz` of 0 or less, a negative `tapSlop`, and so on)",
+    "range": "A setting is out of range or of the wrong type (an unknown `driver` or `axis`, a `displayHz` of 0 or less, a negative `tapSlop`, a `samplesPerFrame` that isn't a whole number, a `boost` or `pinch` that isn't a boolean, and so on)",
     "configureDriver": "`driver` is passed to `configure()`",
     "noChildren": "An element that can't render children (`canvas`, `img`, `input`, and so on) is added to a group",
-    "duplicate": "A group or scroll area is added again under an existing name, or the same element is added twice",
+    "duplicate": "A group or scroll area is added again under an existing name, the same element is added twice, or two elements in a group share an `id`",
     "missing": "A name or element that doesn't exist is looked up or removed",
     "postWithoutView": "`post()` is called without drawing settings",
-    "reusedCanvas": "A canvas that was handed to a worker is set as a drawing target again"
+    "reusedCanvas": "A canvas that was handed to a worker is set as a drawing target again",
+    "notElement": "A group element, scroll area, or `view.canvas` is not an element, such as `null` from a `querySelector()` that found nothing",
+    "destroyed": "A method is called on a destroyed `Fullrate`",
+    "notCloneable": "`post()` or `view.data` gets a value that can't be structured-cloned, such as a function or a DOM element"
   }
 }

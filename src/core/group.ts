@@ -1,6 +1,11 @@
 import { judge, START } from './gesture';
 import { SampleHistory } from './history';
-import { assertOneOf } from '../config/config';
+import {
+  assertBoolean,
+  assertInstance,
+  assertOneOf,
+  shown,
+} from '../config/config';
 
 import type { FrameClock } from './clock';
 import type { Judgement } from './gesture';
@@ -11,6 +16,7 @@ import type {
   Axis,
   Controller,
   ControllerId,
+  ElementConfig,
   ElementEntry,
   Frame,
   FrameListener,
@@ -39,12 +45,7 @@ interface InputSink {
   pinch(pair: [Point, Point] | null): void;
 }
 
-type Listen = (
-  element: HTMLElement,
-  axis: Axis,
-  sink: InputSink,
-  pinch: boolean,
-) => () => void;
+type Listen = (element: HTMLElement, axis: Axis, sink: InputSink) => () => void;
 
 interface GroupOptions {
   config: ResolvedConfig;
@@ -96,7 +97,17 @@ const CHILDLESS = new Set([
 ]);
 
 function entryOf(entry: ElementEntry) {
-  return 'element' in entry ? entry : { element: entry };
+  const given: unknown = entry;
+  const element =
+    typeof given === 'object' &&
+    given !== null &&
+    !(given instanceof HTMLElement)
+      ? (given as ElementConfig).element
+      : given;
+  assertInstance(element, HTMLElement, 'an element', 'the group');
+  return given instanceof HTMLElement
+    ? { element: given }
+    : (given as ElementConfig);
 }
 
 const AXES: readonly Axis[] = ['x', 'y', 'both', 'either'];
@@ -106,6 +117,13 @@ function checkedAxis(axis: Axis | undefined) {
     assertOneOf('axis', axis, AXES);
   }
   return axis;
+}
+
+function checkedPinch(pinch: boolean | undefined) {
+  if (pinch !== undefined) {
+    assertBoolean('pinch', pinch);
+  }
+  return pinch;
 }
 
 function createGroup({
@@ -119,7 +137,7 @@ function createGroup({
   // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력을 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
   const stale = new Set<Member>();
   let groupAxis: Axis = checkedAxis(group.axis) ?? 'both';
-  let groupPinch = group.pinch ?? false;
+  let groupPinch = checkedPinch(group.pinch) ?? false;
   let pinch: (Pinch & { distance: number }) | null = null;
   let pinches = 0;
   let queue: FullrateEvent[] = [];
@@ -130,12 +148,7 @@ function createGroup({
   const axisOf = (member: Member) => member.axis ?? groupAxis;
   const relisten = (member: Member) => {
     member.unlisten();
-    member.unlisten = listen(
-      member.element,
-      axisOf(member),
-      member.sink,
-      groupPinch,
-    );
+    member.unlisten = listen(member.element, axisOf(member), member.sink);
   };
   const stop = () => {
     unsubscribe?.();
@@ -277,16 +290,16 @@ function createGroup({
       queue.push({ kind: 'cancelled', ...end(active, at) });
     },
     pinch(pair) {
-      if (!pair) {
+      if (pair && active) {
+        active.pinched = true;
+      }
+      if (!pair || !groupPinch) {
         pinch = null;
         return;
       }
       const [a, b] = pair;
       const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      if (active) {
-        active.pinched = true;
-      }
       if (!pinch) {
         pinches += 1;
         pinch = { id: pinches, origin: center, center, scale: 1, distance };
@@ -302,6 +315,11 @@ function createGroup({
       checkedAxis(axis);
       if (members.has(element)) {
         throw new Error('Element is already in the group.');
+      }
+      if ([...members.values()].some((member) => member.id === id)) {
+        throw new Error(
+          `Another element in the group already has id ${shown(id)}.`,
+        );
       }
       if (CHILDLESS.has(element.tagName)) {
         throw new TypeError(
@@ -331,12 +349,12 @@ function createGroup({
       member.sink.cancel(clock.now());
     },
     configure(settings: GroupSettings) {
-      groupAxis = checkedAxis(settings.axis) ?? groupAxis;
-      const pinchChanged =
-        settings.pinch !== undefined && settings.pinch !== groupPinch;
-      groupPinch = settings.pinch ?? groupPinch;
+      const axis = checkedAxis(settings.axis);
+      const pinch = checkedPinch(settings.pinch);
+      groupAxis = axis ?? groupAxis;
+      groupPinch = pinch ?? groupPinch;
       for (const member of members.values()) {
-        if (member.axis !== undefined && !pinchChanged) {
+        if (member.axis !== undefined) {
           continue;
         }
         if (active?.member === member) {
@@ -368,8 +386,13 @@ function createGroup({
       stop();
     },
   };
-  for (const entry of group.elements ?? []) {
-    handle.add(entry);
+  try {
+    for (const entry of group.elements ?? []) {
+      handle.add(entry);
+    }
+  } catch (error) {
+    handle.destroy();
+    throw error;
   }
   if (group.onFrame) {
     handle.onFrame(group.onFrame);

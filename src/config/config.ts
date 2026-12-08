@@ -85,6 +85,26 @@ function assertNonNegative(name: string, value: number) {
   }
 }
 
+function assertWhole(name: string, value: number) {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new RangeError(
+      `${name} must be a whole number greater than 0: ${shown(value)}`,
+    );
+  }
+}
+
+function assertBoolean(name: string, value: unknown) {
+  if (typeof value !== 'boolean') {
+    throw new RangeError(`${name} must be true or false: ${shown(value)}`);
+  }
+}
+
+function defined<T extends object>(settings: T | undefined): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(settings ?? {}).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
+}
+
 function assertOneOf(name: string, value: unknown, options: readonly string[]) {
   if (!options.includes(value as string)) {
     throw new RangeError(
@@ -93,24 +113,46 @@ function assertOneOf(name: string, value: unknown, options: readonly string[]) {
   }
 }
 
+function assertInstance(
+  value: unknown,
+  type: abstract new () => object,
+  expected: string,
+  where: string,
+) {
+  if (!(value instanceof type)) {
+    throw new TypeError(
+      `Expected ${expected} for ${where}, but got ${shown(value)}.`,
+    );
+  }
+}
+
 function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
   const resolved: ResolvedConfig = {
     ...DEFAULT_CONFIG,
-    ...config,
-    history: { ...DEFAULT_CONFIG.history, ...config.history },
+    ...defined(config),
+    history: { ...DEFAULT_CONFIG.history, ...defined(config.history) },
   };
   assertOneOf('driver', resolved.driver, DRIVERS);
   assertPositive('displayHz', resolved.displayHz);
-  assertPositive('samplesPerFrame', resolved.samplesPerFrame);
+  assertWhole('samplesPerFrame', resolved.samplesPerFrame);
   assertPositive('idleMs', resolved.idleMs);
-  assertPositive('history.capacity', resolved.history.capacity);
+  assertWhole('history.capacity', resolved.history.capacity);
   assertPositive('history.velocityWindowMs', resolved.history.velocityWindowMs);
   assertNonNegative('leadMs', resolved.leadMs);
   assertNonNegative('tapSlop', resolved.tapSlop);
+  assertBoolean('boost', resolved.boost);
   return resolved;
 }
 
-export { assertOneOf, DEFAULT_CONFIG, resolveConfig };
+export {
+  assertBoolean,
+  assertInstance,
+  assertOneOf,
+  defined,
+  DEFAULT_CONFIG,
+  resolveConfig,
+  shown,
+};
 export type {
   DriverKind,
   FullrateConfig,

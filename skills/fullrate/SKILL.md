@@ -98,13 +98,11 @@ interface TabsData {
   selected: string;
 }
 
-const view = defineView<
-  { ctx: CanvasRenderingContext2D; x: number | null },
-  TabsData
->({
+type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+const view = defineView<{ ctx: Context2D; x: number | null }, TabsData>({
   setup: ({ canvas, dpr }) => {
-    const ctx = canvas.getContext('2d') as
-      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    const ctx = canvas.getContext('2d') as Context2D;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, x: null };
   },
@@ -114,7 +112,8 @@ const view = defineView<
       return false; // there is no area yet for the first few frames
     }
     // ...follow frames.tabs.pointer or spring back to target
-    return stillMoving; // if true, called again on the next frame even without input
+    const animating = false; // true while still springing back
+    return animating; // if true, called again on the next frame even without input
   },
   resize: (state, { canvas, dpr }) => {
     // the transform resets when the canvas pixel size changes, so set it again
@@ -196,7 +195,7 @@ Each `elements` entry is either the element itself or `{ element, id?, axis? }`.
 | `configure(settings)`                                                 | Change settings. Gesture thresholds apply from the next `pressed` event                                            |
 | `setView(viewConfig \| null)`                                         | Set, change, or turn off the drawing target. A canvas drawn in a worker can't be reused; pass a new canvas element |
 | `post(data)`                                                          | Send app state to the drawing module. Cloned when sent                                                             |
-| `destroy()`                                                           | Clean up everything. Call when leaving the screen                                                                  |
+| `destroy()`                                                           | Clean up everything. Call when leaving the screen. Other methods throw afterwards                                  |
 | Group `add(entry)`, `remove(element)`                                 | Add or remove an element. Removing while pressed yields `cancelled`                                                |
 | Group `configure({ axis, pinch })`                                    | Change the axis or pinch. Applies from the next `pressed` event                                                    |
 | Group and scroll area `onFrame(listener)`                             | Add a listener. Call the returned function to stop receiving                                                       |
@@ -205,11 +204,11 @@ Each `elements` entry is either the element itself or `{ element, id?, axis? }`.
 
 fullrate throws on invalid requests instead of silently ignoring them.
 
-- `RangeError`: a setting is out of range or not a finite number (`driver` other than `'auto'`, `'scroll'`, `'pointer'`; `axis` other than `'x'`, `'y'`, `'both'`, `'either'`; `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs` of 0 or less; negative `tapSlop`, `leadMs`)
-- `TypeError`: passing `driver` to `configure()`; adding an element that does not render children to a group
-- `Error`: adding a group or scroll area with an existing name again; adding the same element again; finding or removing a nonexistent name or element; calling `post()` without a drawing target; setting a canvas that was handed to a worker as a drawing target again
+- `RangeError`: a setting is out of range or of the wrong type (`driver` other than `'auto'`, `'scroll'`, `'pointer'`; `axis` other than `'x'`, `'y'`, `'both'`, `'either'`; `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs` of 0 or less; negative `tapSlop`, `leadMs`; `samplesPerFrame` or `history.capacity` that isn't a whole number; `boost` or `pinch` that isn't a boolean). A setting whose value is `undefined` counts as not given.
+- `TypeError`: passing `driver` to `configure()`; adding an element that does not render children to a group; passing something that is not an element (such as `null` from `querySelector()`) as a group element, scroll area, or `view.canvas`; passing a value that can't be structured-cloned (such as a function) to `post()` or `view.data`
+- `Error`: adding a group or scroll area with an existing name again; adding the same element again; giving two elements in a group the same `id`; finding or removing a nonexistent name or element; calling `post()` without a drawing target; setting a canvas that was handed to a worker as a drawing target again; calling a method on a destroyed `Fullrate` (calling `destroy()` again is fine)
 
-The one exception is a failed `view.load`: it happens asynchronously, so fullrate logs the error to the console and draws nothing instead of throwing.
+The exceptions are a failed `view.load` and a `setup()` that throws on the main thread: they happen asynchronously, so fullrate logs which one failed to the console and draws nothing instead of throwing. An error thrown by the drawing module in a worker is also logged with a `fullrate:` prefix.
 
 ## Recipes by use case
 
@@ -240,7 +239,7 @@ The one exception is a failed `view.load`: it happens asynchronously, so fullrat
 - When `pinch.id` changes, the drawing module treats it as a new pinch and remembers the image coordinate at `origin` and the scale at that moment. From then on, multiply that scale by `scale` and draw so the remembered image coordinate stays under `center`.
 - Do not drag with `pointer.offset` while pinching, because the second pointer makes the first pointer's distance jump. If a pointer remains after the pinch ends, take the current position minus `pointer.offset` as the new reference point and continue dragging.
 - On release, bring the scale back within the allowed range. Letting users zoom slightly past the range feels like a rubber band.
-- A press that included a pinch is not treated as a tap on release, so it does not conflict with double-tap zoom.
+- A press that a second pointer touched is never a tap, with or without `pinch`, so it does not conflict with double-tap zoom.
 - The 120Hz technique cannot know the distance between two pointers from scroll positions, so it reads touch events instead. As a result, pinch updates 60 times per second on iOS.
 - Trackpad pinches arrive not as pointer input but as `wheel` events with `ctrlKey` set. The app receives and prevents these events, and sends the scale with `post()`.
 
