@@ -25,22 +25,30 @@ const COUNT = 24;
 const ROW = 44;
 const RADIUS = 110;
 const MAX = (COUNT - 1) * ROW;
-// 끝을 넘어 끌면 넘은 거리의 이만큼만 따라간다.
-const STRETCH = 0.35;
+// 끝을 넘어 끌면 넘은 거리의 일부만 따라가고, 아무리 끌어도 이 거리(약 한 칸 반)를 넘지 않는다.
+const LIMIT = ROW * 1.5;
+// 끝을 넘기 시작할 때 따라가는 비율. 넘을수록 이 비율이 줄어든다.
+const STIFFNESS = 0.55;
 const FONT = '600 22px system-ui, sans-serif';
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+// iOS의 고무줄과 같은 꼴이다. 넘은 거리 x에 대해 LIMIT * (1 - 1 / (1 + STIFFNESS * x / LIMIT))만큼 따라간다.
 function rubber(raw: number) {
   const edge = clamp(raw, 0, MAX);
-  return edge + (raw - edge) * STRETCH;
+  const over = Math.abs(raw - edge);
+  const pulled = LIMIT * (1 - 1 / (1 + (STIFFNESS * over) / LIMIT));
+  return edge + Math.sign(raw - edge) * pulled;
 }
 
+// rubber의 역함수다. 고무줄로 늘어난 채 다시 누르면, 그 자리에서 손가락을 이어 받는다.
 function unrubber(visual: number) {
   const edge = clamp(visual, 0, MAX);
-  return edge + (visual - edge) / STRETCH;
+  const pulled = Math.min(Math.abs(visual - edge), LIMIT * 0.999);
+  const over = (LIMIT / STIFFNESS) * (1 / (1 - pulled / LIMIT) - 1);
+  return edge + Math.sign(visual - edge) * over;
 }
 
 function indexAt(position: number) {

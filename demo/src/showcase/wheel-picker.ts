@@ -18,11 +18,13 @@ import type { WheelPickerData } from './wheel-picker.draw';
 import type { Frame, Rect } from 'fullrate';
 
 // 탭 한 번에 항목으로 가는 스프링의 세기
-const SNAP = 14;
+const SNAP = 18;
 // 빠르게 던졌을 때 감속하는 세기. 작을수록 멀리 간다.
 const GLIDE = 3.5;
 // 이 속도(초당 CSS 픽셀)부터 GLIDE를 다 쓴다.
 const FAST = 1600;
+// 끝을 넘은 자리에서 끝 항목으로 돌아올 때 쓰는 스프링 세기. SNAP보다 단단해 빨리 제자리를 잡는다.
+const EDGE = 24;
 // 누를 때 휠이 이보다 빠르게 돌고 있었으면, 그 탭은 항목 선택이 아니라 멈춤으로 본다.
 const MOVING = 40;
 const INITIAL = 9;
@@ -116,6 +118,21 @@ const showcase: Showcase = {
             ? indexAt(position)
             : tappedIndex(position, event.point.y);
           settle(position, 0, target, SNAP, event.at);
+          continue;
+        }
+        // 끝을 넘은 채 손을 떼면 바깥으로 향하던 속도는 버리고, 끝 항목으로 단단한 스프링으로 돌아온다.
+        if (position < 0 || position > (COUNT - 1) * ROW) {
+          const inward =
+            position < 0
+              ? Math.max(0, -event.velocity.y)
+              : Math.min(0, -event.velocity.y);
+          settle(
+            position,
+            inward,
+            position < 0 ? 0 : COUNT - 1,
+            EDGE,
+            event.at,
+          );
           continue;
         }
         const velocity = -event.velocity.y;
