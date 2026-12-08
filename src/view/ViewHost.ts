@@ -12,9 +12,9 @@ import type { ControllerGroup, Frame } from '../drivers/Driver';
 
 interface ViewConfig<Data = unknown> {
   canvas: HTMLCanvasElement;
-  // 메인 스레드에서 그릴 때 그리기 모듈을 가져온다.
+  // 메인 스레드에서 그릴 때 그리기 모듈을 가져온다. 예: async () => (await import('./draw')).view
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  load: () => Promise<{ default: ViewSpec<any, Data> }>;
+  load: () => Promise<ViewSpec<any, Data>>;
   // 워커에서 그릴 때 워커를 만든다. 워커 파일은 serveView()를 부른다.
   // 번들러는 new URL(..., import.meta.url)이 코드에 그대로 있어야 워커 파일을 만들므로, 앱이 직접 만든다.
   worker?: () => Worker;
@@ -45,7 +45,7 @@ async function mainRenderer(
   cancelled: () => boolean,
 ): Promise<Renderer | null> {
   const { canvas } = config;
-  const { default: spec } = await config.load();
+  const spec = await config.load();
   if (cancelled()) {
     return null;
   }

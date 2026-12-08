@@ -49,7 +49,7 @@ const fullrate = new Fullrate({
   groups: { tabs: { axis: 'x', elements: tabEls } },
   view: {
     canvas,
-    load: () => import('./draw'),
+    load: async () => (await import('./draw')).view,
     worker: () =>
       new Worker(new URL('./draw.worker.ts', import.meta.url), {
         type: 'module',
@@ -59,7 +59,7 @@ const fullrate = new Fullrate({
 fullrate.post({ selected: 2 }); // 앱 상태를 그리기 모듈에 보낸다
 
 // draw.ts
-export default defineView({
+export const view = defineView({
   setup: ({ canvas, width, height, dpr }) => ({ ctx: canvas.getContext('2d') }),
   // frames는 그룹 이름을 키로 받는다. true를 돌려주면 입력이 없어도 다음 프레임에 다시 부른다.
   frame: (state, { now, frames, data }) => false,
@@ -69,7 +69,7 @@ export default defineView({
 
 // draw.worker.ts
 import { serveView } from 'fullrate';
-import view from './draw';
+import { view } from './draw';
 serveView(view);
 ```
 

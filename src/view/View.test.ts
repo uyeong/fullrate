@@ -144,7 +144,7 @@ async function advance(ms: number) {
 const paths = {
   '메인 스레드': (drawn: Drawn, keepGoing?: () => boolean) => {
     const view = spec(drawn, keepGoing);
-    return { load: () => Promise.resolve({ default: view }) };
+    return { load: () => Promise.resolve(view) };
   },
   워커: (drawn: Drawn, keepGoing?: () => boolean) => {
     const view = spec(drawn, keepGoing);
@@ -438,8 +438,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
   it('setView는 선언과 같은 모양의 설정을 받는다', () => {
     const config: ViewConfig = {
       canvas: canvas(),
-      load: () =>
-        Promise.resolve({ default: spec({ contexts: [], frames: [] }) }),
+      load: () => Promise.resolve(spec({ contexts: [], frames: [] })),
     };
     expect(() => new Fullrate().setView(config)).not.toThrow();
   });

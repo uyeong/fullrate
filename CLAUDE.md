@@ -34,7 +34,7 @@ const fullrate = new Fullrate({
   },
   view: {
     canvas,
-    load: () => import('./draw'),
+    load: async () => (await import('./draw')).view,
     worker: () => new Worker(/* ... */),
   },
 });
