@@ -106,6 +106,10 @@ class FakeResizeObserver {
     this.targets.add(target);
   }
 
+  unobserve(target: Element) {
+    this.targets.delete(target);
+  }
+
   disconnect() {
     this.targets.clear();
   }
@@ -646,8 +650,63 @@ describe('그리기: 입력 프레임', () => {
     expect(drawn.frames.at(-1)?.frames.cards).toBeDefined();
     pointer('pointerup', card, 0, 0);
     fullrate.removeGroup('cards');
-    const count = drawn.frames.length;
     await advance(FRAME_MS * 3);
+    expect(drawn.frames.at(-1)?.frames.cards).toBeUndefined();
+  });
+  it('그룹을 빼면 한 번 더 그려, 그리기 모듈이 뺀 그룹을 지우게 한다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      groups: { rows: { elements: [element()] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    fullrate.removeGroup('rows');
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.layout).toEqual({});
+  });
+  it('스크롤 영역을 빼면 한 번 더 그려, 뺀 영역을 scrolls에서 지운다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      scrolls: { list: { element: element() } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    fullrate.removeScroll('list');
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.scrolls).toEqual({});
+  });
+  it('그룹에 요소를 더하거나 빼면 누르지 않아도 다시 그려 layout에 바로 반영한다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const first = element();
+    const second = element();
+    const fullrate = new Fullrate({
+      groups: { rows: { elements: [{ element: first, id: 'a' }] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    fullrate.group('rows').add({ element: second, id: 'b' });
+    await advance(FRAME_MS);
+    expect(Object.keys(drawn.frames.at(-1)?.layout.rows ?? {})).toEqual([
+      'a',
+      'b',
+    ]);
+    fullrate.group('rows').remove(first);
+    await advance(FRAME_MS);
+    expect(Object.keys(drawn.frames.at(-1)?.layout.rows ?? {})).toEqual(['b']);
+  });
+  it('그룹에서 뺀 요소는 크기가 바뀌어도 다시 그리지 않는다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const row = element();
+    const fullrate = new Fullrate({
+      groups: { rows: { elements: [row] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    fullrate.group('rows').remove(row);
+    await advance(FRAME_MS);
+    const count = drawn.frames.length;
+    FakeResizeObserver.resize(row);
+    await advance(FRAME_MS);
     expect(drawn.frames).toHaveLength(count);
   });
 });
@@ -747,6 +806,26 @@ describe('그리기: 경로 고르기와 메서드', () => {
     await advance(FRAME_MS);
     expect(first.frames.at(-1)?.data).toEqual({ selected: 1 });
   });
+  it('worker()가 오류를 던지는 설정으로 그리기 대상을 바꾸면 오류로 알리고, 그리던 대상은 그대로 그린다', async () => {
+    const first: Drawn = { contexts: [], frames: [] };
+    const second: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...paths.워커(spec(first)) },
+    });
+    await advance(FRAME_MS);
+    expect(() =>
+      fullrate.setView({
+        canvas: canvas(),
+        ...paths.워커(spec(second)),
+        worker: () => {
+          throw new Error('no worker');
+        },
+      }),
+    ).toThrow('no worker');
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect(first.frames.at(-1)?.data).toEqual({ selected: 1 });
+  });
   it('worker()가 오류를 던지면 캔버스를 워커로 넘기지 않아, 같은 캔버스를 다시 쓸 수 있다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const target = canvas();
@@ -827,6 +906,26 @@ describe('그리기: 경로 고르기와 메서드', () => {
   });
   it('워커 안에서 그리기 모듈이 오류를 던지면 워커에서 실패했다고 콘솔 오류로 알린다', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = new Error('bad frame');
+    const view = defineView({
+      setup: () => null,
+      frame: () => {
+        throw cause;
+      },
+    });
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...paths.워커(view) },
+    });
+    fullrate.post(null);
+    await advance(FRAME_MS);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('worker'),
+      cause,
+    );
+    error.mockRestore();
+  });
+  it('워커 안에서 그리기 모듈의 setup이 오류를 던지면 setup에서 실패했다고 콘솔 오류로 알린다', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const cause = new Error('no context');
     const view = defineView({
       setup: () => {
@@ -837,10 +936,32 @@ describe('그리기: 경로 고르기와 메서드', () => {
     new Fullrate({ view: { canvas: canvas(), ...paths.워커(view) } });
     await advance(FRAME_MS);
     expect(error).toHaveBeenCalledWith(
-      expect.stringContaining('worker'),
+      expect.stringContaining('setup()'),
       cause,
     );
     error.mockRestore();
+  });
+  it('serveView를 부르지 않은 워커도 Fullrate를 없애면 끝낸다', async () => {
+    const silent = {
+      terminated: false,
+      onmessage: null,
+      onerror: null,
+      postMessage() {},
+      terminate() {
+        this.terminated = true;
+      },
+    };
+    const fullrate = new Fullrate({
+      view: {
+        canvas: canvas(),
+        ...paths.워커(spec({ contexts: [], frames: [] })),
+        worker: () => silent as never,
+      },
+    });
+    await advance(FRAME_MS);
+    fullrate.destroy();
+    await advance(1000);
+    expect(silent.terminated).toBe(true);
   });
   it('복제할 수 없는 값을 post하면 post()에서 무엇이 잘못됐는지 TypeError로 알린다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };

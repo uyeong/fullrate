@@ -174,18 +174,19 @@ class Fullrate<Data = unknown, Message = unknown> {
   setView(view: ViewConfig<Data, Message> | null) {
     this.#assertAlive();
     const config = view && internal(view);
-    if (config) {
-      assertViewable(config);
-    }
-    this.#view?.destroy();
-    this.#view = null;
     if (!config) {
+      this.#view?.destroy();
+      this.#view = null;
       return;
     }
+    assertViewable(config);
     // 워커 그리기는 렌더링 업데이트를 60FPS로 묶는 WebKit에서만 쓴다. 다른 브라우저는 메인 스레드로도 화면 주사율을 낸다.
     const offscreen =
       this.driver === 'scroll' && 'transferControlToOffscreen' in config.canvas;
-    this.#view = new ViewHost(config, this.#impl.clock, offscreen);
+    // 새 대상을 만들다 실패하면 그리던 대상을 지키도록, 다 만든 뒤에 바꾼다.
+    const next = new ViewHost(config, this.#impl.clock, offscreen);
+    this.#view?.destroy();
+    this.#view = next;
     for (const [name, group] of this.#groups) {
       this.#view.watch(name, group);
     }

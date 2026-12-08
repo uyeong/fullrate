@@ -74,17 +74,28 @@ function overlayOf(el: HTMLElement) {
   return overlay;
 }
 
+interface FakeTouch {
+  identifier: number;
+  clientX: number;
+  clientY: number;
+  target: EventTarget;
+}
+
+// 터치 이벤트의 touches는 화면에 닿아 있는 모든 손가락이다. held에 다른 요소를 누르고 있는 손가락을 넘긴다.
 function touch(
   type: string,
   target: HTMLElement,
   x: number,
   y: number,
   identifier = 0,
+  held: FakeTouch[] = [],
 ) {
   const event = new Event(type, { bubbles: true, cancelable: true });
-  const point = { identifier, clientX: x, clientY: y };
+  const point = { identifier, clientX: x, clientY: y, target };
   const ended = type === 'touchend' || type === 'touchcancel';
-  Object.defineProperty(event, 'touches', { value: ended ? [] : [point] });
+  Object.defineProperty(event, 'touches', {
+    value: ended ? held : [...held, point],
+  });
   Object.defineProperty(event, 'changedTouches', { value: [point] });
   target.dispatchEvent(event);
 }
@@ -98,6 +109,7 @@ function scrollBy(overlay: HTMLElement, dx: number, dy: number) {
   overlay.dispatchEvent(new Event('scroll'));
 }
 
+export type { FakeTouch };
 export {
   FakeChannel,
   fakeScrolling,

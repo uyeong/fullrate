@@ -163,6 +163,8 @@ async function mainRenderer(
 // 그래서 렌더링 업데이트를 60FPS로 묶는 WebKit에서도 120FPS로 그릴 수 있다.
 // 브라우저는 OffscreenCanvas로 넘긴 캔버스의 크기를 바꾸거나 다시 넘기지 못하게 한다.
 const handedOff = new WeakSet<HTMLCanvasElement>();
+// 워커가 serveView를 부르지 못했으면 destroyed를 알리지 않는다. 그때는 이만큼 기다린 뒤 끝낸다.
+const DESTROY_WAIT_MS = 1000;
 
 function copied(data: unknown) {
   try {
@@ -224,7 +226,10 @@ function workerRenderer(
       post({ type: 'resize', ...next });
     },
     // 그리기 모듈의 destroy는 워커 안에서 호출해야 하므로, 워커가 마쳤다고 알리면 그때 끝낸다.
-    destroy: () => post({ type: 'destroy' }),
+    destroy() {
+      post({ type: 'destroy' });
+      setTimeout(() => worker.terminate(), DESTROY_WAIT_MS);
+    },
   };
   return renderer;
 }
@@ -246,6 +251,7 @@ class ViewHost {
   #destroyed = false;
   #unsubscribe: (() => void) | null = null;
   #layoutObserver: ResizeObserver | null = null;
+  #observed = new Set<Element>();
 
   constructor(config: ViewConfig, clock: FrameClock, useWorker: boolean) {
     const channel: Channel = {
@@ -299,7 +305,7 @@ class ViewHost {
       pending: null,
       last: { pointer: null, pinch: null },
     };
-    watched.stop = group.onFrame((frame) => {
+    const stopFrames = group.onFrame((frame) => {
       watched.pending = merge(watched.pending, frame);
       // 누를 때는 요소가 옮겨 갔을 수 있으므로 영역을 다시 잰다.
       if (frame.events.some((event) => event.kind === 'pressed')) {
@@ -307,15 +313,20 @@ class ViewHost {
       }
       this.#request();
     });
+    const stopMembers = group.onMembersChange(this.#invalidate);
+    watched.stop = () => {
+      stopFrames();
+      stopMembers();
+    };
     this.#watched.set(name, watched);
     this.#measured = false;
     this.#request();
   }
 
-  // 그룹을 없애면 그 그룹의 구독도 함께 사라진다. 여기서는 그리기 쪽 기록만 지운다.
   unwatch(name: string) {
+    this.#watched.get(name)?.stop();
     this.#watched.delete(name);
-    this.#measured = false;
+    this.#invalidate();
   }
 
   watchScroll(name: string, scroll: ScrollHandle) {
@@ -331,6 +342,7 @@ class ViewHost {
   unwatchScroll(name: string) {
     this.#scrolls.get(name)?.stop();
     this.#scrolls.delete(name);
+    this.#request();
   }
 
   post(data: unknown) {
@@ -397,6 +409,7 @@ class ViewHost {
   #measure() {
     const { x, y } = this.#canvas.getBoundingClientRect();
     const layout: Layout = {};
+    const observed = new Set<Element>();
     this.#origin = { x, y };
     for (const [name, { group }] of this.#watched) {
       const rects: Record<ControllerId, Rect> = {};
@@ -404,9 +417,16 @@ class ViewHost {
         const { width, height, left, top } = element.getBoundingClientRect();
         rects[id] = shiftRect({ x: left, y: top, width, height }, { x, y });
         this.#layoutObserver?.observe(element);
+        observed.add(element);
       }
       layout[name] = rects;
     }
+    for (const element of this.#observed) {
+      if (!observed.has(element)) {
+        this.#layoutObserver?.unobserve(element);
+      }
+    }
+    this.#observed = observed;
     this.#layout = layout;
     this.#measured = true;
   }

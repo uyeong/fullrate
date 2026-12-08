@@ -12,6 +12,7 @@ import {
 } from './testing/webkit';
 
 import type { DriverKind, Frame, FullrateEvent, Point } from './index';
+import type { FakeTouch } from './testing/webkit';
 
 const FAKED = [
   'setTimeout',
@@ -28,6 +29,16 @@ const DRIVERS: DriverKind[] = ['pointer', 'scroll'];
 let current: DriverKind = 'pointer';
 // scroll 드라이버로 돌릴 때, 요소마다 손가락이 마지막으로 있던 위치다. 스크롤할 거리를 여기서 구한다.
 const fingers = new WeakMap<HTMLElement, Point>();
+// 요소마다 누르고 있는 포인터다. scroll 드라이버의 터치 이벤트는 다른 요소를 누른 손가락까지 touches에 담는다.
+const held = new Map<HTMLElement, FakeTouch>();
+
+function heldElsewhere(el: HTMLElement) {
+  return [...held].filter(([other]) => other !== el).map(([, t]) => t);
+}
+
+function idOf(el: HTMLElement) {
+  return held.get(el)?.identifier ?? 1;
+}
 
 function element() {
   const el = document.createElement('div');
@@ -61,45 +72,60 @@ function surfaceOf(el: HTMLElement) {
 }
 
 function press(el: HTMLElement, x: number, y: number, pointerId = 1) {
+  const surface = surfaceOf(el);
+  const others = heldElsewhere(el);
+  held.set(el, {
+    identifier: pointerId,
+    clientX: x,
+    clientY: y,
+    target: surface,
+  });
   if (current === 'pointer') {
     pointer('pointerdown', el, x, y, pointerId);
     return;
   }
   fingers.set(el, { x, y });
-  touch('touchstart', surfaceOf(el), x, y, pointerId);
+  touch('touchstart', surface, x, y, pointerId, others);
 }
 
 // scroll 드라이버로 돌릴 때는 브라우저가 손가락을 따라 스크롤한 것처럼 스크롤 위치도 옮긴다.
 function move(el: HTMLElement, x: number, y: number) {
+  const id = idOf(el);
   if (current === 'pointer') {
-    pointer('pointermove', el, x, y);
+    pointer('pointermove', el, x, y, id);
     return;
   }
   const last = fingers.get(el) ?? { x, y };
   const surface = surfaceOf(el);
   scrollBy(surface, x - last.x, y - last.y);
   fingers.set(el, { x, y });
-  touch('touchmove', surface, x, y, 1);
+  held.set(el, { identifier: id, clientX: x, clientY: y, target: surface });
+  touch('touchmove', surface, x, y, id, heldElsewhere(el));
 }
 
 function release(el: HTMLElement, x: number, y: number) {
+  const id = idOf(el);
   if (current === 'pointer') {
-    pointer('pointerup', el, x, y);
+    held.delete(el);
+    pointer('pointerup', el, x, y, id);
     return;
   }
   const last = fingers.get(el);
   if (last && (last.x !== x || last.y !== y)) {
     move(el, x, y);
   }
-  touch('touchend', surfaceOf(el), x, y, 1);
+  held.delete(el);
+  touch('touchend', surfaceOf(el), x, y, id, heldElsewhere(el));
 }
 
 function cancel(el: HTMLElement, x: number, y: number) {
+  const id = idOf(el);
+  held.delete(el);
   if (current === 'pointer') {
-    pointer('pointercancel', el, x, y);
+    pointer('pointercancel', el, x, y, id);
     return;
   }
-  touch('touchcancel', surfaceOf(el), x, y, 1);
+  touch('touchcancel', surfaceOf(el), x, y, id, heldElsewhere(el));
 }
 
 // 브라우저가 탭 뒤에 보내는 click이다. scroll 드라이버에서는 요소를 덮은 오버레이가 받는다.
@@ -124,10 +150,12 @@ function second(
   }
   const kind = { down: 'touchstart', move: 'touchmove', up: 'touchend' };
   const event = new Event(kind[type], { bubbles: true, cancelable: true });
-  const one = { identifier: 1, clientX: first.x, clientY: first.y };
-  const two = { identifier: 2, clientX: point.x, clientY: point.y };
+  const target = surfaceOf(el);
+  const one = { identifier: 1, clientX: first.x, clientY: first.y, target };
+  const two = { identifier: 2, clientX: point.x, clientY: point.y, target };
+  const others = heldElsewhere(el);
   Object.defineProperty(event, 'touches', {
-    value: type === 'up' ? [one] : [one, two],
+    value: type === 'up' ? [...others, one] : [...others, one, two],
   });
   Object.defineProperty(event, 'changedTouches', { value: [two] });
   surfaceOf(el).dispatchEvent(event);
@@ -168,6 +196,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  held.clear();
   document.body.replaceChildren();
 });
 
@@ -665,10 +694,11 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
           bubbles: true,
           cancelable: true,
         });
+        const target = surfaceOf(photo);
         Object.defineProperty(move, 'touches', {
           value: [
-            { identifier: 1, clientX: 100, clientY: 100 },
-            { identifier: 2, clientX: 200, clientY: 100 },
+            { identifier: 1, clientX: 100, clientY: 100, target },
+            { identifier: 2, clientX: 200, clientY: 100, target },
           ],
         });
         Object.defineProperty(move, 'changedTouches', { value: [] });
@@ -785,6 +815,60 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
       advance(FRAME_MS);
       second('move', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.length).toBeGreaterThan(1);
+      expect(frames.every((frame) => frame.pinch === null)).toBe(true);
+    });
+    it('다른 그룹을 누르고 있는 포인터는 두 번째 포인터로 세지 않아, 이 그룹의 탭은 탭이다', () => {
+      const jog = element();
+      const pad = element();
+      const { onFrame, find } = recorder();
+      new Fullrate({
+        groups: {
+          jog: { elements: [jog] },
+          pads: { elements: [pad], onFrame },
+        },
+      });
+      press(jog, 100, 100, 1);
+      advance(FRAME_MS);
+      press(pad, 300, 100, 2);
+      advance(FRAME_MS);
+      release(pad, 300, 100);
+      advance(FRAME_MS);
+      expect(find('released')).toMatchObject({ tap: true });
+    });
+    it('두 번째 포인터가 누른 요소를 그룹에서 빼면 핀치가 끝난다', () => {
+      const a = element();
+      const b = element();
+      const { onFrame, frames } = recorder();
+      const fullrate = new Fullrate({
+        groups: { photo: { pinch: true, elements: [a, b], onFrame } },
+      });
+      press(a, 100, 100, 1);
+      advance(FRAME_MS);
+      press(b, 300, 100, 2);
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).not.toBeNull();
+      fullrate.group('photo').remove(b);
+      move(a, 50, 100);
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).toBeNull();
+    });
+    it('pinch를 켠 두 그룹을 하나씩 누르면 어느 그룹도 핀치가 아니다', () => {
+      const left = element();
+      const right = element();
+      const { onFrame, frames } = recorder();
+      new Fullrate({
+        groups: {
+          left: { pinch: true, elements: [left], onFrame },
+          right: { pinch: true, elements: [right] },
+        },
+      });
+      press(left, 100, 100, 1);
+      advance(FRAME_MS);
+      press(right, 300, 100, 2);
+      advance(FRAME_MS);
+      move(left, 50, 100);
       advance(FRAME_MS);
       expect(frames.length).toBeGreaterThan(1);
       expect(frames.every((frame) => frame.pinch === null)).toBe(true);

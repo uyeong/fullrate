@@ -171,6 +171,19 @@ describe('scroll 드라이버: 스크롤 위치로 손가락을 읽는다', () =
       tap: false,
     });
   });
+  it('손을 뗄 때 스크롤이 손가락을 따라오지 못했어도 손가락 위치를 released로 알린다', () => {
+    const { overlay, events } = setup();
+    touch('touchstart', overlay, 100, 50);
+    scrollBy(overlay, 30, 0);
+    touch('touchmove', overlay, 130, 50);
+    advance(FRAME_MS);
+    scrollBy(overlay, 10, 0);
+    touch('touchend', overlay, 200, 50);
+    advance(FRAME_MS);
+    expect(events().find((event) => event.kind === 'released')).toMatchObject({
+      offset: { x: 100, y: 0 },
+    });
+  });
   it('브라우저가 터치를 가져가면 cancelled를 알린다', () => {
     const { overlay, last } = setup();
     touch('touchstart', overlay, 100, 50);
@@ -226,8 +239,8 @@ describe('scroll 드라이버: 핀치', () => {
     });
     const overlay = overlayOf(el);
     const event = new Event('touchmove', { bubbles: true, cancelable: true });
-    const one = { identifier: 1, clientX: 10, clientY: 10 };
-    const two = { identifier: 2, clientX: 90, clientY: 10 };
+    const one = { identifier: 1, clientX: 10, clientY: 10, target: overlay };
+    const two = { identifier: 2, clientX: 90, clientY: 10, target: overlay };
     Object.defineProperty(event, 'touches', { value: [one, two] });
     Object.defineProperty(event, 'changedTouches', { value: [two] });
     overlay.dispatchEvent(event);
@@ -241,6 +254,51 @@ describe('scroll 드라이버: 핀치', () => {
       true,
     ]);
   });
+  it('다른 요소를 누른 손가락이 있어도, 이 요소를 한 손가락으로 끌면 스크롤을 막지 않는다', () => {
+    const jog = element();
+    const fader = element();
+    new Fullrate({
+      driver: 'scroll',
+      groups: { jog: { elements: [jog] }, fader: { elements: [fader] } },
+    });
+    const held = {
+      identifier: 1,
+      clientX: 10,
+      clientY: 10,
+      target: overlayOf(jog),
+    };
+    const overlay = overlayOf(fader);
+    const event = new Event('touchmove', { bubbles: true, cancelable: true });
+    const own = { identifier: 2, clientX: 90, clientY: 10, target: overlay };
+    Object.defineProperty(event, 'touches', { value: [held, own] });
+    Object.defineProperty(event, 'changedTouches', { value: [own] });
+    overlay.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+describe('scroll 드라이버: 페이지 스크롤', () => {
+  // 오버레이가 스크롤하지 않는 축의 스크롤은 페이지로 넘긴다. 스크롤하는 축은 끝에 닿아도 페이지로 넘기지 않는다.
+  it.each([
+    ['x', 'contain', 'auto'],
+    ['y', 'auto', 'contain'],
+    ['both', 'contain', 'contain'],
+    ['either', 'contain', 'contain'],
+  ] as const)(
+    'axis가 %s면 오버레이의 overscroll-behavior를 x축 %s, y축 %s로 둔다',
+    (axis, x, y) => {
+      const el = element();
+      new Fullrate({
+        driver: 'scroll',
+        groups: { g: { axis, elements: [el] } },
+      });
+      const { style } = overlayOf(el);
+      expect([style.overscrollBehaviorX, style.overscrollBehaviorY]).toEqual([
+        x,
+        y,
+      ]);
+    },
+  );
 });
 
 describe('scroll 드라이버: click과 접근성', () => {

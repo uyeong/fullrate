@@ -119,10 +119,17 @@ function serveView<State, Data, Message>(
   scope.onmessage = ({ data }: MessageEvent<ViewMessage>) => {
     if (data.type === 'setup') {
       const { canvas, width, height, dpr } = data;
-      ready = {
-        state: spec.setup({ canvas, width, height, dpr, emit }),
-        canvas,
-      };
+      try {
+        ready = {
+          state: spec.setup({ canvas, width, height, dpr, emit }),
+          canvas,
+        };
+      } catch (error) {
+        console.error(
+          "fullrate: the drawing module's setup() threw, so nothing will be drawn.",
+          error,
+        );
+      }
       return;
     }
     if (ready && data.type === 'resize') {

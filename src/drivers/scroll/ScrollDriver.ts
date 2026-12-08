@@ -75,7 +75,8 @@ function createOverlay(axis: Axis, dpr: number) {
     transformOrigin: '0 0',
     overflowX: scrollsX ? 'scroll' : 'hidden',
     overflowY: scrollsY ? 'scroll' : 'hidden',
-    overscrollBehavior: 'contain',
+    overscrollBehaviorX: scrollsX ? 'contain' : 'auto',
+    overscrollBehaviorY: scrollsY ? 'contain' : 'auto',
     zIndex: '2147483647',
   });
   Object.assign(plane.style, {
@@ -116,6 +117,13 @@ function readScroll(overlay: HTMLElement, dpr: number): ScrollReading {
 function endedTouch(event: TouchEvent, identifier: number) {
   return Array.from(event.changedTouches).find(
     (touch) => touch.identifier === identifier,
+  );
+}
+
+// touches는 화면에 닿아 있는 모든 손가락이다. 다른 요소를 누른 손가락은 이 요소의 두 번째 포인터가 아니다.
+function touchesOn(element: HTMLElement, list: TouchList) {
+  return Array.from(list).filter(
+    (touch) => touch.target instanceof Node && element.contains(touch.target),
   );
 }
 
@@ -183,14 +191,14 @@ function listen(
   }
   return both(
     both(listenTouch(loop, element, axis, sink), blockZoom(element)),
-    listenTouchPinch(element, sink),
+    listenTouchPinch(element, sink, points),
   );
 }
 
 // pointer 드라이버가 touch-action으로 막는 것과 같게, pinch 설정과 상관없이 막는다.
 function blockZoom(element: HTMLElement) {
   const onMove = (event: TouchEvent) => {
-    if (event.touches.length > 1) {
+    if (touchesOn(element, event.touches).length > 1) {
       event.preventDefault();
     }
   };
@@ -205,28 +213,54 @@ function blockZoom(element: HTMLElement) {
 }
 
 // 스크롤 위치로는 두 손가락 사이의 거리를 알 수 없으므로, 핀치는 터치 이벤트로 읽는다. iOS는 터치 이벤트를 1초에 60번 보낸다.
-// 오버레이의 이벤트가 요소로 올라오므로 요소에서 듣는다.
-function listenTouchPinch(element: HTMLElement, sink: InputSink) {
-  const onTouch = (event: TouchEvent) => {
-    const [a, b] = Array.from(event.touches);
-    if (!a || !b) {
-      sink.pinch(null);
-      return;
-    }
-    sink.pinch([
-      { x: a.clientX, y: a.clientY },
-      { x: b.clientX, y: b.clientY },
-    ]);
+// 오버레이의 이벤트가 요소로 올라오므로 요소에서 듣는다. points는 그룹의 요소들이 함께 쓴다.
+function listenTouchPinch(
+  element: HTMLElement,
+  sink: InputSink,
+  points: Map<number, Point>,
+) {
+  const owned = new Set<number>();
+  const report = () => {
+    const [a, b] = [...points.values()];
+    sink.pinch(a && b ? [a, b] : null);
   };
-  const types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
-  for (const type of types) {
-    element.addEventListener(type, onTouch as EventListener, {
-      passive: true,
-    });
+  const onStart = (event: TouchEvent) => {
+    for (const touch of touchesOn(element, event.changedTouches)) {
+      owned.add(touch.identifier);
+      points.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+    }
+    report();
+  };
+  const onMove = (event: TouchEvent) => {
+    for (const touch of Array.from(event.touches)) {
+      if (points.has(touch.identifier)) {
+        points.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+      }
+    }
+    report();
+  };
+  const onEnd = (event: TouchEvent) => {
+    for (const touch of Array.from(event.changedTouches)) {
+      owned.delete(touch.identifier);
+      points.delete(touch.identifier);
+    }
+    report();
+  };
+  const listeners = [
+    ['touchstart', onStart],
+    ['touchmove', onMove],
+    ['touchend', onEnd],
+    ['touchcancel', onEnd],
+  ] as const;
+  for (const [type, listener] of listeners) {
+    element.addEventListener(type, listener, { passive: true });
   }
   return () => {
-    for (const type of types) {
-      element.removeEventListener(type, onTouch as EventListener);
+    for (const [type, listener] of listeners) {
+      element.removeEventListener(type, listener);
+    }
+    for (const id of owned) {
+      points.delete(id);
     }
   };
 }
@@ -310,7 +344,12 @@ function listenTouch(
       return;
     }
     follow(event);
-    const sample = sampleAt(tracking, performance.now());
+    // 손을 뗀 위치는 터치 이벤트가 정확히 알려 준다. 스크롤은 손가락을 늦게 따라오거나 보정값이 어긋날 수 있다.
+    const sample = {
+      x: tracking.start.x + tracking.touch.x,
+      y: tracking.start.y + tracking.touch.y,
+      at: performance.now(),
+    };
     const result = sink.release(sample);
     pendingClick = result?.tap ? { x: sample.x, y: sample.y } : false;
     finish();

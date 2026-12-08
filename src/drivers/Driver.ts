@@ -230,6 +230,7 @@ interface ControllerGroup {
 // 사용자는 removeGroup()으로 없앤다.
 interface GroupHandle extends ControllerGroup {
   members(): Controller[];
+  onMembersChange(listener: () => void): () => void;
   destroy(): void;
 }
 

@@ -144,6 +144,12 @@ function createGroup({
   const where = `group ${shown(name)}`;
   warnUnknown(group, ['axis', 'pinch', 'elements', 'onFrame'], where);
   const listeners = new Set<FrameListener>();
+  const watchers = new Set<() => void>();
+  const changed = () => {
+    for (const watcher of [...watchers]) {
+      watcher();
+    }
+  };
   const members = new Map<HTMLElement, Member>();
   // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력을 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
   const stale = new Set<Member>();
@@ -359,6 +365,7 @@ function createGroup({
       added += 1;
       members.set(element, member);
       relisten(member);
+      changed();
       return { id, element };
     },
     remove(element) {
@@ -371,6 +378,7 @@ function createGroup({
       stale.delete(member);
       member.unlisten();
       member.sink.cancel(clock.now());
+      changed();
     },
     configure(settings: GroupSettings) {
       assertAlive();
@@ -393,6 +401,12 @@ function createGroup({
     members() {
       return [...members.values()].map(({ id, element }) => ({ id, element }));
     },
+    onMembersChange(watcher) {
+      watchers.add(watcher);
+      return () => {
+        watchers.delete(watcher);
+      };
+    },
     onFrame(listener) {
       assertAlive();
       listeners.add(listener);
@@ -412,6 +426,7 @@ function createGroup({
         handle.remove(element);
       }
       listeners.clear();
+      watchers.clear();
       queue = [];
       stop();
       removed = true;

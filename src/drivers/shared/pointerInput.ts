@@ -155,6 +155,7 @@ function listenPinch(
   sink: InputSink,
   points = new Map<number, Point>(),
 ) {
+  const owned = new Set<number>();
   const report = () => {
     const [a, b] = [...points.values()];
     sink.pinch(a && b ? [a, b] : null);
@@ -163,6 +164,7 @@ function listenPinch(
     if (event.pointerType === 'mouse') {
       return;
     }
+    owned.add(event.pointerId);
     points.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (points.size > 1 && typeof target.setPointerCapture === 'function') {
       target.setPointerCapture(event.pointerId);
@@ -177,6 +179,7 @@ function listenPinch(
     report();
   };
   const onEnd = (event: PointerEvent) => {
+    owned.delete(event.pointerId);
     if (points.delete(event.pointerId)) {
       report();
     }
@@ -190,6 +193,9 @@ function listenPinch(
     target.removeEventListener('pointermove', onMove);
     target.removeEventListener('pointerup', onEnd);
     target.removeEventListener('pointercancel', onEnd);
+    for (const id of owned) {
+      points.delete(id);
+    }
   };
 }
 
