@@ -5,6 +5,7 @@ import { createDrawer } from './drawer';
 import { highlight } from './highlight';
 import { createMeter } from './meter';
 import { createModeSwitch, savedMode } from './modes';
+import { api } from './pages/api';
 import { home } from './pages/home';
 import { usage } from './pages/usage';
 
@@ -16,7 +17,7 @@ const sources = import.meta.glob<string>('./showcase/*.ts', {
   import: 'default',
   eager: true,
 });
-const pages: Record<string, Page> = { '/': home, '/usage': usage };
+const pages: Record<string, Page> = { '/': home, '/usage': usage, '/api': api };
 const shell = document.querySelector<HTMLElement>('.shell');
 const nav = document.querySelector<HTMLElement>('.menu');
 const main = document.querySelector<HTMLElement>('.page');
@@ -189,7 +190,8 @@ function route() {
   for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {
     link.toggleAttribute('aria-current', link.dataset.path === path);
   }
-  const section = page === home ? 'home' : showcase ? 'showcase' : 'usage';
+  const section =
+    page === home ? 'home' : showcase ? 'showcase' : path.slice(1);
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
     '.topnav a',
   )) {

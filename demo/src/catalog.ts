@@ -24,6 +24,7 @@ const catalog: Record<string, Showcase> = Object.fromEntries(
 const menu: MenuItem[] = [
   { title: '홈', path: '/' },
   { title: '사용법', path: '/usage' },
+  { title: 'API', path: '/api' },
   {
     title: '쇼케이스',
     children: GROUPS.map((group) => ({

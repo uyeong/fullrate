@@ -820,7 +820,43 @@ pre code {
 }
 
 .doc {
-  max-width: 780px;
+  max-width: 820px;
+}
+
+/* 머리글이 fixed라서, 목차로 옮겨 간 절 제목이 그 밑에 가려지지 않게 한다. */
+.doc h2 {
+  scroll-margin-top: calc(var(--topbar) + 16px);
+}
+
+.doc h3 {
+  margin: 28px 0 10px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.doc-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-toc a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.doc-toc a:hover {
+  color: var(--ink);
 }
 
 .doc pre {

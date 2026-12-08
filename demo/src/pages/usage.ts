@@ -104,20 +104,8 @@ const usage: Page = {
       <p>그리기 모듈이 받는 위치는 모두 캔버스 기준이다. <code>layout</code>은 그룹 요소의 영역을 담아, 앱이 요소 위치를 직접 재어 보내지 않아도 된다. 그리기 모듈은 <code>emit()</code>으로 메인 스레드에 값을 보내고, 메인 스레드는 <code>onMessage</code>로 받는다.</p>
       ${block(VIEW)}
 
-      <h2>설정</h2>
-      <div class="table-scroll"><table>
-        <thead><tr><th>이름</th><th>기본값</th><th>뜻</th></tr></thead>
-        <tbody>
-          <tr><td><code>driver</code></td><td><code>'auto'</code></td><td>환경을 보고 <code>'scroll'</code>과 <code>'pointer'</code> 가운데 고른다. 실행 중에는 바꿀 수 없다</td></tr>
-          <tr><td><code>tapSlop</code></td><td><code>10</code></td><td>탭으로 보는 거리(CSS 픽셀)</td></tr>
-          <tr><td><code>idleMs</code></td><td><code>400</code></td><td>손을 뗀 뒤 프레임을 더 보내는 시간</td></tr>
-          <tr><td><code>displayHz</code></td><td><code>120</code></td><td>목표 화면 주사율(<code>scroll</code> 드라이버)</td></tr>
-          <tr><td><code>samplesPerFrame</code></td><td><code>2</code></td><td>한 프레임에 입력을 읽는 횟수(<code>scroll</code> 드라이버)</td></tr>
-          <tr><td><code>leadMs</code></td><td><code>1</code></td><td>vsync보다 먼저 읽는 여유 시간(<code>scroll</code> 드라이버)</td></tr>
-          <tr><td><code>boost</code></td><td><code>true</code></td><td>화면 주사율을 120Hz로 유지하는 숨긴 스크롤(<code>scroll</code> 드라이버)</td></tr>
-          <tr><td><code>history</code></td><td><code>{ capacity: 32, velocityWindowMs: 80 }</code></td><td>속도 계산에 쓰는 샘플 수와 시간 범위</td></tr>
-        </tbody>
-      </table></div>
+      <h2>설정과 메서드</h2>
+      <p>모든 설정 옵션과 기본값, 메서드, 이벤트 필드는 <a href="#/api">API</a>에 정리했다.</p>
 
       <h2>지원 환경</h2>
       <p>데스크톱은 최신 브라우저, iOS는 16.0 이상, Android는 9.0 이상을 지원한다. iOS 16.0~16.3에는 <code>transferControlToOffscreen</code>이 없어 메인 스레드에서 그린다.</p>
