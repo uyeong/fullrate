@@ -1,5 +1,6 @@
 import {
   assertInstance,
+  assertObject,
   defined,
   resolveConfig,
   shown,
@@ -29,12 +30,12 @@ import type {
 } from './drivers/Driver';
 import type { ViewConfig } from './view/ViewHost';
 
-/** Declare everything up front when creating it; use methods to add things later or change them at runtime. */
 // 내부는 Data와 Message를 모르는 채로 값을 나르기만 하므로, 타입 매개변수를 지운 설정으로 다룬다.
 function internal<Data, Message>(view: ViewConfig<Data, Message>) {
   return view as unknown as ViewConfig;
 }
 
+/** Declare everything up front when creating it; use methods to add things later or change them at runtime. */
 class Fullrate<Data = unknown, Message = unknown> {
   /** The driver chosen at creation: `'scroll'` or `'pointer'`. */
   readonly driver: DriverKind;
@@ -47,12 +48,11 @@ class Fullrate<Data = unknown, Message = unknown> {
   #destroyed = false;
 
   /** Creates the groups, scroll areas, and drawing declared in `config`. Throws if any of them is invalid, after cleaning up what it already created. */
-  constructor({
-    groups = {},
-    scrolls = {},
-    view,
-    ...settings
-  }: FullrateConfig<Data, Message> = {}) {
+  constructor(config: FullrateConfig<Data, Message> = {}) {
+    assertObject('config', config);
+    const { groups = {}, scrolls = {}, view, ...settings } = config;
+    assertObject('groups', groups);
+    assertObject('scrolls', scrolls);
     this.#config = resolveConfig(settings);
     if (view) {
       assertViewable(internal(view));
@@ -118,14 +118,12 @@ class Fullrate<Data = unknown, Message = unknown> {
     if (this.#scrolls.has(name)) {
       throw new Error(`Scroll area already exists: ${shown(name)}`);
     }
-    assertInstance(
-      (scroll as ScrollConfig | undefined)?.element,
-      HTMLElement,
-      'an element',
-      'the scroll area',
-    );
-    warnUnknown(scroll, ['element', 'onFrame'], `scroll area ${shown(name)}`);
+    const where = `scroll area ${shown(name)}`;
+    assertObject(where, scroll);
+    assertInstance(scroll.element, HTMLElement, 'an element', where);
+    warnUnknown(scroll, ['element', 'onFrame'], where);
     const handle = createScroll({
+      where,
       config: this.#config,
       clock: this.#impl.clock,
       scroll,
@@ -152,6 +150,7 @@ class Fullrate<Data = unknown, Message = unknown> {
    */
   configure(settings: Omit<FullrateSettings, 'driver'>) {
     this.#assertAlive();
+    assertObject('settings', settings);
     const given = defined(settings as FullrateSettings);
     if (given.driver !== undefined) {
       throw new TypeError(

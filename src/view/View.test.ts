@@ -806,6 +806,28 @@ describe('그리기: 경로 고르기와 메서드', () => {
     await advance(FRAME_MS);
     expect(first.frames.at(-1)?.data).toEqual({ selected: 1 });
   });
+  it.each([
+    ['객체가 아닌 view', () => 3, /view must be an object/],
+    [
+      'load가 없는 view',
+      () => ({ canvas: canvas() }),
+      /view\.load must be a function/,
+    ],
+    [
+      '함수가 아닌 worker',
+      () => ({ canvas: canvas(), load: () => Promise.reject(), worker: 3 }),
+      /view\.worker must be a function/,
+    ],
+    [
+      '함수가 아닌 onMessage',
+      () => ({ canvas: canvas(), load: () => Promise.reject(), onMessage: 3 }),
+      /view\.onMessage must be a function/,
+    ],
+  ])('%s를 만들 때 TypeError로 알린다', (_, view, message) => {
+    const create = () => new Fullrate({ view: view() as never });
+    expect(create).toThrow(TypeError);
+    expect(create).toThrow(message);
+  });
   it('worker()가 오류를 던지는 설정으로 그리기 대상을 바꾸면 오류로 알리고, 그리던 대상은 그대로 그린다', async () => {
     const first: Drawn = { contexts: [], frames: [] };
     const second: Drawn = { contexts: [], frames: [] };

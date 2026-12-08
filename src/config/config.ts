@@ -4,6 +4,7 @@ import type { ViewConfig } from '../view/ViewHost';
 /** `'scroll'` is the 120Hz technique for Apple's WebKit; `'pointer'` is the standard approach for other browsers. */
 type DriverKind = 'scroll' | 'pointer';
 
+/** How much recent input `velocity` is computed from. */
 interface HistoryConfig {
   /** Number of input samples kept for velocity calculation. Defaults to `32`. */
   capacity?: number;
@@ -21,7 +22,7 @@ interface FullrateSettings {
   samplesPerFrame?: number;
   /** How far ahead of the display refresh (ms) input is read. `scroll` driver only. Defaults to `1`. */
   leadMs?: number;
-  /** How long (ms) `onFrame` keeps being called after release. Defaults to `400`. */
+  /** How long (ms) `onFrame` keeps being called after release. A change applies right away, even to a release already in progress. Defaults to `400`. */
   idleMs?: number;
   /** A release within this distance (CSS pixels) of the press counts as a tap. With `axis: 'either'`, the axis locks once this distance is exceeded. Defaults to `10`. */
   tapSlop?: number;
@@ -116,6 +117,18 @@ function assertBoolean(name: string, value: unknown) {
   }
 }
 
+function assertObject(where: string, value: unknown) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new TypeError(`${where} must be an object: ${shown(value)}`);
+  }
+}
+
+function assertFunction(name: string, value: unknown) {
+  if (typeof value !== 'function') {
+    throw new TypeError(`${name} must be a function: ${shown(value)}`);
+  }
+}
+
 function defined<T extends object>(settings: T | undefined): Partial<T> {
   return Object.fromEntries(
     Object.entries(settings ?? {}).filter(([, value]) => value !== undefined),
@@ -159,6 +172,9 @@ function assertInstance(
 }
 
 function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
+  if (config.history !== undefined) {
+    assertObject('history', config.history);
+  }
   warnUnknown(config, Object.keys(DEFAULT_CONFIG), 'the settings');
   warnUnknown(config.history, Object.keys(DEFAULT_CONFIG.history), 'history');
   const given = defined(config);
@@ -191,7 +207,9 @@ function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
 
 export {
   assertBoolean,
+  assertFunction,
   assertInstance,
+  assertObject,
   assertOneOf,
   defined,
   DEFAULT_CONFIG,

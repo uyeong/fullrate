@@ -2,7 +2,9 @@ import { judge, START } from './gesture';
 import { SampleHistory } from './history';
 import {
   assertBoolean,
+  assertFunction,
   assertInstance,
+  assertObject,
   assertOneOf,
   shown,
   warnUnknown,
@@ -99,8 +101,22 @@ const CHILDLESS = new Set([
   'WBR',
 ]);
 
+function isList(value: unknown) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !(value instanceof Element) &&
+    Symbol.iterator in value
+  );
+}
+
 function entryOf(entry: ElementEntry, where: string) {
   const given: unknown = entry;
+  if (isList(given)) {
+    throw new TypeError(
+      `Add elements to ${where} one element at a time: ${shown(given)}`,
+    );
+  }
   const element =
     typeof given === 'object' && given !== null && !(given instanceof Element)
       ? (given as ElementConfig).element
@@ -142,7 +158,11 @@ function createGroup({
   name,
 }: GroupOptions): GroupHandle {
   const where = `group ${shown(name)}`;
+  assertObject(where, group);
   warnUnknown(group, ['axis', 'pinch', 'elements', 'onFrame'], where);
+  if (group.onFrame !== undefined) {
+    assertFunction(`onFrame of ${where}`, group.onFrame);
+  }
   const listeners = new Set<FrameListener>();
   const watchers = new Set<() => void>();
   const changed = () => {
@@ -338,10 +358,18 @@ function createGroup({
       assertAlive();
       const { element, id = added, axis } = entryOf(entry, where);
       checkedAxis(axis);
+      if (typeof id !== 'string' && typeof id !== 'number') {
+        throw new TypeError(
+          `id of ${where} must be a string or a number: ${shown(id)}`,
+        );
+      }
       if (members.has(element)) {
         throw new Error('Element is already in the group.');
       }
-      if ([...members.values()].some((member) => member.id === id)) {
+      // layout은 id를 객체의 키로 쓰므로, 0과 '0'은 같은 id다.
+      if (
+        [...members.values()].some((member) => String(member.id) === String(id))
+      ) {
         const hint =
           typeof id === 'number'
             ? ' Elements without an id get their insertion order (from 0) as their id, so give ids to all elements or to none.'
@@ -382,6 +410,7 @@ function createGroup({
     },
     configure(settings: GroupSettings) {
       assertAlive();
+      assertObject(`settings of ${where}`, settings);
       warnUnknown(settings, ['axis', 'pinch'], where);
       const axis = checkedAxis(settings.axis);
       const pinch = checkedPinch(settings.pinch);
@@ -409,6 +438,7 @@ function createGroup({
     },
     onFrame(listener) {
       assertAlive();
+      assertFunction(`onFrame of ${where}`, listener);
       listeners.add(listener);
       run();
       return () => {
@@ -433,8 +463,11 @@ function createGroup({
     },
   };
   if (group.elements !== undefined && !Array.isArray(group.elements)) {
+    const hint = isList(group.elements)
+      ? ' Convert a NodeList with Array.from().'
+      : '';
     throw new TypeError(
-      `elements of ${where} must be an array: ${shown(group.elements)}`,
+      `elements of ${where} must be an array: ${shown(group.elements)}.${hint}`,
     );
   }
   try {
@@ -445,7 +478,7 @@ function createGroup({
     handle.destroy();
     throw error;
   }
-  if (group.onFrame) {
+  if (group.onFrame !== undefined) {
     handle.onFrame(group.onFrame);
   }
   return handle;

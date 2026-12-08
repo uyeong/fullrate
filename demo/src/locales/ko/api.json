@@ -57,7 +57,7 @@
   "settings": {
     "driver": "입력과 그리기 방식. `auto`면 Apple의 WebKit에서는 `scroll`, 그 밖의 브라우저에서는 `pointer`를 선택. 실행 중에는 변경 불가",
     "tapSlop": "탭으로 판정하는 최대 이동 거리(CSS 픽셀). `axis: either`에서는 축을 고정하는 기준 거리",
-    "idleMs": "손을 뗀 뒤에도 `onFrame`을 계속 호출하는 시간(ms)",
+    "idleMs": "손을 뗀 뒤에도 `onFrame`을 계속 호출하는 시간(ms). 바꾸면 이미 손을 뗀 뒤의 호출에도 바로 적용",
     "displayHz": "목표 화면 주사율. `scroll` 드라이버가 입력을 읽는 간격의 기준",
     "samplesPerFrame": "한 프레임에 입력을 읽는 횟수. `scroll` 드라이버 전용",
     "leadMs": "화면 갱신(vsync)보다 먼저 입력을 읽는 여유 시간(ms). `scroll` 드라이버 전용",
@@ -76,7 +76,7 @@
   },
   "element": {
     "element": "입력을 받을 요소. `canvas`, `img`, `input`은 사용 불가",
-    "id": "이벤트의 `id`로 제공. 그리기 모듈 `layout`의 키",
+    "id": "문자열이나 숫자. 이벤트의 `id`로 제공. 그리기 모듈 `layout`의 키이므로 `0`과 `'0'`은 같은 `id`",
     "axis": "이 요소만 다른 축으로 입력을 받을 때 지정"
   },
   "scroll": {
@@ -98,7 +98,7 @@
     "addScroll": "스크롤 영역 추가. `config`는 `scrolls[name]`과 같은 형태. 이미 있는 이름이면 오류",
     "removeScroll": "스크롤 영역 제거. 없는 이름이면 오류",
     "configure": "설정 변경. `driver`를 넣으면 `TypeError`. 판정 값은 다음 `pressed` 이벤트부터 적용",
-    "setView": "그리기 설정 지정 또는 변경. `null`이면 그리기 중단. 워커에서 그린 캔버스는 다시 쓸 수 없으므로, 바꿀 때는 새 캔버스 요소를 넘김",
+    "setView": "그리기 설정 지정 또는 변경. `null`이면 그리기 중단. 워커에서 그린 캔버스는 다시 쓸 수 없으므로, 바꿀 때는 새 캔버스 요소를 넘김. 새 그리기 모듈은 `setup`부터 시작하므로 이전 모듈의 상태는 사라짐. 새 설정이 잘못되면 오류를 던지고 그리던 대상을 유지",
     "post": "그리기 모듈에 앱 상태 전달. 보낼 때 복제. 그리기 설정이 없으면 오류",
     "destroy": "그룹, 스크롤 영역, 그리기를 모두 정리. 다시 호출해도 아무 일도 없고, 그 뒤 다른 메서드는 오류를 던짐"
   },
@@ -180,13 +180,16 @@
     "range": "설정 값이 허용 범위를 벗어남(정해진 값이 아닌 `driver`나 `axis`, 0 이하의 `displayHz`, 음수 `tapSlop`, 정수가 아닌 `samplesPerFrame` 등)",
     "configureDriver": "`configure()`에 `driver`를 지정",
     "noChildren": "자식 요소를 그릴 수 없는 요소(`canvas`, `img`, `input` 등)를 그룹에 추가",
-    "duplicate": "같은 이름의 그룹이나 스크롤 영역을 다시 추가, 같은 요소를 다시 추가, 한 그룹 안에서 같은 `id`를 두 요소에 줌",
+    "duplicate": "같은 이름의 그룹이나 스크롤 영역을 다시 추가, 같은 요소를 다시 추가, 한 그룹 안에서 같은 `id`를 두 요소에 줌(`0`과 `'0'`은 같은 `id`)",
     "missing": "없는 이름이나 요소를 조회하거나 제거",
     "postWithoutView": "그리기 설정 없이 `post()`를 호출",
     "reusedCanvas": "워커로 넘긴 캔버스를 다시 그리기 대상으로 정함",
     "notElement": "그룹 요소, 스크롤 영역, `view.canvas`가 요소가 아님(찾지 못한 `querySelector()`가 돌려준 `null` 등)",
     "destroyed": "없앤 `Fullrate`, 또는 뺀 그룹이나 스크롤 영역의 메서드를 호출함",
     "notCloneable": "`post()`, `view.data`, `emit()`에 구조화 복제할 수 없는 값(함수, DOM 요소 등)을 넘김",
-    "notBoolean": "`boost`나 `pinch`가 boolean이 아니거나, `elements`가 배열이 아님"
+    "notBoolean": "`boost`나 `pinch`가 boolean이 아니거나, `elements`가 배열이 아님(`NodeList`는 `Array.from()`으로 바꿈)",
+    "notObject": "설정 전체, `groups`, `scrolls`, `history`, 그룹이나 스크롤 영역의 설정, `configure()`의 인자, `view`가 `null` 같은 객체가 아닌 값",
+    "notFunction": "`onFrame`, `view.load`, `view.worker`, `view.onMessage`가 함수가 아님",
+    "badId": "요소의 `id`가 문자열이나 숫자가 아님"
   }
 }

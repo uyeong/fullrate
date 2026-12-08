@@ -153,7 +153,9 @@ serveView(view);
 - `post()` replaces the value, so the drawing module sees only the latest one. For one-off commands such as a double-tap zoom point, include a counter that increases with each command (for example `{ zoom: { at, seq } }`) and act when the counter changes. For streams such as wheel zoom, send the running total instead of each step.
 - To hit-test things whose positions only the drawing module knows (for example markers under a pan and zoom transform), `post()` the tap point with a counter, test it in the drawing module, and `emit()` the result back.
 - `setView()` takes the `Data` type the `Fullrate` was created with, so drawing modules you swap at runtime must share one `Data` type. Insert the new canvas into the DOM before calling `setView()` so its size can be measured, then remove the old canvas.
-- An element removed from a group disappears from `layout` right away. To keep animating it after removal, such as a card flying off, keep its last area in the drawing module's state.
+- `setView()` starts the new drawing module from `setup` and calls the old one's `destroy`, so state kept in the drawing module (positions, springs, strokes) is lost. Keep what must survive the swap on the main thread and send it again with `view.data`.
+- Adding or removing an element, group, or scroll area redraws right away. An element removed from a group disappears from `layout` in that drawing. To keep animating it after removal, such as a card flying off, keep its last area in the drawing module's state.
+- On a long page, put a canvas inside each component that needs one, so it scrolls with the page. A canvas as tall as the page can exceed the canvas size iOS allows. A `position: fixed` canvas doesn't follow native page scrolling, because the drawing module draws only on input, `post()`, or when `frame` returns true. One `Fullrate` has one drawing target, so use one `Fullrate` per canvas.
 
 ## Split responsibilities
 
@@ -214,10 +216,10 @@ Each `elements` entry is either the element itself or `{ element, id?, axis? }`.
 fullrate throws on invalid requests instead of silently ignoring them. Unknown setting keys, such as a typo like `idleMS`, are ignored with a console warning, so code written for later versions keeps working.
 
 - `RangeError`: a setting is out of range or not a finite number (`driver` other than `'auto'`, `'scroll'`, `'pointer'`; `axis` other than `'x'`, `'y'`, `'both'`, `'either'`; `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs` of 0 or less; negative `tapSlop`, `leadMs`; `samplesPerFrame` or `history.capacity` that isn't a whole number). A setting whose value is `undefined` counts as not given.
-- `TypeError`: passing `driver` to `configure()`; a `boost` or `pinch` that isn't a boolean; `elements` that isn't an array; adding an element that does not render children to a group; passing something that is not an element (such as `null` from `querySelector()`) as a group element, scroll area, or `view.canvas`; passing a value that can't be structured-cloned (such as a function) to `post()`, `view.data`, or `emit()`
-- `Error`: adding a group or scroll area with an existing name again; adding the same element again; giving two elements in a group the same `id`; finding or removing a nonexistent name or element; calling `post()` without a drawing target; setting a canvas that was handed to a worker as a drawing target again; calling a method on a destroyed `Fullrate` or on a group or scroll area handle that was removed (calling `destroy()` again is fine)
+- `TypeError`: passing `driver` to `configure()`; a `boost` or `pinch` that isn't a boolean; `elements` that isn't an array (convert a `NodeList` with `Array.from()`); `null` or another non-object where settings go (the config, `groups`, `scrolls`, `history`, a group's or scroll area's settings, `configure()`, `view`); an `onFrame`, `view.load`, `view.worker`, or `view.onMessage` that isn't a function; an `id` that isn't a string or a number; adding an element that does not render children to a group; passing something that is not an element (such as `null` from `querySelector()`) as a group element, scroll area, or `view.canvas`; passing a value that can't be structured-cloned (such as a function) to `post()`, `view.data`, or `emit()`
+- `Error`: adding a group or scroll area with an existing name again; adding the same element again; giving two elements in a group the same `id` (`0` and `'0'` are the same `id`); finding or removing a nonexistent name or element; calling `post()` without a drawing target; setting a canvas that was handed to a worker as a drawing target again; calling a method on a destroyed `Fullrate` or on a group or scroll area handle that was removed (calling `destroy()` again is fine)
 
-The exceptions are a failed `view.load` and a `setup()` that throws on the main thread: they happen asynchronously, so fullrate logs which one failed to the console and draws nothing instead of throwing. An error thrown by the drawing module in a worker is also logged with a `fullrate:` prefix. If the drawing module's `destroy()` throws, fullrate logs it and still finishes tearing down, including ending the worker.
+The exceptions are a failed `view.load` and a `setup()` that throws: they happen asynchronously, so fullrate logs which one failed to the console and draws nothing instead of throwing. Other errors thrown by the drawing module in a worker are also logged with a `fullrate:` prefix. If the drawing module's `destroy()` throws, fullrate logs it and still finishes tearing down, including ending the worker.
 
 ## Recipes by use case
 
@@ -236,7 +238,7 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 - Receive keyboard input (arrow keys, Home, End, PageUp) on the DOM element and call the same value function.
 - With multiple thumbs (range slider), put a single track element in the group and pick the nearest thumb on press. If you add an element per thumb, the element areas change every time a thumb moves, and it is hard to tell which of overlapping thumbs was pressed.
 - Overlay the DOM thumbs that handle focus and `aria-*` as siblings of the track and give them `pointer-events: none`. Update their position only when the value is decided (on release, on key press) to place them at the value. Then the DOM's `outline` draws the keyboard focus indicator.
-- For a scrubber whose precision depends on how far the pointer is from the track, the value depends on the path. Instead of dividing `offset` by `rect`, add each `moved` event's `delta.x` multiplied by the precision at that moment.
+- For a scrubber whose precision depends on how far the pointer is from the track, the value depends on the path. Instead of dividing `offset` by `rect`, add each `moved` event's `delta.x` multiplied by the precision at that moment. Give it `axis: 'both'`: with `'x'`, vertical drags scroll the page and `offset.y` stays 0.
 - For a rotary dial, give the group `axis: 'both'` and compute the angle of `point` around the dial's center. The previous position of each `moved` is `point - delta`, so adding up the angle differences keeps the dial turning past a full rotation.
 - For a dial limited to an arc (for example 270°), clamp the accumulated angle to that range. Ignore moves within a small radius of the center, where the angle jumps. For a tap on the arc, use the angle of `point`.
 - For a 2D picker such as a color square, compute the value from `point` relative to `rect`, the absolute position, instead of from `offset`, so the value starts where you press.
@@ -261,6 +263,8 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 
 - Decide a tap on `released` with `tap`. For a double-tap, compare the `at` and `point` of two taps on the main thread (for example within 300ms and 30px), then send the zoom point with a counter in `post()`.
 - For a hold, start a timer on `pressed`, and clear it on `released`, on `cancelled`, or when `offset` grows past your threshold. A hold must fire without new input, so use a timer instead of waiting for frames.
+- A hold that doesn't move still ends with `tap: true` on `released`, followed by the browser's `click`. If the hold fired, the app ignores that tap and stops that `click` itself, for example with a flag the `click` handler checks.
+- A group follows one pointer at a time; while one element is pressed, presses on the group's other elements are ignored. Buttons that must be pressed at the same time, such as drum pads, piano keys, or game controls, each need their own group.
 - For nested gestures, such as a swipeable card whose image can be double-tapped and pinched, handle them all in one group with `pinch: true` and decide on release. A pinch is never a tap, and a press that exceeded the slop is a swipe.
 
 ### Sheets and drawers
@@ -308,3 +312,4 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
   - That a tap fires click on the element and a drag does not
   - That `cancelled` arrives when vertical scrolling or the back gesture interrupts a drag
 - To compare, force `driver: 'pointer'` to show the same screen with the standard approach. The default for `driver` is `'auto'`.
+- To try the worker drawing path without an iPhone, force `driver: 'scroll'` in desktop Chrome. Without a touch screen, input still arrives as pointer events, but the canvas is handed to the worker. Check drawing modules there for DOM use and for state that doesn't survive cloning.

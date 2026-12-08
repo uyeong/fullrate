@@ -57,7 +57,7 @@
   "settings": {
     "driver": "How input is read and drawn. With `auto`, fullrate picks `scroll` on Apple's WebKit and `pointer` in other browsers. Can't be changed at runtime.",
     "tapSlop": "Maximum movement, in CSS pixels, that still counts as a tap. With `axis: either`, also the distance at which the axis locks.",
-    "idleMs": "How long, in ms, `onFrame` keeps being called after release.",
+    "idleMs": "How long, in ms, `onFrame` keeps being called after release. A change applies right away, even to a release already in progress.",
     "displayHz": "Target display refresh rate. The `scroll` driver times its input reads from this value.",
     "samplesPerFrame": "Number of input reads per frame. `scroll` driver only.",
     "leadMs": "How far ahead of the display refresh (vsync), in ms, input is read. `scroll` driver only.",
@@ -76,7 +76,7 @@
   },
   "element": {
     "element": "Element that receives input. `canvas`, `img`, and `input` aren't allowed.",
-    "id": "Provided as the event's `id`, and used as the key in the drawing module's `layout`.",
+    "id": "A string or a number. Provided as the event's `id`, and used as the key in the drawing module's `layout`, so `0` and `'0'` are the same `id`.",
     "axis": "Set this to give this element a different input axis from its group."
   },
   "scroll": {
@@ -98,7 +98,7 @@
     "addScroll": "Adds a scroll area. `config` has the same shape as `scrolls[name]`. Throws if the name is already taken.",
     "removeScroll": "Removes a scroll area. Throws if the name doesn't exist.",
     "configure": "Changes settings. Throws a `TypeError` if `driver` is included. Gesture thresholds take effect from the next `pressed` event.",
-    "setView": "Sets or replaces the drawing settings. Pass `null` to stop drawing. A canvas drawn in a worker can't be drawn on again; pass a new canvas element to replace it.",
+    "setView": "Sets or replaces the drawing settings. Pass `null` to stop drawing. A canvas drawn in a worker can't be drawn on again; pass a new canvas element to replace it. The new drawing module starts from `setup`, so state kept in the old one is lost. If the new settings are invalid, this throws and keeps the current drawing.",
     "post": "Sends app state to the drawing module. The value is copied when sent. Throws if no drawing settings are set.",
     "destroy": "Tears down all groups, scroll areas, and drawing. Calling it again does nothing; other methods throw afterwards."
   },
@@ -180,13 +180,16 @@
     "range": "A setting is out of range (an unknown `driver` or `axis`, a `displayHz` of 0 or less, a negative `tapSlop`, a `samplesPerFrame` that isn't a whole number, and so on)",
     "configureDriver": "`driver` is passed to `configure()`",
     "noChildren": "An element that can't render children (`canvas`, `img`, `input`, and so on) is added to a group",
-    "duplicate": "A group or scroll area is added again under an existing name, the same element is added twice, or two elements in a group share an `id`",
+    "duplicate": "A group or scroll area is added again under an existing name, the same element is added twice, or two elements in a group share an `id` (`0` and `'0'` are the same `id`)",
     "missing": "A name or element that doesn't exist is looked up or removed",
     "postWithoutView": "`post()` is called without drawing settings",
     "reusedCanvas": "A canvas that was handed to a worker is set as a drawing target again",
     "notElement": "A group element, scroll area, or `view.canvas` is not an element, such as `null` from a `querySelector()` that found nothing",
     "destroyed": "A method is called on a destroyed `Fullrate`, or on a group or scroll area that was removed",
     "notCloneable": "`post()`, `view.data`, or `emit()` gets a value that can't be structured-cloned, such as a function or a DOM element",
-    "notBoolean": "`boost` or `pinch` isn't a boolean, or `elements` isn't an array"
+    "notBoolean": "`boost` or `pinch` isn't a boolean, or `elements` isn't an array (convert a `NodeList` with `Array.from()`)",
+    "notObject": "The config, `groups`, `scrolls`, `history`, a group's or scroll area's settings, the argument of `configure()`, or `view` is `null` or another non-object",
+    "notFunction": "`onFrame`, `view.load`, `view.worker`, or `view.onMessage` isn't a function",
+    "badId": "An element's `id` isn't a string or a number"
   }
 }

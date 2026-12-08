@@ -1330,6 +1330,108 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         /elements of group 'sheet' must be an array/,
       ],
       [
+        '객체가 아닌 설정을 알린다',
+        () => new Fullrate(null as never),
+        TypeError,
+        /config must be an object: null/,
+      ],
+      [
+        '객체가 아닌 groups를 알린다',
+        () => new Fullrate({ groups: null as never }),
+        TypeError,
+        /groups must be an object/,
+      ],
+      [
+        '객체가 아닌 scrolls를 알린다',
+        () => new Fullrate({ scrolls: null as never }),
+        TypeError,
+        /scrolls must be an object/,
+      ],
+      [
+        '객체가 아닌 history를 알린다',
+        () => new Fullrate({ history: null as never }),
+        TypeError,
+        /history must be an object/,
+      ],
+      [
+        '객체가 아닌 그룹 설정을 알린다',
+        (fullrate) => fullrate.addGroup('sheet', null as never),
+        TypeError,
+        /group 'sheet' must be an object/,
+      ],
+      [
+        '객체가 아닌 스크롤 영역 설정을 알린다',
+        (fullrate) => fullrate.addScroll('list', null as never),
+        TypeError,
+        /scroll area 'list' must be an object/,
+      ],
+      [
+        'configure에 넘긴 객체가 아닌 값을 알린다',
+        (fullrate) => fullrate.configure(null as never),
+        TypeError,
+        /settings must be an object/,
+      ],
+      [
+        '그룹의 configure에 넘긴 객체가 아닌 값을 알린다',
+        (fullrate) => fullrate.group('tabs').configure(null as never),
+        TypeError,
+        /settings of group 'tabs' must be an object/,
+      ],
+      [
+        '그룹 설정의 함수가 아닌 onFrame을 알린다',
+        (fullrate) => fullrate.addGroup('sheet', { onFrame: 3 as never }),
+        TypeError,
+        /onFrame of group 'sheet' must be a function/,
+      ],
+      [
+        '그룹의 onFrame에 넘긴 함수가 아닌 값을 알린다',
+        (fullrate) => fullrate.group('tabs').onFrame(3 as never),
+        TypeError,
+        /onFrame of group 'tabs' must be a function/,
+      ],
+      [
+        '스크롤 영역 설정의 함수가 아닌 onFrame을 알린다',
+        (fullrate) =>
+          fullrate.addScroll('list', {
+            element: element(),
+            onFrame: 3 as never,
+          }),
+        TypeError,
+        /onFrame of scroll area 'list' must be a function/,
+      ],
+      [
+        '문자열이나 숫자가 아닌 id를 알린다',
+        (fullrate) =>
+          fullrate.group('tabs').add({ element: element(), id: {} as never }),
+        TypeError,
+        /id of group 'tabs' must be a string or a number/,
+      ],
+      [
+        '숫자 id와 같은 문자열 id는 layout에서 같은 키이므로 겹친다고 알린다',
+        (fullrate) =>
+          fullrate.addGroup('more', {
+            elements: [element(), { element: element(), id: '0' }],
+          }),
+        Error,
+        /already has id '0'/,
+      ],
+      [
+        'elements에 NodeList를 넘기면 Array.from을 알린다',
+        (fullrate) =>
+          fullrate.addGroup('sheet', {
+            elements: document.querySelectorAll('div') as never,
+          }),
+        TypeError,
+        /Array\.from/,
+      ],
+      [
+        'add에 요소 목록을 넘기면 하나씩 넘기라고 알린다',
+        (fullrate) =>
+          fullrate.group('tabs').add(document.querySelectorAll('div') as never),
+        TypeError,
+        /one element at a time/,
+      ],
+      [
         '명시한 숫자 id가 순번 id와 겹치면 그 까닭을 알린다',
         (fullrate) =>
           fullrate.addGroup('more', {

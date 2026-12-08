@@ -1,5 +1,10 @@
 import { fit, notCloneable } from './spec';
-import { assertInstance, warnUnknown } from '../config/config';
+import {
+  assertFunction,
+  assertInstance,
+  assertObject,
+  warnUnknown,
+} from '../config/config';
 
 import type {
   ViewFrame,
@@ -175,12 +180,19 @@ function copied(data: unknown) {
 }
 
 function assertViewable(config: ViewConfig) {
+  assertObject('view', config);
   assertInstance(
     config.canvas,
     HTMLCanvasElement,
     'a canvas element',
     'view.canvas',
   );
+  assertFunction('view.load', config.load);
+  for (const name of ['worker', 'onMessage'] as const) {
+    if (config[name] !== undefined) {
+      assertFunction(`view.${name}`, config[name]);
+    }
+  }
   if (handedOff.has(config.canvas)) {
     throw new Error(
       "This canvas was handed to a worker and can't be drawn on again. Pass a new canvas element.",

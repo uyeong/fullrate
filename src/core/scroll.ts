@@ -1,4 +1,5 @@
 import { SampleHistory } from './history';
+import { assertFunction } from '../config/config';
 
 import type { FrameClock } from './clock';
 import type { ResolvedConfig } from '../config/config';
@@ -17,6 +18,7 @@ interface ScrollReading {
 
 interface ScrollOptions {
   config: ResolvedConfig;
+  where: string;
   clock: FrameClock;
   scroll: ScrollConfig;
   read: () => ScrollReading;
@@ -25,12 +27,16 @@ interface ScrollOptions {
 
 // Apple의 WebKit은 scroll 이벤트를 60Hz로 보내지만, scroll 드라이버의 시계는 그 사이에도 120Hz로 읽는다.
 function createScroll({
+  where,
   config,
   clock,
   scroll,
   read,
   listen,
 }: ScrollOptions): ScrollHandle {
+  if (scroll.onFrame !== undefined) {
+    assertFunction(`onFrame of ${where}`, scroll.onFrame);
+  }
   const listeners = new Set<ScrollListener>();
   const history = new SampleHistory(
     config.history.capacity,
@@ -78,6 +84,7 @@ function createScroll({
           'This scroll area was removed, or its Fullrate was destroyed.',
         );
       }
+      assertFunction(`onFrame of ${where}`, listener);
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -93,7 +100,7 @@ function createScroll({
       removed = true;
     },
   };
-  if (scroll.onFrame) {
+  if (scroll.onFrame !== undefined) {
     handle.onFrame(scroll.onFrame);
   }
   return handle;

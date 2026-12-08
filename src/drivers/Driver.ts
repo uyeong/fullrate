@@ -5,7 +5,7 @@ import type { FrameClock } from '../core/clock';
 type Axis = 'x' | 'y' | 'both' | 'either';
 /** The axis locked under `axis: 'either'`. */
 type Lock = 'x' | 'y';
-/** An element's `id`. Elements without an explicit `id` get their insertion order (a number). */
+/** An element's `id`. Elements without an explicit `id` get their insertion order (a number). A number and a string that read the same, such as `0` and `'0'`, are the same id. */
 type ControllerId = string | number;
 
 /** A position or distance in CSS pixels. */
@@ -28,6 +28,7 @@ interface Rect {
   height: number;
 }
 
+/** An element with its own `id` or `axis`. */
 interface ElementConfig {
   /** The element that receives input. */
   element: HTMLElement;
@@ -43,13 +44,18 @@ type ElementEntry = HTMLElement | ElementConfig;
 /** Called with each frame. Register it with `onFrame` in a group's settings or with `group(name).onFrame()`. */
 type FrameListener = (frame: Frame) => void;
 
+/** Group settings that `group(name).configure()` can change. Changes take effect from the next `pressed` event. */
 interface GroupSettings {
   /** Defaults to `'both'`. */
   axis?: Axis;
-  /** Defaults to `false`. When enabled, a second pointer is tracked as a pinch. The `scroll` driver reads pinches from touch events, so on iOS they update 60 times per second. */
+  /**
+   * Defaults to `false`. When enabled, a second pointer on the group's elements is tracked as a pinch. The `scroll` driver reads pinches from touch events, so on iOS they update 60 times per second.
+   * If the first pointer lifts first, the press ends with `released` and the remaining pointer isn't followed.
+   */
   pinch?: boolean;
 }
 
+/** A group's settings, in the shape of both `groups[name]` and `addGroup(name, group)`. */
 interface GroupConfig extends GroupSettings {
   /** Elements that receive input. */
   elements?: ElementEntry[];
@@ -180,8 +186,10 @@ interface ScrollFrame {
   max: Point;
 }
 
+/** Called with each scroll frame. Register it with `onFrame` in a scroll area's settings or with `scroll(name).onFrame()`. */
 type ScrollListener = (frame: ScrollFrame) => void;
 
+/** A scroll area's settings, in the shape of both `scrolls[name]` and `addScroll(name, scroll)`. */
 interface ScrollConfig {
   /** The scroll area whose position is read. */
   element: HTMLElement;
