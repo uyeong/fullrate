@@ -24,7 +24,7 @@ function phoneUrl() {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const origin =
     local && __DEMO_LAN_ORIGIN__ ? __DEMO_LAN_ORIGIN__ : location.origin;
-  return `${origin}/${location.hash}`;
+  return `${origin}${location.pathname}${location.hash}`;
 }
 
 // 표준 방식으로 도는 데스크톱에서는 두 점이 같이 움직여, 차이를 볼 수 있는 기기로 옮겨 가게 한다.
