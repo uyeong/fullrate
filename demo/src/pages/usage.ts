@@ -108,7 +108,7 @@ const usage: Page = {
       <p>모든 설정 옵션과 기본값, 메서드, 이벤트 필드는 <a href="#/api">API</a>를 참고합니다.</p>
 
       <h2>지원 환경</h2>
-      <p>데스크톱은 최신 브라우저, iOS는 16.0 이상, Android는 9.0 이상을 지원합니다. iOS 16.0~16.3에는 <code>transferControlToOffscreen</code>이 없어 메인 스레드에서 그립니다.</p>
+      <p>120Hz 기법은 iOS 16.4 이상부터, 표준 방식은 데스크톱의 최신 브라우저, iOS 16.0 이상, Android 9.0 이상을 지원합니다. iOS 16.0~16.3에서는 입력만 120Hz로 읽고, <code>transferControlToOffscreen</code>이 없어 그리기는 메인 스레드에서 60FPS로 합니다.</p>
     `;
     root.append(doc);
     return () => {};
