@@ -420,7 +420,7 @@ const api: Page = {
         'frame',
         '프레임과 이벤트',
         p(
-          'Fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 부르고, 손을 뗀 뒤에도 `idleMs` 동안 더 부른다. 끌고 난 뒤에는 요소에 click이 가지 않는다. 탭이면 click이 간다. 키보드로 일어난 click은 막지 않는다.',
+          'fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 부르고, 손을 뗀 뒤에도 `idleMs` 동안 더 부른다. 끌고 난 뒤에는 요소에 click이 가지 않는다. 탭이면 click이 간다. 키보드로 일어난 click은 막지 않는다.',
         ) +
           '<h3>Frame</h3>' +
           FRAME +

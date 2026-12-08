@@ -83,7 +83,7 @@ const usage: Page = {
       ${block(DECLARE)}
 
       <h2>프레임과 이벤트</h2>
-      <p>Fullrate는 누르는 동안 화면 주사율에 맞춰 <code>onFrame</code>을 부르고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 부른다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담는다.</p>
+      <p>fullrate는 누르는 동안 화면 주사율에 맞춰 <code>onFrame</code>을 부르고, 손을 뗀 뒤에도 <code>idleMs</code> 동안 더 부른다. 프레임은 지난 프레임 뒤에 쌓인 이벤트와 지금 누르고 있는 요소의 상태를 함께 담는다.</p>
       <div class="table-scroll"><table>
         <thead><tr><th>이벤트</th><th>뜻</th><th>더 담는 값</th></tr></thead>
         <tbody>
