@@ -179,12 +179,14 @@ function showcasePage(showcase: Showcase, path: string): Page {
       };
       const controls = document.createElement('div');
       controls.className = 'controls';
-      controls.append(createModeSwitch(start));
+      const modes = createModeSwitch(start);
+      controls.append(modes.element);
       root.append(header, controls, frame, code, pager(path));
       const meter = createMeter(controls);
       let unmount = mount(savedMode());
       return () => {
         unmount();
+        modes.destroy();
         meter.destroy();
       };
     },

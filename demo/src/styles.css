@@ -783,6 +783,7 @@ pre code {
 }
 
 .modes {
+  position: relative;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -791,7 +792,17 @@ pre code {
   border: 1px solid var(--line);
 }
 
+/* 선택 표시는 캔버스에 fullrate로 그리고, 글자는 그 위의 버튼이 보여 준다. */
+.modes canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .modes button {
+  position: relative;
   height: 32px;
   padding: 0 12px;
   border: 0;
@@ -804,14 +815,17 @@ pre code {
   cursor: pointer;
 }
 
-.modes button:hover {
+.modes:not([data-dragging]) button:hover {
   color: var(--ink);
 }
 
-.modes button[aria-pressed='true'] {
-  background: var(--surface-2);
+.modes button[data-active] {
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.modes button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* 사용법 */

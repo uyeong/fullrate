@@ -183,7 +183,7 @@ const home: Page = {
       meter.driver(demo.driver);
     });
     const controls = element('div', 'controls');
-    controls.append(modes);
+    controls.append(modes.element);
     demoWindow.append(stage);
     landing.append(controls, demoWindow, note);
     root.append(hero, landing, features());
@@ -192,6 +192,7 @@ const home: Page = {
     meter.driver(demo.driver);
     return () => {
       demo.destroy();
+      modes.destroy();
       meter.destroy();
     };
   },
