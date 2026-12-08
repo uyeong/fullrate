@@ -22,7 +22,6 @@ const config = defineConfig({
       fileName: (_format, entryName) => `${entryName}.js`,
     },
     sourcemap: true,
-    // 라이브러리는 이름을 줄이지 않고 내보낸다. 줄이는 일은 쓰는 쪽 번들러가 한다.
     minify: false,
   },
 });
