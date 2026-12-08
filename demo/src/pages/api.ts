@@ -390,7 +390,7 @@ const api: Page = {
         'config',
         '설정',
         p(
-          '`new Fullrate(config)`에 넘깁니다. 값을 지정하지 않으면 기본값을 사용합니다. `driver`를 뺀 값은 실행 중에 `configure()`로 바꿉니다. 고른 드라이버는 만든 뒤 `fullrate.driver`(`scroll` 또는 `pointer`)로 읽습니다.',
+          '설정은 `new Fullrate(config)`의 `config`로 넘깁니다. 값을 지정하지 않으면 기본값을 사용합니다. `driver`를 제외한 설정은 실행 중에도 `configure()`로 바꿀 수 있습니다. fullrate가 선택한 드라이버는 `fullrate.driver`(`scroll` 또는 `pointer`)로 확인합니다.',
         ) +
           SETTINGS +
           '<h3>그룹(<code>groups[name]</code>)</h3>' +
