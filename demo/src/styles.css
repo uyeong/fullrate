@@ -350,7 +350,6 @@ pre code {
 
 .race {
   min-height: 360px;
-  touch-action: none;
 }
 
 .race-label {

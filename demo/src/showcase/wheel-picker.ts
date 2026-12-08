@@ -25,6 +25,8 @@ const GLIDE = 3.5;
 const FAST = 1600;
 // 끝을 넘은 자리에서 끝 항목으로 돌아올 때 쓰는 스프링 세기. SNAP보다 단단해 빨리 제자리를 잡는다.
 const EDGE = 24;
+// 끝 너머로 튕겼을 때 끝을 지나치는 최대 거리(CSS 픽셀)
+const BOUNCE = 30;
 // 누를 때 휠이 이보다 빠르게 돌고 있었으면, 그 탭은 항목 선택이 아니라 멈춤으로 본다.
 const MOVING = 40;
 const INITIAL = 9;
@@ -140,8 +142,19 @@ const showcase: Showcase = {
           SNAP - (SNAP - GLIDE) * Math.min(1, Math.abs(velocity) / FAST);
         // 임계 감쇠 스프링은 velocity / omega만큼 앞에서 멈추면 감속만 하고 되돌지 않는다.
         // 그 자리에서 가장 가까운 항목을 고르면, 감속하다가 그 항목에 맞춰 서는 움직임이 된다.
-        const target = indexAt(position + velocity / omega);
-        settle(position, velocity, target, omega, event.at);
+        const projected = position + velocity / omega;
+        const last = (COUNT - 1) * ROW;
+        if (projected < 0 || projected > last) {
+          // 끝 너머로 튕기면 끝 항목을 목표로 단단한 스프링을 쓴다. 속도에 상한을 둬,
+          // 끝을 BOUNCE만큼만 지나쳤다가 바로 제자리를 잡게 한다.
+          const target = projected < 0 ? 0 : COUNT - 1;
+          const distance = Math.abs(target * ROW - position);
+          const limit = EDGE * distance + EDGE * Math.E * BOUNCE;
+          const capped = Math.max(-limit, Math.min(limit, velocity));
+          settle(position, capped, target, EDGE, event.at);
+          continue;
+        }
+        settle(position, velocity, indexAt(projected), omega, event.at);
       }
       if (pointer) {
         show(indexAt(rubber(data.base - pointer.offset.y)));
