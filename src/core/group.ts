@@ -63,6 +63,25 @@ interface Active {
   history: SampleHistory;
 }
 
+// scroll 드라이버는 요소 안에 오버레이를 붙인다. 자식을 그리지 않는 요소에는 붙일 수 없으므로,
+// 두 드라이버가 같은 약속을 지키게 처음부터 받지 않는다.
+const CHILDLESS = new Set([
+  'AREA',
+  'AUDIO',
+  'BR',
+  'CANVAS',
+  'EMBED',
+  'HR',
+  'IFRAME',
+  'IMG',
+  'INPUT',
+  'OBJECT',
+  'SELECT',
+  'TEXTAREA',
+  'VIDEO',
+  'WBR',
+]);
+
 function entryOf(entry: ElementEntry) {
   return 'element' in entry ? entry : { element: entry };
 }
@@ -212,6 +231,11 @@ function createGroup({
       const { element, id = added, axis } = entryOf(entry);
       if (members.has(element)) {
         throw new Error('이미 그룹에 넣은 요소다.');
+      }
+      if (CHILDLESS.has(element.tagName)) {
+        throw new TypeError(
+          `자식을 그리지 않는 요소(${element.tagName.toLowerCase()})는 넣을 수 없다. div 같은 요소로 감싸서 넣는다.`,
+        );
       }
       const member: Member = {
         element,

@@ -105,9 +105,10 @@ function cancel(el: HTMLElement, x: number, y: number) {
 }
 
 // 브라우저가 탭 뒤에 보내는 click이다. scroll 드라이버에서는 요소를 덮은 오버레이가 받는다.
+// 포인터로 일어난 click은 detail이 1 이상이다. 키보드로 일어난 click은 0이다.
 function click(el: HTMLElement) {
   surfaceOf(el).dispatchEvent(
-    new MouseEvent('click', { bubbles: true, cancelable: true }),
+    new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
   );
 }
 
@@ -316,6 +317,20 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       release(dms, 100, 50);
       click(dms);
       expect(onClick).toHaveBeenCalledTimes(1);
+    });
+    it('손을 뗀 위치가 마지막으로 움직인 위치와 다르면 moved를 먼저 알리고, released의 offset은 그 moved와 같다', () => {
+      const dms = element();
+      const { onFrame, events } = recorder();
+      new Fullrate({
+        groups: { tabs: { axis: 'x', elements: [dms], onFrame } },
+      });
+      drag(dms, 100, 130, 10);
+      release(dms, 145, 50);
+      advance(FRAME_MS);
+      const last = events().slice(-2);
+      expect(last.map((event) => event.kind)).toEqual(['moved', 'released']);
+      expect(last[1]?.offset).toEqual(last[0]?.offset);
+      expect(last[1]?.offset).toEqual({ x: 45, y: 0 });
     });
     it('끈 뒤에는 요소에 click이 가지 않는다', () => {
       const dms = element();
@@ -783,6 +798,17 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       const fullrate = new Fullrate({ groups: { tabs: {} } });
       expect(() => fullrate.addGroup('tabs')).toThrow(Error);
     });
+    it.each(['canvas', 'img', 'input', 'video'])(
+      '자식을 그릴 수 없는 요소(%s)를 넣으면 오류로 알린다',
+      (tag) => {
+        const el = document.createElement(tag);
+        document.body.append(el);
+        const fullrate = new Fullrate();
+        expect(() =>
+          fullrate.addGroup('pad', { elements: [el as HTMLElement] }),
+        ).toThrow(TypeError);
+      },
+    );
     it('이미 넣은 요소를 다시 넣거나, 넣지 않은 요소를 빼면 오류로 알린다', () => {
       const el = element();
       const fullrate = new Fullrate({ groups: { tabs: { elements: [el] } } });

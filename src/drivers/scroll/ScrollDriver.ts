@@ -165,6 +165,7 @@ function listenTouch(
   const dpr = window.devicePixelRatio || 1;
   const overlay = createOverlay(axis, dpr);
   const position = element.style.position;
+  const isolation = element.style.isolation;
   let tracking: Tracking | null = null;
   // 탭이면 다음 click을 아래 요소로 넘기고, 끌었으면 버린다. null이면 이 오버레이가 만든 click이 아니다.
   let pendingClick: Point | false | null = null;
@@ -264,6 +265,8 @@ function listenTouch(
   if (getComputedStyle(element).position === 'static') {
     element.style.position = 'relative';
   }
+  // 오버레이의 z-index가 요소 밖으로 새지 않게 요소가 쌓임 맥락을 만든다. 그래야 위에 겹친 형제 요소를 덮지 않는다.
+  element.style.isolation = 'isolate';
   element.append(overlay);
   center(overlay, dpr);
   overlay.addEventListener('touchstart', onStart, { passive: true });
@@ -285,6 +288,7 @@ function listenTouch(
     loop.stopReading(read);
     overlay.remove();
     element.style.position = position;
+    element.style.isolation = isolation;
   };
 }
 

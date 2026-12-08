@@ -62,9 +62,10 @@ function coalesce(event: PointerEvent, samples: PointerEvent[]) {
   return event;
 }
 
-function click(el: HTMLElement) {
+// 포인터로 일어난 click은 detail이 1 이상이고, 키보드로 일어난 click은 0이다.
+function click(el: HTMLElement, detail = 1) {
   el.dispatchEvent(
-    new MouseEvent('click', { bubbles: true, cancelable: true }),
+    new MouseEvent('click', { bubbles: true, cancelable: true, detail }),
   );
 }
 
@@ -276,6 +277,19 @@ describe('pointer 드라이버: 끈 뒤의 click 막기', () => {
     pointer('pointerup', el, 100, 50);
     click(el);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+  it('끈 직후라도 키보드로 일어난 click(detail 0)은 막지 않는다', () => {
+    const tabs = new Fullrate().addGroup('tabs');
+    const el = element();
+    tabs.add(el);
+    const onClick = vi.fn();
+    el.addEventListener('click', onClick);
+    dragAndRelease(el);
+    click(el, 0);
+    click(el);
+    // 키보드 click은 요소에 가고, 끈 뒤 브라우저가 보낸 포인터 click은 그대로 막는다.
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0]?.[0]).toMatchObject({ detail: 0 });
   });
   it('끈 뒤 click이 오지 않고 시간이 지나면, 그 뒤의 click은 요소에 간다', () => {
     const tabs = new Fullrate().addGroup('tabs');

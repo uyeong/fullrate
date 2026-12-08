@@ -39,7 +39,11 @@ function guardClick(doc: Document) {
     doc.removeEventListener('click', swallow, true);
     doc.removeEventListener('pointerdown', release, true);
   };
-  const swallow = (event: Event) => {
+  // 키보드로 일어난 click은 detail이 0이다. 끈 동작과 상관없는 click이므로 막지 않는다.
+  const swallow = (event: MouseEvent) => {
+    if (event.detail === 0) {
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     release();

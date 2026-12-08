@@ -244,6 +244,17 @@ describe('scroll 드라이버: click과 접근성', () => {
     expect(overlay.getAttribute('aria-hidden')).toBe('true');
     expect(overlay.tabIndex).toBe(-1);
   });
+  it('요소가 쌓임 맥락을 만들게 해, 오버레이가 요소 밖의 형제 요소를 덮지 않게 하고 빼면 되돌린다', () => {
+    const el = element();
+    el.style.isolation = 'auto';
+    const fullrate = new Fullrate({
+      driver: 'scroll',
+      groups: { tabs: { elements: [el] } },
+    });
+    expect(el.style.isolation).toBe('isolate');
+    fullrate.group('tabs').remove(el);
+    expect(el.style.isolation).toBe('auto');
+  });
   it('그룹에서 요소를 빼면 오버레이를 없애고 요소의 position을 되돌린다', () => {
     const el = element();
     const fullrate = new Fullrate({
@@ -328,7 +339,9 @@ describe('scroll 드라이버: 마우스와 펜', () => {
     advance(FRAME_MS);
     mouse('pointermove', el, 160, 50);
     mouse('pointerup', el, 160, 50);
-    el.click();
+    el.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+    );
     expect(onClick).not.toHaveBeenCalled();
   });
   it('터치 화면 기기에서도 오버레이에 온 마우스와 펜 입력을 받는다', () => {
