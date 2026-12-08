@@ -21,19 +21,19 @@ import type {
 
 interface ViewConfig<Data = unknown> {
   canvas: HTMLCanvasElement;
-  /** 메인 스레드에서 그릴 때 그리기 모듈을 가져온다. 예: async () => (await import('./draw')).view */
+  /** Loads the drawing module when drawing on the main thread. Example: `async () => (await import('./draw')).view` */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   load: () => Promise<ViewSpec<any, Data>>;
   /**
-   * 워커에서 그릴 때 워커를 만든다. 워커 파일은 serveView()를 호출한다.
-   * 번들러는 new URL(..., import.meta.url)이 코드에 그대로 있어야 워커 파일을 만들므로, 앱이 직접 만든다.
+   * Creates the worker when drawing in a worker. The worker file calls `serveView()`.
+   * Bundlers only emit the worker file when `new URL(..., import.meta.url)` appears literally in your code, so the app creates the worker itself.
    */
   worker?: () => Worker;
-  /** 그리기 모듈이 context.emit()으로 보낸 값을 받는다. */
+  /** Receives values the drawing module sends with `context.emit()`. */
   onMessage?: (message: unknown) => void;
   /**
-   * 처음 그릴 때 넘길 data다. post()와 같은 값이고, 선언할 때 복제한다.
-   * 타입은 load가 돌려주는 그리기 모듈에서 정하고, 이 값은 그 타입에 맞는지만 검사한다.
+   * `data` passed for the first draw. Same as `post()`, and copied when declared.
+   * The type comes from the drawing module returned by `load`; this value is only checked against it.
    */
   data?: NoInfer<Data>;
 }

@@ -1,34 +1,36 @@
 ---
 name: fullrate
-description: iOS Safari와 WKWebView처럼 렌더링을 60FPS로 묶는 Apple의 WebKit에서, 포인터(터치, 마우스, 펜)를 따라 움직이는 UI(탭 바, 슬라이더, 시트, 카드, 그리기 캔버스 등)를 120Hz로 만들 때 쓴다. 그룹, 그리기 모듈, 스크롤 읽기 가운데 무엇을 쓸지 고르는 기준과 이벤트 계약, API, 사용처별 구현 방법, 함정을 담는다.
+description: "Use when building UI that follows the pointer (touch, mouse, pen), such as tab bars, sliders, sheets, cards, and drawing canvases, at 120Hz on Apple's WebKit, which caps rendering at 60FPS (iOS Safari, WKWebView). Covers how to choose between groups, the drawing module, and scroll reading, plus the event contract, API, per-use-case recipes, and pitfalls. Korean keywords: 탭 바, 바텀 시트, 슬라이더, 캐러셀, 카드 스와이프, 그리기 캔버스, 120Hz, 60FPS, 주사율."
 ---
 
 # fullrate
 
-fullrate는 터치, 마우스, 펜 입력과 캔버스 그리기를 기기의 화면 주사율 그대로 처리하는 모듈이다. Apple의 WebKit은 rAF와 렌더링 업데이트를 1초에 60번으로 묶는다. fullrate는 이 환경에서 투명한 스크롤 영역으로 입력을 1초에 최대 120번 읽고, 워커의 `OffscreenCanvas`로 그린다. 다른 브라우저에서는 포인터 이벤트와 rAF를 그대로 쓴다. 코드는 환경과 상관없이 하나다.
+A Korean version of this document is in [SKILL.ko.md](./SKILL.ko.md).
 
-공개 API의 약속은 타입 선언(`node_modules/fullrate/dist/index.d.ts`)의 주석에 있고, 설정과 메서드는 이 문서의 [API 요약](#api-요약)에 모았다. 소개와 예제는 `node_modules/fullrate/README.md`에, 데모와 API 페이지는 https://uyeong.github.io/fullrate/ 에 있다.
+fullrate is a module that handles touch, mouse, and pen input and canvas drawing at the device's full display refresh rate. Apple's WebKit caps rAF and rendering updates at 60 per second. In that environment, fullrate reads input up to 120 times per second through a transparent scroll area and draws with `OffscreenCanvas` in a worker. In other browsers, it uses pointer events and rAF as is. Your code is the same regardless of environment.
 
-## 언제 쓰는가
+The contracts of the public API live in the comments of the type declarations (`node_modules/fullrate/dist/index.d.ts`); settings and methods are collected in this document's [API summary](#api-summary). The introduction and examples are in `node_modules/fullrate/README.md`, and the demo and API pages are at https://uyeong.github.io/fullrate/ .
 
-- 포인터를 따라 움직이는 UI가 iPhone에서 60FPS로 끊겨 보일 때 쓴다. 탭 바의 선택 표시, 슬라이더 손잡이, 카드 끌기, 그리기 캔버스가 해당한다.
-- 네이티브 스크롤(scroll snap 시트, 서랍, 목록)은 끌기, 관성, 스냅을 브라우저가 처리하므로 그대로 둔다. 그 스크롤 위치에 맞춰 다른 것을 움직일 때만 `scrolls`로 위치를 읽는다.
-- CSS 전환이나 Web Animations로 끝나는 움직임에는 쓰지 않는다. 컴포지터가 이미 화면 주사율로 돌리기 때문이다.
+## When to use
 
-## 무엇으로 받고 무엇으로 그릴지 고른다
+- Use it when UI that follows the pointer looks choppy at 60FPS on iPhone. This covers a tab bar's selection indicator, slider thumbs, card dragging, and drawing canvases.
+- Leave native scrolling (scroll snap sheets, drawers, lists) alone, because the browser handles its drag, momentum, and snapping. Read its position with `scrolls` only when you move something else in sync with that scroll position.
+- Do not use it for motion that finishes as a CSS transition or Web Animation. The compositor already runs those at the display refresh rate.
 
-| 상황                                               | 입력      | 그리기                                       |
-| -------------------------------------------------- | --------- | -------------------------------------------- |
-| 포인터를 따라가는 표시(선택 표시, 손잡이, 카드)    | `groups`  | `view`(캔버스)                               |
-| 네이티브 스크롤에 맞춰 움직이는 배경, 딤드, 머리글 | `scrolls` | `view`(캔버스)                               |
-| 판정만 필요하고 그리는 것은 DOM이면 되는 UI        | `groups`  | 없음. `onFrame`에서 DOM을 고친다             |
-| 선을 쌓아 가는 그림판, 게임                        | `groups`  | `view`. 상태와 움직임을 그리기 모듈이 갖는다 |
+## Choose how to read input and how to draw
 
-DOM을 고쳐 그리면 Apple의 WebKit에서는 60FPS에 머문다. 120FPS가 필요하면 움직이는 부분을 캔버스로 그린다. 글자, 버튼, 보조 기술용 정보는 DOM에 남긴다.
+| Situation                                                         | Input     | Drawing                                                  |
+| ----------------------------------------------------------------- | --------- | -------------------------------------------------------- |
+| Indicators that follow the pointer (selection, thumb, card)       | `groups`  | `view` (canvas)                                          |
+| Backgrounds, dimming, headers that move with native scroll        | `scrolls` | `view` (canvas)                                          |
+| UI that only needs to decide a result and can render with the DOM | `groups`  | None. Update the DOM in `onFrame`                        |
+| Paint apps that accumulate strokes, games                         | `groups`  | `view`. The drawing module owns the state and the motion |
 
-## 기본 형태
+Drawing by updating the DOM stays at 60FPS on Apple's WebKit. If you need 120FPS, draw the moving parts to a canvas. Keep text, buttons, and assistive technology information in the DOM.
 
-필요한 것은 모두 `new Fullrate(config)`에서 선언한다. 메서드는 나중에 더하거나 실행 중에 바꿀 때만 쓴다. 메서드에는 처음 선언할 때와 같은 형태의 값을 넘긴다. 예를 들어 `addGroup(name, groupConfig)`의 `groupConfig`는 `groups[name]`에 쓰는 값과 같다.
+## Basic shape
+
+Declare everything you need in `new Fullrate(config)`. Use methods only to add things later or change them at runtime. Pass methods values of the same shape as the initial declaration. For example, `groupConfig` in `addGroup(name, groupConfig)` is the same value you would write in `groups[name]`.
 
 ```ts
 import { Fullrate } from 'fullrate';
@@ -57,35 +59,36 @@ const fullrate = new Fullrate({
     data: { selected: 'home' },
   },
 });
-fullrate.post({ selected: 'search' }); // 앱 상태가 바뀔 때
-fullrate.destroy(); // 화면을 떠날 때
+fullrate.post({ selected: 'search' }); // when app state changes
+fullrate.destroy(); // when leaving the screen
 ```
 
-- 그룹 하나는 포인터 하나를 받고, `pinch: true`를 주면 두 번째 포인터를 핀치로 받는다. 탭 바처럼 버튼마다 요소를 두는 UI도, 슬라이더처럼 요소 하나만 쓰는 UI도 그룹 하나로 만든다.
-- `axis`는 `'x'`, `'y'`, `'both'`, `'either'` 가운데 고른다. `'either'`는 `tapSlop`을 처음 넘는 순간 더 많이 움직인 축으로 잠근다. 카드처럼 가로로 넘기면서 세로 스크롤도 살려야 할 때 쓴다.
-- 요소의 `id`를 주지 않으면 넣은 순서(0부터)를 쓴다. 그리기 모듈의 `layout`은 이 값을 키로 쓰고, 이벤트의 `id`도 이 값이다.
-- `driver`는 실행 중에 바꿀 수 없다. 바꾸려면 Fullrate를 없애고 새로 만든다.
+- A group receives one pointer; with `pinch: true`, it receives a second pointer as a pinch. Build both UI with one element per button (like a tab bar) and UI with a single element (like a slider) as a single group.
+- Choose `axis` from `'x'`, `'y'`, `'both'`, and `'either'`. `'either'` locks to the axis with more movement the moment movement first exceeds `tapSlop`. Use it when you swipe horizontally (like cards) but must keep vertical scrolling working.
+- If you omit an element's `id`, its insertion order (from 0) is used. The drawing module's `layout` uses this value as the key, and the event's `id` is also this value.
+- `driver` cannot change at runtime. To change it, destroy the Fullrate instance and create a new one.
 
-## 이벤트 계약
+## Event contract
 
-fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 호출하고, 손을 뗀 뒤에도 `idleMs`(기본 400ms) 동안 더 호출한다. 프레임은 `{ now, events, pointer, pinch }`다. `pinch`는 그룹에 `pinch: true`를 준 경우에만 값이 있다.
+While the pointer is pressed, `onFrame` is called in step with the display refresh rate, and it keeps being called for `idleMs` (default 400ms) after release. A frame is `{ now, events, pointer, pinch }`. `pinch` has a value only when the group has `pinch: true`.
 
-| 이벤트      | 뜻                                                       | 더 담는 값                               |
-| ----------- | -------------------------------------------------------- | ---------------------------------------- |
-| `pressed`   | 누름                                                     |                                          |
-| `moved`     | 포인터 위치가 바뀔 때마다 발생. 한 프레임에 여러 개 가능 | `delta`: 직전 이벤트 뒤로 움직인 거리    |
-| `released`  | 손을 뗌                                                  | `velocity`(초당 CSS 픽셀), `lock`, `tap` |
-| `cancelled` | 브라우저나 다른 제스처가 입력을 가져감                   | `velocity`, `lock`                       |
+| Event       | Meaning                                                                        | Extra values                                      |
+| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `pressed`   | Press                                                                          |                                                   |
+| `moved`     | Fired whenever the pointer position changes. May occur several times per frame | `delta`: distance moved since the previous event  |
+| `released`  | Release                                                                        | `velocity` (CSS pixels per second), `lock`, `tap` |
+| `cancelled` | The browser or another gesture took over the input                             | `velocity`, `lock`                                |
 
-- 모든 이벤트는 `id`, `point`(뷰포트 기준), `offset`(누른 뒤로 움직인 거리), `at`(performance.now 기준 시각), `rect`(누를 때 잰 요소 영역)를 제공한다. `pointer`도 `at`을 뺀 같은 값과 `velocity`, `lock`을 제공한다. 그래서 누를 때의 값을 따로 기억하지 않는다.
-- `offset`은 두 드라이버가 같은 값을 낸다. 막힌 축의 값은 0이다.
-- `tapSlop` 안의 작은 움직임에도 `moved`가 발생한다. 탭인지는 `released`의 `tap`으로 마지막에 안다. 그래서 끄는 동안 값을 바꾸는 UI는 `tap`이면 탭한 자리의 값으로 덮어쓴다. `axis: 'either'`에서만 축을 잠그기 전까지 `offset`이 0이다.
-- `cancelled`가 오면 끄던 값을 확정하지 않고 누르기 전 값으로 되돌린다.
-- 끌고 난 뒤에는 요소에 click이 발생하지 않고, 탭일 때에만 발생한다. 키보드로 발생한 click은 막지 않는다. 그래서 버튼의 click 처리기는 키보드 입력용으로 그대로 둘 수 있다. 탭을 click과 `released`의 `tap`에서 함께 처리하면 같은 탭을 두 번 처리하므로, 한쪽만 고르거나 같은 값이면 무시하게 만든다.
+- Every event provides `id`, `point` (viewport-relative), `offset` (distance moved since press), `at` (time on the performance.now clock), and `rect` (element area measured at press). `pointer` provides the same values except `at`, plus `velocity` and `lock`. So do not store press-time values yourself.
+- An element without an `id` gets its insertion order in the group (from 0) as its `id`. The type of `id` is `string | number`, so convert with `Number(event.id)` when indexing an array by order. To refer to elements by name, give a string `id`, as in `{ element, id: 'home' }`.
+- `offset` has the same value under both drivers. The value on a blocked axis is 0.
+- `moved` fires even for small movements within `tapSlop`. Whether it was a tap is known only at the end, from `released`'s `tap`. So UI that changes a value while dragging must overwrite it with the value at the tapped spot when `tap` is set. Only with `axis: 'either'` is `offset` 0 until the axis locks.
+- When `cancelled` arrives, do not commit the dragged value; restore the value from before the press.
+- After a drag, no click fires on the element; click fires only on a tap. Clicks fired by the keyboard are not blocked, so you can keep a button's click handler for keyboard input. If you handle taps in both click and `released`'s `tap`, the same tap is handled twice, so pick one or ignore repeats of the same value.
 
-## 그리기 모듈
+## Drawing module
 
-그리기 모듈은 Apple의 WebKit에서는 워커에서, 그 밖에서는 메인 스레드에서 돈다. 두 곳에서 같은 코드가 돌기 때문에 DOM, `window`, `document`를 쓰지 않는다.
+The drawing module runs in a worker on Apple's WebKit and on the main thread elsewhere. Because the same code runs in both places, do not use the DOM, `window`, or `document`.
 
 ```ts
 // tabs.draw.ts
@@ -107,13 +110,13 @@ const view = defineView<
   frame: (state, { now, frames, layout, data }) => {
     const target = data && layout.tabs?.[data.selected];
     if (!target) {
-      return false; // 처음 몇 프레임에는 영역이 아직 없다
+      return false; // there is no area yet for the first few frames
     }
-    // ...frames.tabs.pointer를 따라가거나 target으로 스프링처럼 돌아간다
-    return stillMoving; // true면 입력이 없어도 다음 프레임에 다시 호출한다
+    // ...follow frames.tabs.pointer or spring back to target
+    return stillMoving; // if true, called again on the next frame even without input
   },
   resize: (state, { canvas, dpr }) => {
-    // 캔버스 픽셀 크기가 바뀌면 변환이 초기화되므로 다시 건다
+    // the transform resets when the canvas pixel size changes, so set it again
   },
   destroy: (state) => {},
 });
@@ -131,150 +134,151 @@ import { view } from './tabs.draw';
 serveView(view);
 ```
 
-- `frames`는 그룹 이름을 키로 모든 그룹을 늘 담는다. 입력이 없는 프레임에는 `events`가 비고 `pointer`는 마지막 값이다.
-- `layout[group][id]`는 그룹 요소의 영역이다. 요소 크기가 바뀌거나, 화면을 스크롤하거나, 누를 때 다시 잰다. 그래서 요소 위치를 직접 재어 `post()`하지 않는다.
-- 그리기 모듈이 받는 위치(`point`, `rect`, `layout`)는 모두 캔버스 기준이다. 캔버스를 무대 전체에 겹쳐 두면 계산이 단순하다.
-- 그리기 모듈은 만들자마자 한 번 그린다. `onFrame` 안에서 `post()`한 값은 같은 프레임의 그리기에 함께 들어간다.
-- 시각은 `ViewFrame.now`를 쓴다. 워커의 `performance.now()`는 기준이 메인 스레드와 다르다.
-- `post()`와 `view.data`는 그리기 모듈의 `Data` 타입으로 검사한다. 보낼 때 복제하므로 구조화 복제할 수 있는 값만 보낸다.
-- 그리기 모듈에서 메인 스레드로 값을 보낼 때는 `setup`이 받은 `emit()`을 쓰고, 메인 스레드는 `view.onMessage`로 받는다.
-- `frame`이 false를 돌려주면 fullrate는 다음 입력, `post()`, 캔버스 크기 변화가 있을 때까지 `frame`을 호출하지 않는다. 그래서 다음 프레임의 `now - 이전 now`가 아주 클 수 있다. 스프링과 관성은 프레임 사이 시간을 1/30초 정도로 자르고, 멈출 때 이전 시각을 지운다.
-- 포인터를 따라가는 중인지는 `frames[group].pointer`가 있는지로 안다. 있으면 `pointer.offset`으로 따라가고, 없으면 `data`의 값으로 스프링처럼 다가간다. 탭으로 값이 건너뛰어도 손을 뗀 뒤라 `pointer`가 없으므로, 따로 표시를 보내지 않아도 부드럽게 옮겨 간다.
-- 매 프레임 캔버스를 지우는 그리기 모듈은 그릴 영역이 없어 일찍 끝날 때도 먼저 지운다.
-- 워커의 캔버스는 문서의 웹 글꼴을 쓰지 못한다. 글자를 캔버스에 그리면 시스템 글꼴로 바뀌므로, 글자는 되도록 DOM에 둔다.
+- `frames` always contains every group, keyed by group name. On frames without input, `events` is empty and `pointer` is the last value.
+- `layout[group][id]` is the area of a group element. It is re-measured when the element's size changes, when the page scrolls, and on press. So do not measure element positions yourself and `post()` them.
+- All positions the drawing module receives (`point`, `rect`, `layout`) are relative to the canvas. Overlaying the canvas across the whole stage keeps the math simple.
+- The drawing module draws once as soon as it is created. Values you `post()` inside `onFrame` are included in that same frame's drawing.
+- Use `ViewFrame.now` for time. `performance.now()` in the worker has a different origin from the main thread.
+- `post()` and `view.data` are type-checked against the drawing module's `Data` type. Values are cloned when sent, so send only structured-cloneable values.
+- To send values from the drawing module to the main thread, use the `emit()` received by `setup`; the main thread receives them via `view.onMessage`.
+- If `frame` returns false, fullrate does not call `frame` again until the next input, `post()`, or canvas size change. So `now - previous now` on the next frame can be very large. Clamp the time between frames to about 1/30 second for springs and momentum, and clear the previous timestamp when stopping.
+- Whether the pointer is being followed is known from whether `frames[group].pointer` exists. If it exists, follow it with `pointer.offset`; if not, spring toward the value in `data`. Even when a tap makes the value jump, `pointer` is absent because the pointer has been released, so the indicator moves smoothly without sending any extra signal.
+- A drawing module that clears the canvas every frame must clear it first, even when it exits early because there is no area to draw.
+- A worker's canvas cannot use the document's web fonts. Text drawn to the canvas falls back to system fonts, so keep text in the DOM where possible.
 
-## 역할을 나눈다
+## Split responsibilities
 
-메인 스레드와 그리기 모듈이 같은 상태를 따로 계산하면 둘이 어긋난다. 상태 하나는 한쪽만 갖는다.
+If the main thread and the drawing module compute the same state separately, the two drift apart. Each piece of state belongs to one side only.
 
-| 메인 스레드                                          | 그리기 모듈                          |
-| ---------------------------------------------------- | ------------------------------------ |
-| 무엇을 골랐는지 판정(손을 뗀 위치와 속도, 탭한 요소) | 포인터를 따라가는 위치, 스프링, 관성 |
-| 고른 값과 `aria-*`, DOM 글자                         | 모양, 색, 그림자                     |
-| 키보드 입력                                          | 끝을 넘을 때의 고무줄                |
-| `post()`로 고른 값 보내기                            | `emit()`으로 움직임이 정한 값 알리기 |
+| Main thread                                                                | Drawing module                                   |
+| -------------------------------------------------------------------------- | ------------------------------------------------ |
+| Deciding what was selected (release position and velocity, tapped element) | Pointer-following position, springs, momentum    |
+| The selected value, `aria-*`, DOM text                                     | Shape, color, shadow                             |
+| Keyboard input                                                             | Rubber band when going past the ends             |
+| Sending the selected value with `post()`                                   | Reporting values decided by motion with `emit()` |
 
-- 포인터를 따라가는 값(슬라이더 값, 선택 표시 위치)은 그리기 모듈이 `pointer.offset`으로 계산해 그린다. 메인 스레드는 같은 식으로 `released`에서 값을 확정해 `post()`한다. 끄는 동안 매 프레임 `post()`하지 않는다. 보낼 때마다 복제하고, 워커로 메시지를 보내기 때문이다.
-- 판정에 필요한 크기는 이벤트의 `rect`로 계산한다. 그리기 모듈과 같은 식을 써야 하면 그 식을 별도 파일(예: `tabs.rules.ts`)에 두고 두 쪽이 가져온다. 메인 스레드 파일이 그리기 모듈을 직접 가져오면, 따로 가져와야 할 그리기 모듈이 메인 번들에 들어간다.
-- 두 쪽의 좌표 기준은 다르다. 메인 스레드는 `event.point`와 `event.rect`(뷰포트 기준)를, 그리기 모듈은 `pointer.point`와 `layout`(캔버스 기준)을 쓴다. 그래서 함께 쓰는 식은 영역과 위치를 같은 기준으로 받게 만든다. `offset`과 `delta`는 거리라서 기준과 상관없다.
-- 움직임이 결과를 정하는 UI(휠 피커처럼 관성으로 멈춘 자리가 값이 되는 UI)는 움직임과 판정을 모두 그리기 모듈에 두고, 정해진 값만 `emit()`한다. 메인 스레드는 그 값으로 글자와 `aria-valuenow`만 바꾼다.
+- The drawing module computes pointer-following values (slider value, selection indicator position) from `pointer.offset` and draws them. The main thread commits the value with the same formula on `released` and `post()`s it. Do not `post()` every frame while dragging, because each send clones the value and messages the worker.
+- Compute the sizes you need to decide the result from the event's `rect`. `rect` is the area of the single pressed element. When you must pick the nearest of several elements and all elements have the same width, compute the slot count from `rect.width`. If widths differ, measure each element's `getBoundingClientRect()` on release. If you need the same formula as the drawing module, put it in a separate file (for example `tabs.rules.ts`) and import it from both sides. If a main-thread file imports the drawing module directly, the drawing module, which should be loaded separately, ends up in the main bundle.
+- The two sides use different coordinate spaces. The main thread uses `event.point` and `event.rect` (viewport-relative); the drawing module uses `pointer.point` and `layout` (canvas-relative). So make shared formulas take areas and positions in the same space. `offset` and `delta` are distances, so they are independent of the coordinate space.
+- For UI where motion determines the result (like a wheel picker, where the spot momentum stops at becomes the value), keep both the motion and the decision in the drawing module and `emit()` only the decided value. The main thread changes only the text and `aria-valuenow` with that value.
 
-## API 요약
+## API summary
 
-전체 타입은 `node_modules/fullrate/dist/index.d.ts`에 있다. 패키지가 내보내는 값은 `Fullrate`, `defineView`, `serveView` 셋이고, 나머지는 타입이다.
+The full types are in `node_modules/fullrate/dist/index.d.ts`. The package exports three values, `Fullrate`, `defineView`, and `serveView`; everything else is a type.
 
-### 설정(`new Fullrate(config)`)
+### Config (`new Fullrate(config)`)
 
-| 이름              | 기본값                                   | 뜻                                                                                            |
-| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `driver`          | `'auto'`                                 | `'scroll'`(Apple의 WebKit) 또는 `'pointer'`. 실행 중 변경 불가. 고른 값은 `fullrate.driver`   |
-| `tapSlop`         | `10`                                     | 탭으로 보는 거리(CSS 픽셀). `axis: 'either'`의 축 잠금 거리                                   |
-| `idleMs`          | `400`                                    | 손을 뗀 뒤 프레임을 더 보내는 시간(ms)                                                        |
-| `displayHz`       | `120`                                    | 목표 주사율(`scroll` 드라이버의 읽기 간격)                                                    |
-| `samplesPerFrame` | `2`                                      | 한 프레임에 읽는 횟수(`scroll` 드라이버)                                                      |
-| `leadMs`          | `1`                                      | vsync보다 먼저 읽는 여유(ms, `scroll` 드라이버)                                               |
-| `boost`           | `true`                                   | 누르는 동안 주사율을 120Hz로 유지하는 숨긴 스크롤(`scroll` 드라이버)                          |
-| `history`         | `{ capacity: 32, velocityWindowMs: 80 }` | 속도 계산의 샘플 수와 시간 범위                                                               |
-| `groups`          | `{}`                                     | 이름마다 `{ axis, pinch, elements, onFrame }`. `axis` 기본값 `'both'`, `pinch` 기본값 `false` |
-| `scrolls`         | `{}`                                     | 이름마다 `{ element, onFrame }`                                                               |
-| `view`            | 없음                                     | `{ canvas, load, worker?, onMessage?, data? }`                                                |
+| Name              | Default                                  | Meaning                                                                                                     |
+| ----------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `driver`          | `'auto'`                                 | `'scroll'` (Apple's WebKit) or `'pointer'`. Cannot change at runtime. The chosen value is `fullrate.driver` |
+| `tapSlop`         | `10`                                     | Distance treated as a tap (CSS pixels). Also the axis-lock distance for `axis: 'either'`                    |
+| `idleMs`          | `400`                                    | How long frames keep coming after release (ms)                                                              |
+| `displayHz`       | `120`                                    | Target refresh rate (read interval of the `scroll` driver)                                                  |
+| `samplesPerFrame` | `2`                                      | Reads per frame (`scroll` driver)                                                                           |
+| `leadMs`          | `1`                                      | Margin for reading ahead of vsync (ms, `scroll` driver)                                                     |
+| `boost`           | `true`                                   | Hidden scroll that keeps the refresh rate at 120Hz while pressed (`scroll` driver)                          |
+| `history`         | `{ capacity: 32, velocityWindowMs: 80 }` | Sample count and time window for velocity calculation                                                       |
+| `groups`          | `{}`                                     | Per name, `{ axis, pinch, elements, onFrame }`. `axis` defaults to `'both'`, `pinch` defaults to `false`    |
+| `scrolls`         | `{}`                                     | Per name, `{ element, onFrame }`                                                                            |
+| `view`            | None                                     | `{ canvas, load, worker?, onMessage?, data? }`                                                              |
 
-`elements`의 항목은 요소를 그대로 넣거나 `{ element, id?, axis? }`로 넣는다. `id`를 주지 않으면 넣은 순서(0부터)를 쓴다.
+Each `elements` entry is either the element itself or `{ element, id?, axis? }`. If you omit `id`, the insertion order (from 0) is used.
 
-### 메서드
+### Methods
 
-| 메서드                                                                | 하는 일                                                 |
-| --------------------------------------------------------------------- | ------------------------------------------------------- |
-| `group(name)`                                                         | 그룹 찾기. 반환값으로 아래 그룹 메서드를 부름           |
-| `addGroup(name, groupConfig)`                                         | 그룹 더하기. `groupConfig`는 `groups[name]`과 같은 모양 |
-| `removeGroup(name)`                                                   | 그룹 없애기                                             |
-| `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | 스크롤 영역 찾기, 더하기, 없애기                        |
-| `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 `pressed` 이벤트부터        |
-| `setView(viewConfig \| null)`                                         | 그리기 대상 정하기, 바꾸기, 끄기                        |
-| `post(data)`                                                          | 그리기 모듈에 앱 상태 보내기. 보낼 때 복제              |
-| `destroy()`                                                           | 모두 정리. 화면을 떠날 때 부름                          |
-| 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`         |
-| 그룹의 `configure({ axis })`                                          | 축 바꾸기. 다음 `pressed` 이벤트부터                    |
-| 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 반환값인 함수를 호출하면 그만 받기       |
+| Method                                                                | What it does                                                            |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `group(name)`                                                         | Find a group. Call the group methods below on the return value          |
+| `addGroup(name, groupConfig)`                                         | Add a group. `groupConfig` has the same shape as `groups[name]`         |
+| `removeGroup(name)`                                                   | Remove a group                                                          |
+| `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | Find, add, remove a scroll area                                         |
+| `configure(settings)`                                                 | Change settings. Gesture thresholds apply from the next `pressed` event |
+| `setView(viewConfig \| null)`                                         | Set, change, or turn off the drawing target                             |
+| `post(data)`                                                          | Send app state to the drawing module. Cloned when sent                  |
+| `destroy()`                                                           | Clean up everything. Call when leaving the screen                       |
+| Group `add(entry)`, `remove(element)`                                 | Add or remove an element. Removing while pressed yields `cancelled`     |
+| Group `configure({ axis })`                                           | Change the axis. Applies from the next `pressed` event                  |
+| Group and scroll area `onFrame(listener)`                             | Add a listener. Call the returned function to stop receiving            |
 
-### 오류
+### Errors
 
-fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진다.
+fullrate throws on invalid requests instead of silently ignoring them.
 
-- `RangeError`: 설정 값이 범위를 벗어나거나 유한한 수가 아님(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`)
-- `TypeError`: `configure()`에 `driver`를 넣음, 자식을 그리지 않는 요소를 그룹에 넣음
-- `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 부름
+- `RangeError`: a setting is out of range or not a finite number (`driver` other than `'auto'`, `'scroll'`, `'pointer'`; `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs` of 0 or less; negative `tapSlop`, `leadMs`)
+- `TypeError`: passing `driver` to `configure()`; adding an element that does not render children to a group
+- `Error`: adding a group or scroll area with an existing name again; adding the same element again; finding or removing a nonexistent name or element; calling `post()` without a drawing target
 
-## 사용처별 구현
+## Recipes by use case
 
-### 버튼 묶음의 선택 표시(탭 바, 세그먼트, 모드 선택기)
+### Selection indicator for a set of buttons (tab bar, segmented control, mode picker)
 
-- 버튼마다 요소를 넣은 그룹 하나를 만들고 `axis: 'x'`를 준다. 버튼은 DOM에 남겨 글자와 포커스, 키보드를 맡긴다.
-- 탭이면 `released.id`의 버튼을 고른다. 끌었으면 선택 표시의 가운데에서 가장 가까운 버튼을 고른다. 이때 `velocity.x`에 작은 시간(0.06~0.08초)을 곱해 더하면 빠르게 밀 때 한 칸 더 간다.
-- 그리기 모듈은 누를 때의 표시 위치에 `pointer.offset.x`를 더해 따라가고, 손을 떼면 고른 버튼의 `layout` 영역으로 스프링처럼 돌아간다.
-- 끝을 넘으면 표시를 묶음 밖으로 내보내지 말고, 바깥 끝을 묶음 끝에 붙인 채 넘은 거리만큼 줄인다.
-- 버튼 폭이 서로 다르면 칸 수로 나누지 말고, 버튼 사이에서 양옆 버튼의 폭을 섞는다.
+- Create one group with an element per button and give it `axis: 'x'`. Keep the buttons in the DOM to handle text, focus, and keyboard.
+- On a tap, select the button of `released.id`. After a drag, select the button nearest the center of the selection indicator. Adding `velocity.x` multiplied by a small time (0.06 to 0.08 seconds) makes a fast flick go one more slot.
+- The drawing module follows by adding `pointer.offset.x` to the indicator position at press, and on release springs back to the selected button's `layout` area.
+- Past the ends, do not push the indicator outside the set; keep its outer edge pinned to the end of the set and shrink it by the overshoot distance.
+- If button widths differ, do not divide by the slot count; between buttons, blend the widths of the buttons on either side.
 
-### 값 조절(슬라이더, 다이얼, 스크러버, 색 선택기)
+### Value controls (slider, dial, scrubber, color picker)
 
-- 트랙이나 다이얼 요소 하나를 그룹에 넣는다. 값은 `offset`을 `rect` 크기로 나눠 계산하고, 누를 때의 값에서 시작한다.
-- 트랙을 탭하면 그 자리로 값을 옮긴다. 손잡이가 순간이동하지 않게, 그리기 모듈이 차이를 남겨 두었다가 줄여 간다.
-- 키보드 입력(방향키, Home, End, PageUp)은 DOM 요소에서 받아 같은 값 함수를 호출한다.
-- 손잡이가 여럿이면(범위 슬라이더) 트랙 요소 하나를 그룹에 넣고, 누를 때 가장 가까운 손잡이를 고른다. 손잡이마다 요소를 넣으면 손잡이가 움직일 때마다 요소 영역이 바뀌고, 겹친 손잡이 가운데 무엇을 눌렀는지도 정하기 어렵다.
-- 포커스와 `aria-*`를 맡는 DOM 손잡이는 트랙의 형제로 겹치고 `pointer-events: none`을 준다. 위치는 값이 정해질 때(손을 뗄 때, 키를 누를 때)만 고쳐 값 자리에 둔다. 그러면 키보드 포커스 표시를 DOM의 `outline`이 그린다.
+- Put a single track or dial element in the group. Compute the value by dividing `offset` by the `rect` size, starting from the value at press.
+- Tapping the track moves the value to that spot. To keep the thumb from teleporting, the drawing module keeps the difference and shrinks it over time.
+- Receive keyboard input (arrow keys, Home, End, PageUp) on the DOM element and call the same value function.
+- With multiple thumbs (range slider), put a single track element in the group and pick the nearest thumb on press. If you add an element per thumb, the element areas change every time a thumb moves, and it is hard to tell which of overlapping thumbs was pressed.
+- Overlay the DOM thumbs that handle focus and `aria-*` as siblings of the track and give them `pointer-events: none`. Update their position only when the value is decided (on release, on key press) to place them at the value. Then the DOM's `outline` draws the keyboard focus indicator.
 
-### 넘기기(카드 스와이프, 캐러셀)
+### Swiping (card swipe, carousel)
 
-- 카드처럼 세로 스크롤과 함께 쓰는 UI는 `axis: 'either'`로 축을 잠근다.
-- 손을 뗄 때 `offset`과 `velocity`로 넘길지 정한다. 기준 거리는 `rect.width`의 일부로 잡고, 이 식은 그리기 모듈과 같이 쓴다.
+- For UI used together with vertical scrolling, like cards, lock the axis with `axis: 'either'`.
+- On release, decide whether to swipe from `offset` and `velocity`. Set the threshold distance as a fraction of `rect.width`, and share this formula with the drawing module.
 
-### 확대와 축소(이미지 크게 보기, 지도)
+### Zooming in and out (image viewer, map)
 
-- 그룹에 `pinch: true`를 준다. 두 번째 포인터가 닿으면 프레임의 `pinch`가 `{ id, origin, center, scale }`이 된다. fullrate는 이때 브라우저의 화면 확대를 막는다.
-- 그리기 모듈은 `pinch.id`가 바뀌면 새 핀치로 보고, `origin` 자리의 그림 좌표와 그때의 배율을 기억한다. 그 뒤로는 배율에 `scale`을 곱하고, 기억한 그림 좌표가 `center` 아래에 오게 그린다.
-- 핀치하는 동안에는 `pointer.offset`으로 끌지 않는다. 두 번째 포인터 때문에 첫 포인터의 거리가 튀기 때문이다. 핀치가 끝났는데 포인터가 남아 있으면, 지금 위치에서 `pointer.offset`을 뺀 값을 새 기준점으로 잡아 이어 끈다.
-- 손을 떼면 배율을 허용 범위 안으로 되돌린다. 범위를 조금 넘게 키우거나 줄이게 두면 고무줄처럼 느껴진다.
-- 핀치한 누르기는 손을 떼도 탭으로 보지 않는다. 두 번 탭 확대와 겹치지 않게 하기 위해서다.
-- 120Hz 기법에서는 스크롤 위치로 두 포인터 사이 거리를 알 수 없어 터치 이벤트로 읽는다. 그래서 iOS에서는 핀치가 1초에 60번 갱신된다.
-- 트랙패드의 핀치는 포인터 입력이 아니라 `ctrlKey`가 켜진 `wheel` 이벤트로 온다. 이 이벤트는 앱이 받아 막고, 배율을 `post()`로 보낸다.
+- Give the group `pinch: true`. When a second pointer touches, the frame's `pinch` becomes `{ id, origin, center, scale }`. fullrate then blocks the browser's page zoom.
+- When `pinch.id` changes, the drawing module treats it as a new pinch and remembers the image coordinate at `origin` and the scale at that moment. From then on, multiply that scale by `scale` and draw so the remembered image coordinate stays under `center`.
+- Do not drag with `pointer.offset` while pinching, because the second pointer makes the first pointer's distance jump. If a pointer remains after the pinch ends, take the current position minus `pointer.offset` as the new reference point and continue dragging.
+- On release, bring the scale back within the allowed range. Letting users zoom slightly past the range feels like a rubber band.
+- A press that included a pinch is not treated as a tap on release, so it does not conflict with double-tap zoom.
+- The 120Hz technique cannot know the distance between two pointers from scroll positions, so it reads touch events instead. As a result, pinch updates 60 times per second on iOS.
+- Trackpad pinches arrive not as pointer input but as `wheel` events with `ctrlKey` set. The app receives and prevents these events, and sends the scale with `post()`.
 
-### 시트와 서랍
+### Sheets and drawers
 
-- 시트와 서랍의 끌기는 fullrate로 만들지 않는다. 화면을 덮은 스크롤 영역에 scroll snap을 걸고, 끌기, 관성, 스냅, 바운스를 브라우저에 맡긴다.
-- 시트를 따라 뒤 화면이 물러나는 효과처럼 스크롤 위치에 맞춰 그려야 하는 것만 `scrolls`로 읽어 그린다. 스크롤 이벤트가 60Hz로 와도 위치는 그룹과 같은 시계로 읽는다.
-- 끝까지 펼친 뒤 더 당기면 바운스가 내용을 밀어 올려 시트 아래가 빈다. 시트를 창 밖으로 여백만큼 더 늘리고 스크롤 영역도 같은 만큼 길게 만들면, 스크롤 거리는 그대로 두고 빈자리를 채울 수 있다.
+- Do not build sheet and drawer dragging with fullrate. Apply scroll snap to a scroll area covering the screen and leave drag, momentum, snapping, and bounce to the browser.
+- Read with `scrolls` and draw only what must follow the scroll position, such as the background receding as the sheet moves. Even if scroll events arrive at 60Hz, the position is read on the same clock as groups.
+- Pulling further after fully expanding makes the bounce push the content up, leaving a gap below the sheet. Extend the sheet beyond the window by that margin and lengthen the scroll area by the same amount to fill the gap without changing the scroll distance.
 
-### 그리기 캔버스와 게임
+### Drawing canvases and games
 
-- 그림판에서는 그리기 모듈이 캔버스를 지우지 않고 선을 덧그린다. 한 프레임에 온 `moved`를 모두 이어 그려야 빠르게 그린 선이 끊기지 않는다.
-- 게임처럼 상태가 그리기 모듈에 있는 UI는 점수 같은 값을 `emit()`으로 메인 스레드에 보내고, 메인 스레드는 DOM 글자만 바꾼다.
-- 펜 색 같은 도구 막대는 그룹 요소의 형제로 둔다. 아래 함정을 본다.
+- In a paint app, the drawing module does not clear the canvas; it draws strokes on top. Connect all `moved` events that arrived in a frame so fast strokes do not break.
+- In UI where state lives in the drawing module, like games, send values such as the score to the main thread with `emit()`; the main thread changes only DOM text.
+- Place toolbars such as pen color as siblings of the group element. See the pitfalls below.
 
-## 함정
+## Pitfalls
 
-- **요소 안의 버튼이 눌리지 않는다.** `scroll` 드라이버는 그룹 요소 안에 투명한 스크롤 영역을 가장 위에 겹친다. 요소 안의 자식은 입력을 받지 못하므로, 따로 눌러야 하는 버튼은 요소의 형제로 둔다. fullrate가 요소에 `isolation: isolate`를 걸어 두므로, 겹친 영역이 형제를 덮지 않는다.
-- **겹친 캔버스나 DOM이 입력을 가로챈다.** 그룹 요소 위에 겹친 캔버스와 DOM 요소는 포인터를 먼저 받는다. 그러면 입력이 fullrate를 거치지 않는다. 캔버스와 보조용 DOM에는 `pointer-events: none`을 준다.
-- **자식을 그리지 않는 요소는 넣을 수 없다.** `canvas`, `img`, `input` 같은 요소는 그룹에 넣으면 오류가 난다. `div`로 감싸서 넣는다.
-- **캔버스는 보조 기술에서 뺀다.** 캔버스에 `aria-hidden="true"`를 주고, 같은 정보를 DOM 요소의 `aria-*`로 알린다.
-- **누르는 동안 hover가 남는다.** 포인터 캡처 때문에 누른 요소에 `:hover`가 남는다. 끄는 동안에는 hover 스타일을 적용하지 않는다.
-- **CSS를 기본값처럼 믿지 않는다.** `pointer` 드라이버는 그룹 요소에 `axis`에 맞는 `touch-action`을 건다. `scroll` 드라이버는 `touch-action`을 건드리지 않고 스크롤 영역으로 입력을 받는다. 그래서 그룹 요소에는 `touch-action`을 따로 걸지 않는다.
-- **화면 갱신 횟수는 60에 머문다.** Apple의 WebKit에서 메인 스레드의 rAF는 1초에 60번이다. 120FPS인지는 그리기 모듈이 그린 횟수로 확인한다. 웹에는 화면에 실제로 나온 프레임을 알려 주는 API가 없다.
-- **iOS 16.0~16.3에는 `transferControlToOffscreen()`이 없다.** 이때는 메인 스레드에서 그리고 60FPS에 머문다. 오류는 나지 않는다.
+- **Buttons inside the element cannot be pressed.** The `scroll` driver overlays a transparent scroll area on top inside the group element. Children inside the element do not receive input, so place buttons that need their own presses as siblings of the element. fullrate sets `isolation: isolate` on the element, so the overlay does not cover siblings.
+- **An overlaid canvas or DOM intercepts input.** A canvas or DOM element overlaid on a group element receives the pointer first, and then input does not go through fullrate. Give the canvas and auxiliary DOM `pointer-events: none`.
+- **Elements that do not render children cannot be added.** Adding elements like `canvas`, `img`, or `input` to a group throws an error. Wrap them in a `div` and add that.
+- **Hide the canvas from assistive technology.** Give the canvas `aria-hidden="true"` and convey the same information through `aria-*` on DOM elements.
+- **Hover stays while pressed.** Pointer capture leaves `:hover` on the pressed element. Do not apply hover styles while dragging.
+- **Leave `touch-action` to fullrate.** The `pointer` driver sets a `touch-action` matching `axis` on the group element. The `scroll` driver does not touch `touch-action` and receives input through the scroll area. So do not set `touch-action` on group elements yourself.
+- **The screen update count stays at 60.** On Apple's WebKit, main-thread rAF runs 60 times per second. Check for 120FPS by counting how many times the drawing module draws. The web has no API that reports frames actually shown on screen.
+- **iOS 16.0 to 16.3 lack `transferControlToOffscreen()`.** In that case, drawing happens on the main thread and stays at 60FPS. No error is thrown.
+- **The type declarations require TypeScript 5.4 or later.** They use `NoInfer`, so type checking fails on 5.3 and earlier.
 
-## 모듈이 맡지 않는 것
+## What the module does not handle
 
-- 물리: 스프링, 관성, 고무줄은 앱이 그리기 모듈에 쓴다. fullrate는 위치, 거리, 속도, 시각만 준다.
-- 다중 터치: 그룹 하나는 포인터 하나와, `pinch`를 켜면 두 포인터의 핀치까지 받는다. 회전이나 세 손가락 이상의 제스처는 직접 처리한다.
-- 키보드와 보조 기술: 포커스, 방향키, `aria-*`는 DOM 요소에 직접 만든다.
-- 네이티브 스크롤의 끌기: 시트와 서랍은 scroll snap에 맡기고, fullrate는 위치를 읽기만 한다.
+- Physics: the app writes springs, momentum, and rubber bands in the drawing module. fullrate provides only positions, distances, velocities, and times.
+- Multi-touch: a group receives one pointer and, with `pinch` on, a two-pointer pinch. Handle rotation and gestures with three or more fingers yourself.
+- Keyboard and assistive technology: build focus, arrow keys, and `aria-*` on DOM elements yourself.
+- Native scroll dragging: leave sheets and drawers to scroll snap; fullrate only reads the position.
 
-## 기기에서 확인한다
+## Verify on devices
 
-- 단위 테스트로는 주사율을 확인할 수 없다. ProMotion 화면의 iPhone과 고주사율 Android 기기에서 직접 확인한다.
-- 개발 서버를 같은 네트워크에 열고(Vite는 `--host`), 휴대폰에서 그 주소를 연다.
-- 확인할 것:
-  - `onFrame`이 1초에 몇 번 호출되는지(120Hz 화면의 iPhone에서 120 가까이)
-  - 그리기 모듈이 1초에 몇 번 그리는지(같은 기기에서 120 가까이)
-  - 탭하면 요소에 click이 발생하고, 끌고 난 뒤에는 발생하지 않는지
-  - 끄는 도중 세로 스크롤이나 뒤로 가기 제스처가 끼어들 때 `cancelled`가 오는지
-- 비교하려면 `driver: 'pointer'`로 강제해 같은 화면을 표준 방식으로 띄운다. `driver`의 기본값은 `'auto'`다.
+- Unit tests cannot verify the refresh rate. Verify directly on an iPhone with a ProMotion display and a high-refresh-rate Android device.
+- Expose the dev server on the same network (`--host` for Vite) and open that address on the phone.
+- What to check:
+  - How many times per second `onFrame` is called (close to 120 on an iPhone with a 120Hz display)
+  - How many times per second the drawing module draws (close to 120 on the same device)
+  - That a tap fires click on the element and a drag does not
+  - That `cancelled` arrives when vertical scrolling or the back gesture interrupts a drag
+- To compare, force `driver: 'pointer'` to show the same screen with the standard approach. The default for `driver` is `'auto'`.

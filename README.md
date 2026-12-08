@@ -29,6 +29,7 @@ Register the elements to drag in a group, and fullrate calls `onFrame` every fra
 ```ts
 import { Fullrate } from 'fullrate';
 
+const tabButtons = [...document.querySelectorAll<HTMLElement>('.tab')];
 const fullrate = new Fullrate({
   groups: {
     tabs: {
@@ -60,6 +61,9 @@ Updating the DOM still runs at 60FPS in iOS Safari, so draw the moving parts to 
 
 ```ts
 // main.ts
+import { Fullrate } from 'fullrate';
+
+const tabButtons = [...document.querySelectorAll<HTMLElement>('.tab')];
 const fullrate = new Fullrate({
   groups: { tabs: { axis: 'x', elements: tabButtons } },
   view: {
@@ -82,8 +86,9 @@ import { defineView } from 'fullrate';
 export const view = defineView({
   setup: ({ canvas, dpr }) => ({ ctx: canvas.getContext('2d') }),
   frame: (state, { frames, layout, data }) => {
-    // Follow frames.tabs.pointer, or return to layout.tabs[data.selected]
-    return stillMoving;
+    // Follow frames.tabs.pointer, or ease back to layout.tabs[data.selected]
+    const animating = false; // true while still easing back
+    return animating; // true calls frame again on the next frame
   },
 });
 ```
@@ -112,7 +117,7 @@ const fullrate = new Fullrate({
 
 ### Configuration
 
-These are the settings you change most often. For all settings and methods, see the [API page](https://uyeong.github.io/fullrate/#/api) of the demo (in Korean).
+These are the settings you change most often. For all settings and methods, see the [API page](https://uyeong.github.io/fullrate/#/api), in the demo.
 
 | Name      | Default  | Description                                                |
 | --------- | -------- | ---------------------------------------------------------- |
@@ -130,11 +135,11 @@ fullrate.configure({ tapSlop: 20 });
 
 ### Demo
 
-The demo is at [uyeong.github.io/fullrate](https://uyeong.github.io/fullrate/) (in Korean). Run it locally with `pnpm demo`. The home page compares the two approaches side by side. The showcase has 15 examples to try, such as a tab bar, a bottom sheet, a slider, and a drawing canvas. The demo also has usage and API pages. Open it on an iPhone to see the difference. When a demo-related change lands on `main`, GitHub Actions rebuilds and deploys the demo.
+The demo is at [uyeong.github.io/fullrate](https://uyeong.github.io/fullrate/), in English and Korean. Run it locally with `pnpm demo`. The home page compares the two approaches side by side. The showcase has 15 examples to try, such as a tab bar, a bottom sheet, a slider, and a drawing canvas. The demo also has usage and API pages. Open it on an iPhone to see the difference. When a demo-related change lands on `main`, GitHub Actions rebuilds and deploys the demo.
 
 ### Use with agents
 
-The package ships a skill for coding agents in `skills/fullrate` (written in Korean). With this skill, an agent writes code by referring to implementation approaches and pitfalls for each use case.
+The package ships a skill for coding agents in `skills/fullrate`. Agents read `SKILL.md`, written in English; a Korean version is in [SKILL.ko.md](./skills/fullrate/SKILL.ko.md). With this skill, an agent writes code by referring to implementation approaches and pitfalls for each use case.
 
 Link the skill to your project with the `skills` CLI, an installer for agent skills. The CLI requires Node.js 22.20 or later.
 
@@ -158,6 +163,8 @@ The 120Hz technique requires iOS 16.4 or later. The standard approach supports t
 
 On iOS 16.0 to 16.3, only input is read at 120Hz. These versions lack `transferControlToOffscreen`, so drawing runs on the main thread at 60FPS.
 
+The type declarations require TypeScript 5.4 or later.
+
 ### Design
 
 Your code uses only `Fullrate`. When created, `Fullrate` detects the environment and picks one driver. On Apple's WebKit, it picks the driver that reads input through a scroll area; in other browsers, the driver that uses pointer events. Both drivers implement the same interface, so your code stays the same across environments. This is the facade and strategy pattern: one entry point with swappable implementations behind it.
@@ -178,7 +185,7 @@ pnpm demo           # demo dev server
 
 Before releasing a new version, record the changes in [CHANGELOG.md](./CHANGELOG.md). Then bump the version with `npm version patch` (or `minor`, `major`) and push it with its tag using `git push --follow-tags`. GitHub Actions picks up the tag, runs the checks and the build, and publishes to npm.
 
-The Node version follows `.nvmrc`. For the workflow and design principles, see [CLAUDE.md](./CLAUDE.md); for remaining work, see [TODO.md](./TODO.md). These documents are in Korean.
+The Node version follows `.nvmrc`. For the workflow and design principles, see [CLAUDE.md](https://github.com/uyeong/fullrate/blob/main/CLAUDE.md); for remaining work, see [TODO.md](https://github.com/uyeong/fullrate/blob/main/TODO.md). These documents are in Korean.
 
 ### Thanks
 
@@ -223,6 +230,7 @@ pnpm(`pnpm add fullrate`)과 Yarn(`yarn add fullrate`)으로도 설치한다.
 ```ts
 import { Fullrate } from 'fullrate';
 
+const tabButtons = [...document.querySelectorAll<HTMLElement>('.tab')];
 const fullrate = new Fullrate({
   groups: {
     tabs: {
@@ -254,6 +262,9 @@ DOM을 고쳐 그리면 iOS Safari에서는 여전히 60FPS다. 그래서 움직
 
 ```ts
 // main.ts
+import { Fullrate } from 'fullrate';
+
+const tabButtons = [...document.querySelectorAll<HTMLElement>('.tab')];
 const fullrate = new Fullrate({
   groups: { tabs: { axis: 'x', elements: tabButtons } },
   view: {
@@ -277,7 +288,8 @@ export const view = defineView({
   setup: ({ canvas, dpr }) => ({ ctx: canvas.getContext('2d') }),
   frame: (state, { frames, layout, data }) => {
     // frames.tabs.pointer를 따라가거나, layout.tabs[data.selected] 자리로 돌아간다
-    return stillMoving;
+    const animating = false; // 돌아가는 중이면 true
+    return animating; // true면 다음 프레임에 다시 호출한다
   },
 });
 ```
@@ -328,7 +340,7 @@ fullrate.configure({ tapSlop: 20 });
 
 ### 에이전트와 함께 쓰기
 
-패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. 이 스킬을 받은 에이전트는 사용처에 맞는 구현 방법과 함정을 참고해 코드를 쓴다.
+패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. `SKILL.md`는 에이전트가 읽는 영어판이다. 한국어판은 같은 폴더의 [SKILL.ko.md](./skills/fullrate/SKILL.ko.md)를 참고한다. 이 스킬을 받은 에이전트는 사용처에 맞는 구현 방법과 함정을 참고해 코드를 쓴다.
 
 스킬은 에이전트 스킬 설치 도구인 `skills` CLI로 프로젝트에 연결한다. 이 CLI는 Node.js 22.20 이상에서 동작한다.
 
@@ -352,6 +364,8 @@ Yarn의 Plug'n'Play처럼 `node_modules`가 없는 환경에서는 `skills sync`
 
 iOS 16.0~16.3에서는 입력만 120Hz로 읽고, `transferControlToOffscreen`이 없어 그리기는 메인 스레드에서 60FPS로 한다.
 
+타입 선언은 TypeScript 5.4 이상에서 동작한다.
+
 ### 설계
 
 사용자 코드는 `Fullrate` 하나만 쓴다. `Fullrate`는 만들 때 환경을 판별해 드라이버 하나를 고른다. Apple의 WebKit에서는 스크롤 영역으로 입력을 읽는 드라이버를, 그 밖의 브라우저에서는 포인터 이벤트를 쓰는 드라이버를 고른다. 두 드라이버는 같은 인터페이스를 구현하므로, 환경이 달라도 사용자 코드는 바뀌지 않는다. 하나의 진입점 뒤에서 구현을 갈아 끼우는 파사드(facade)와 전략(strategy) 패턴의 구조다.
@@ -372,7 +386,7 @@ pnpm demo           # 데모 개발 서버
 
 새 버전을 내기 전에 [CHANGELOG.md](./CHANGELOG.md)에 바뀐 점을 적는다. 그다음 `npm version patch`(또는 `minor`, `major`)로 버전을 올리고, `git push --follow-tags`로 태그와 함께 올린다. GitHub Actions가 태그를 보고 검사와 빌드를 돌린 뒤 npm에 배포한다.
 
-Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.md](./CLAUDE.md)를, 남은 일은 [TODO.md](./TODO.md)를 참고한다.
+Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.md](https://github.com/uyeong/fullrate/blob/main/CLAUDE.md)를, 남은 일은 [TODO.md](https://github.com/uyeong/fullrate/blob/main/TODO.md)를 참고한다.
 
 ### 고마운 분
 

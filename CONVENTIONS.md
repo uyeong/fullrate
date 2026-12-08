@@ -96,5 +96,6 @@ function nextReadAt(now: number, vsync: number): number {
 - 쓰지 않는 것: 함수 이름과 코드로 알 수 있는 동작 설명
 - 한국어 주석은 [writing 스킬](./.claude/skills/writing/SKILL.md)로 쓴다.
 - 공개 API의 타입, 필드, 메서드에 다는 설명은 JSDoc(`/** */`)으로 쓴다. 하나로 합친 타입 선언(`dist/index.d.ts`)에는 JSDoc만 남고, 쓰는 쪽 편집기도 JSDoc을 툴팁으로 보여 준다. 함수 본문 안이나 비공개 코드의 주석은 `//`로 쓴다.
+- 공개 API의 JSDoc과 사용자에게 보이는 오류 메시지는 영어로 쓴다. 영어 사용자도 편집기 툴팁과 콘솔에서 읽어야 하기 때문이다. 비공개 코드의 `//` 주석은 한국어로 쓴다.
 
 이 규칙을 잡는 lint 규칙은 없으니 쓰는 사람이 직접 지킨다.

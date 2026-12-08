@@ -46,6 +46,6 @@
   },
   "support": {
     "heading": "지원 환경",
-    "body": "120Hz 기법은 iOS 16.4 이상부터, 표준 방식은 데스크톱의 최신 브라우저, iOS 16.0 이상, Android 9.0 이상을 지원합니다. iOS 16.0~16.3에서는 입력만 120Hz로 읽고, <code>transferControlToOffscreen</code>이 없어 그리기는 메인 스레드에서 60FPS로 합니다."
+    "body": "120Hz 기법은 iOS 16.4 이상부터, 표준 방식은 데스크톱의 최신 브라우저, iOS 16.0 이상, Android 9.0 이상을 지원합니다. iOS 16.0~16.3에서는 입력만 120Hz로 읽고, <code>transferControlToOffscreen</code>이 없어 그리기는 메인 스레드에서 60FPS로 합니다. 타입 선언은 TypeScript 5.4 이상에서 동작합니다."
   }
 }

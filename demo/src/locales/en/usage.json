@@ -46,6 +46,6 @@
   },
   "support": {
     "heading": "Supported environments",
-    "body": "The 120Hz technique supports iOS 16.4 and later. The standard approach supports the latest desktop browsers, iOS 16.0 and later, and Android 9.0 and later. On iOS 16.0–16.3, only input is read at 120Hz; without <code>transferControlToOffscreen</code>, drawing runs on the main thread at 60FPS."
+    "body": "The 120Hz technique supports iOS 16.4 and later. The standard approach supports the latest desktop browsers, iOS 16.0 and later, and Android 9.0 and later. On iOS 16.0–16.3, only input is read at 120Hz; without <code>transferControlToOffscreen</code>, drawing runs on the main thread at 60FPS. The type declarations require TypeScript 5.4 or later."
   }
 }

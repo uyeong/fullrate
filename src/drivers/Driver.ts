@@ -1,9 +1,10 @@
 import type { DriverKind, ResolvedConfig } from '../config/config';
 import type { FrameClock } from '../core/clock';
 
-/** 'either'는 tapSlop을 처음 넘을 때 더 많이 움직인 축 하나로 잠근다. */
+/** `'either'` locks to whichever axis moved more when the pointer first moves past `tapSlop`. */
 type Axis = 'x' | 'y' | 'both' | 'either';
 type Lock = 'x' | 'y';
+/** An element's `id`. Elements without an explicit `id` get their insertion order (a number). */
 type ControllerId = string | number;
 
 interface Point {
@@ -11,7 +12,7 @@ interface Point {
   y: number;
 }
 
-/** 뷰포트 기준 요소의 위치와 크기(CSS 픽셀)다. 워커로도 그대로 보낼 수 있게 평범한 객체로 둔다. */
+/** Element position and size in CSS pixels, relative to the viewport. A plain object, so it can be sent to a worker as is. */
 interface Rect {
   x: number;
   y: number;
@@ -21,37 +22,39 @@ interface Rect {
 
 interface ElementConfig {
   element: HTMLElement;
-  /** 주지 않으면 그룹에 넣은 순서(0부터)를 쓴다. */
+  /** Defaults to the insertion order in the group, starting at 0. */
   id?: ControllerId;
-  /** 주지 않으면 그룹의 axis를 쓴다. */
+  /** Defaults to the group's `axis`. */
   axis?: Axis;
 }
 
-/** 요소만 넣으면 id와 axis를 기본값으로 쓴다. canvas, img, input처럼 자식을 그리지 않는 요소는 받지 않는다. */
+/** A bare element uses the default `id` and `axis`. Elements that don't render children, such as `canvas`, `img`, and `input`, aren't accepted. */
 type ElementEntry = HTMLElement | ElementConfig;
 
 type FrameListener = (frame: Frame) => void;
 
 interface GroupSettings {
-  /** 기본값은 'both'다. */
+  /** Defaults to `'both'`. */
   axis?: Axis;
-  /** 기본값은 false다. 켜면 두 번째 포인터를 핀치로 받는다. scroll 드라이버는 터치 이벤트로 읽으므로 iOS에서는 1초에 60번이다. */
+  /** Defaults to `false`. When enabled, a second pointer is tracked as a pinch. The `scroll` driver reads pinches from touch events, so on iOS they update 60 times per second. */
   pinch?: boolean;
 }
 
 interface GroupConfig extends GroupSettings {
+  /** Elements that receive input. */
   elements?: ElementEntry[];
+  /** Called every frame while pressed, and for `idleMs` more after release. */
   onFrame?: FrameListener;
 }
 
 /**
- * 모든 이벤트가 같은 필드를 갖는다. 앱이 이벤트 종류마다 마지막 값을 따로 기억하지 않아도 된다.
- * - point: 뷰포트 기준 위치(clientX, clientY)다. 축 제한을 받지 않는다.
- * - offset: 누른 뒤로 포인터가 실제로 움직인 거리(CSS 픽셀)다. 오른쪽과 아래쪽이 양수다.
- *   요소 크기와 상관없이 제한이 없고, 소수일 수 있다. 막힌 축의 값은 0이다.
- *   scroll 드라이버는 터치 슬롭과 끝단 바운스를 보정해 pointer 드라이버와 같은 값을 낸다.
- * - at: 입력이 일어난 시각(ms)이다. 기준 시계는 performance.now()다.
- * - rect: 누를 때 잰 요소의 영역(뷰포트 기준)이다. 누르는 동안 요소가 움직여도 누른 시점의 값을 준다.
+ * Every event has the same fields, so the app doesn't need to remember the last value per event kind.
+ * - point: Position relative to the viewport (`clientX`, `clientY`). Not limited by the axis.
+ * - offset: Distance the pointer actually moved since the press, in CSS pixels. Right and down are positive.
+ *   Unbounded regardless of element size, and may be fractional. Axes that don't accept input stay at 0.
+ *   The `scroll` driver compensates for touch slop and edge bounce, so it reports the same values as the `pointer` driver.
+ * - at: Input time in ms, on the `performance.now()` clock.
+ * - rect: Element bounds measured at press time, relative to the viewport. Stays at the press-time value even if the element moves.
  */
 interface EventBase {
   id: ControllerId;
@@ -62,16 +65,16 @@ interface EventBase {
 }
 
 /**
- * moved는 포인터 위치가 바뀔 때마다 발생해 시간순으로 쌓인다. 한 프레임에 여러 개가 발생할 수 있고, 포인터가 멈춰 있으면 발생하지 않는다.
- * velocity는 초당 CSS 픽셀이다. 포인터를 멈췄다 떼면 0에 가깝다.
- * tap은 슬롭(tapSlop) 안에서 뗐는지를 알린다. 끌고 난 뒤에는 요소에 click이 발생하지 않는다. 탭일 때에만 발생한다.
- * 끌고 난 뒤 300ms 안에 오는 포인터의 click만 막는다. 키보드로 일어난 click(detail 0)은 막지 않는다.
- * 손을 뗀 위치가 마지막 moved와 다르면 moved를 먼저 알리므로, released의 offset은 마지막 moved와 같다.
- * cancelled는 브라우저나 다른 제스처가 입력을 가져갔다는 뜻이다. 그때까지의 값을 함께 준다.
+ * `moved` fires whenever the pointer position changes, queued in time order. A frame can contain several, and none fire while the pointer is still.
+ * `velocity` is in CSS pixels per second. It is close to 0 if the pointer stops before release.
+ * `tap` tells whether the pointer was released within `tapSlop`. After a drag, the element doesn't receive a `click`; it fires only on a tap.
+ * Only pointer `click` events within 300ms after a drag are blocked. Keyboard-triggered `click` events (`detail` 0) are not.
+ * If the release position differs from the last `moved`, a `moved` fires first, so the `offset` of `released` equals the last `moved`.
+ * `cancelled` means the browser or another gesture took over the input. It carries the values up to that point.
  */
 type FullrateEvent =
   | (EventBase & { kind: 'pressed' })
-  /** delta는 직전 이벤트 뒤로 offset이 바뀐 만큼이다. moved의 delta를 모두 더하면 offset이다. */
+  /** `delta` is the change in `offset` since the previous event. All `delta` values of `moved` sum to `offset`. */
   | (EventBase & { kind: 'moved'; delta: Point })
   | (EventBase & {
       kind: 'released';
@@ -86,31 +89,32 @@ interface ActivePointer {
   point: Point;
   offset: Point;
   velocity: Point;
-  /** axis가 'either'일 때 잠근 축이다. 슬롭을 넘기 전이나 다른 axis면 null이다. */
+  /** The axis locked under `axis: 'either'`. `null` before the slop is exceeded, or for other axes. */
   lock: Lock | null;
-  /** 이벤트의 rect와 같은 값이다. */
+  /** Same value as the event's `rect`. */
   rect: Rect;
 }
 
-/** 위치는 뷰포트 기준이다. */
+/** Positions are relative to the viewport. */
 interface Pinch {
-  /** 핀치마다 1씩 늘어난다. */
+  /** Increments by 1 with each pinch. */
   id: number;
-  /** 핀치를 시작할 때 두 포인터의 가운데다. */
+  /** Midpoint of the two pointers when the pinch started. */
   origin: Point;
   center: Point;
-  /** 지금 두 포인터 사이의 거리를 핀치를 시작할 때의 거리로 나눈 값이다. */
+  /** Current distance between the two pointers divided by the distance when the pinch started. */
   scale: number;
 }
 
+/** What `onFrame` receives each frame. */
 interface Frame {
-  /** 이 프레임을 만드는 시각(ms)이다. 기준 시계는 performance.now()이고, 같은 Fullrate의 그룹은 같은 값을 받는다. */
+  /** Frame time in ms, on the `performance.now()` clock. All groups of the same `Fullrate` receive the same value. */
   now: number;
-  /** 지난 프레임 뒤에 쌓인 이벤트다. 모두 at <= now다. */
+  /** Events queued since the previous frame. Every event satisfies `at <= now`. */
   events: FullrateEvent[];
-  /** 누르고 있지 않으면 null이다. */
+  /** `null` when nothing is pressed. */
   pointer: ActivePointer | null;
-  /** pinch를 켠 그룹에 두 포인터가 닿아 있을 때만 값이 있다. 핀치하는 동안에도 pointer는 첫 포인터를 따른다. */
+  /** Set only while two pointers are down on a group with `pinch` enabled. During a pinch, `pointer` keeps following the first pointer. */
   pinch: Pinch | null;
 }
 
@@ -120,8 +124,8 @@ interface Controller {
 }
 
 /**
- * 이미 있는 스크롤 영역의 위치다. 오버레이를 덮지 않으므로 네이티브 스크롤, 스냅, 관성, 바운스가 그대로 남는다.
- * position은 scrollLeft와 scrollTop, max는 스크롤할 수 있는 가장 먼 위치, velocity는 초당 CSS 픽셀이다.
+ * Position of an existing scroll area. No overlay covers it, so native scrolling, snapping, momentum, and bounce stay intact.
+ * `position` is `scrollLeft` and `scrollTop`, `max` is the farthest scrollable position, and `velocity` is in CSS pixels per second.
  */
 interface ScrollFrame {
   now: number;
@@ -133,58 +137,58 @@ interface ScrollFrame {
 type ScrollListener = (frame: ScrollFrame) => void;
 
 interface ScrollConfig {
+  /** The scroll area whose position is read. */
   element: HTMLElement;
+  /** Called every frame while scrolling, and for `idleMs` more after it stops. */
   onFrame?: ScrollListener;
 }
 
 /**
- * 스크롤되는 동안 그룹과 같은 시계로 프레임마다 위치를 읽고, 멈춘 뒤 idleMs 동안 더 알린다.
- * 메서드는 선언(ScrollConfig)과 같은 모양의 값을 받는다.
+ * While the area scrolls, its position is read every frame on the same clock as groups, and reported for `idleMs` more after it stops.
+ * Methods take values in the same shape as the declaration (`ScrollConfig`).
  */
 interface ScrollSource {
   readonly element: HTMLElement;
-  /** 반환값인 함수를 호출하면 그만 받는다. */
+  /** Adds a frame listener. Call the returned function to remove it. */
   onFrame(listener: ScrollListener): () => void;
 }
 
-/** 사용자는 removeScroll()로 없앤다. */
+// 사용자는 removeScroll()로 없앤다.
 interface ScrollHandle extends ScrollSource {
-  /** 그리기가 스크롤하지 않을 때도 위치를 넘길 때 쓴다. */
+  // 그리기가 스크롤하지 않을 때도 위치를 넘길 때 쓴다.
   current(now: number): ScrollFrame;
   destroy(): void;
 }
 
 /**
- * 그룹 하나는 포인터 하나만 이벤트로 다룬다. 누르는 동안 다른 포인터는 무시하고, pinch를 켠 그룹만 두 번째 포인터를 핀치로 받는다.
- * 메서드는 선언(GroupConfig)과 같은 모양의 값을 받는다.
+ * A group reports events for one pointer at a time. Other pointers are ignored while one is pressed; only a group with `pinch` enabled tracks a second pointer as a pinch.
+ * Methods take values in the same shape as the declaration (`GroupConfig`).
  */
 interface ControllerGroup {
-  /** 이미 넣은 요소면 오류를 던진다. */
+  /** Adds an element. Throws if the element is already in the group. */
   add(entry: ElementEntry): Controller;
-  /** 누르는 동안 요소를 빼면 cancelled를 알린다. 그룹에 없는 요소면 오류를 던진다. */
+  /** Removes an element. Fires `cancelled` if it is being pressed. Throws if the element isn't in the group. */
   remove(element: HTMLElement): void;
-  /** 바꾼 axis는 다음 pressed 이벤트부터 적용한다. */
+  /** Changes the axis. Takes effect from the next `pressed` event. */
   configure(settings: GroupSettings): void;
   /**
-   * 누르는 동안 화면 주사율에 맞춰 호출하고, 손을 뗀 뒤에도 idleMs 동안 더 호출한다.
-   * 반환값인 함수를 호출하면 그만 받는다.
+   * Adds a frame listener. It is called at the display refresh rate while pressed, and for `idleMs` more after release.
+   * Call the returned function to remove it.
    */
   onFrame(listener: FrameListener): () => void;
 }
 
-/** 사용자는 removeGroup()으로 없앤다. */
+// 사용자는 removeGroup()으로 없앤다.
 interface GroupHandle extends ControllerGroup {
   members(): Controller[];
   destroy(): void;
 }
 
-/**
- * 사용자 코드는 Fullrate를 거쳐서만 쓴다.
- * init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 쓸 때마다 읽는다.
- */
+// 사용자 코드는 Fullrate를 거쳐서만 쓴다.
+// init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 쓸 때마다 읽는다.
 interface Driver {
   readonly kind: DriverKind;
-  /** 그룹과 그리기가 함께 쓴다. init 뒤에 읽는다. */
+  // 그룹과 그리기가 함께 쓴다. init 뒤에 읽는다.
   readonly clock: FrameClock;
   init(config: ResolvedConfig): void;
   group(config: GroupConfig): GroupHandle;

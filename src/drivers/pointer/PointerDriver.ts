@@ -29,7 +29,7 @@ class PointerDriver implements Driver {
 
   group(group: GroupConfig): GroupHandle {
     if (!this.#config) {
-      throw new Error('init()을 먼저 호출해야 한다.');
+      throw new Error('init() must be called first.');
     }
     return createGroup({
       config: this.#config,

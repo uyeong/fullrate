@@ -69,7 +69,7 @@ class FakeChannel {
 function overlayOf(el: HTMLElement) {
   const overlay = el.querySelector<HTMLElement>('[data-fullrate-overlay]');
   if (!overlay) {
-    throw new Error('오버레이가 없다.');
+    throw new Error('No overlay.');
   }
   return overlay;
 }

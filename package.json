@@ -1,7 +1,7 @@
 {
   "name": "fullrate",
   "version": "0.1.1",
-  "description": "터치, 마우스, 펜 입력을 화면 주사율 그대로 읽고 그린다. iOS Safari의 60FPS 제한을 넘어 120Hz로 동작한다.",
+  "description": "Read and draw touch, mouse, and pen input at the full refresh rate of the display. Goes past the 60FPS limit of iOS Safari to run at 120Hz.",
   "keywords": [
     "120hz",
     "promotion",

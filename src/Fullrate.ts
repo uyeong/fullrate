@@ -23,8 +23,9 @@ import type {
 } from './drivers/Driver';
 import type { ViewConfig } from './view/ViewHost';
 
-/** 필요한 것은 모두 만들 때 선언하고, 메서드는 나중에 더하거나 실행 중에 바꿀 때 쓴다. */
+/** Declare everything up front when creating it; use methods to add things later or change them at runtime. */
 class Fullrate<Data = unknown> {
+  /** The driver chosen at creation: `'scroll'` or `'pointer'`. */
   readonly driver: DriverKind;
   // 드라이버와 그룹이 같은 객체를 읽는다. configure()는 이 객체를 그 자리에서 고친다.
   readonly #config: ResolvedConfig;
@@ -55,14 +56,16 @@ class Fullrate<Data = unknown> {
     }
   }
 
+  /** Returns the group with the given name. Throws if it doesn't exist. */
   group(name: string): ControllerGroup {
     return this.#find(name);
   }
 
+  /** Adds a group. `group` has the same shape as `groups[name]`. Throws if the name is already taken. */
   addGroup(name: string, group: GroupConfig = {}): ControllerGroup {
     if (this.#groups.has(name)) {
       throw new Error(
-        `이미 있는 그룹이다: ${name}. 바꾸려면 group(name).configure()를 쓴다.`,
+        `Group already exists: ${name}. Use group(name).configure() to change it.`,
       );
     }
     const handle = this.#impl.group(group);
@@ -71,6 +74,7 @@ class Fullrate<Data = unknown> {
     return handle;
   }
 
+  /** Removes a group. Throws if it doesn't exist. */
   removeGroup(name: string) {
     const group = this.#find(name);
     this.#view?.unwatch(name);
@@ -78,13 +82,15 @@ class Fullrate<Data = unknown> {
     this.#groups.delete(name);
   }
 
+  /** Returns the scroll area with the given name. Throws if it doesn't exist. */
   scroll(name: string): ScrollSource {
     return this.#findScroll(name);
   }
 
+  /** Adds a scroll area. `scroll` has the same shape as `scrolls[name]`. Throws if the name is already taken. */
   addScroll(name: string, scroll: ScrollConfig): ScrollSource {
     if (this.#scrolls.has(name)) {
-      throw new Error(`이미 있는 스크롤 영역이다: ${name}`);
+      throw new Error(`Scroll area already exists: ${name}`);
     }
     const handle = createScroll({
       config: this.#config,
@@ -98,6 +104,7 @@ class Fullrate<Data = unknown> {
     return handle;
   }
 
+  /** Removes a scroll area. Throws if it doesn't exist. */
   removeScroll(name: string) {
     const scroll = this.#findScroll(name);
     this.#view?.unwatchScroll(name);
@@ -105,10 +112,14 @@ class Fullrate<Data = unknown> {
     this.#scrolls.delete(name);
   }
 
+  /**
+   * Changes settings. Throws a `TypeError` if `driver` is included.
+   * Gesture thresholds such as `tapSlop` take effect from the next `pressed` event.
+   */
   configure(settings: Omit<FullrateSettings, 'driver'>) {
     if ('driver' in settings) {
       throw new TypeError(
-        'driver는 실행 중에 바꿀 수 없다. 새 Fullrate를 만든다.',
+        'driver cannot be changed at runtime. Create a new Fullrate instead.',
       );
     }
     const next = resolveConfig({
@@ -119,7 +130,7 @@ class Fullrate<Data = unknown> {
     Object.assign(this.#config, next);
   }
 
-  /** null이면 그만 그린다. */
+  /** Sets or replaces the drawing settings. Pass `null` to stop drawing. */
   setView(view: ViewConfig<Data> | null) {
     this.#view?.destroy();
     this.#view = null;
@@ -138,16 +149,17 @@ class Fullrate<Data = unknown> {
     }
   }
 
-  /** 워커로도 보내므로 구조화 복제할 수 있는 값이어야 한다. */
+  /** Sends app state to the drawing module. It may be sent to a worker, so it must be structured-cloneable. Throws if no drawing target is set. */
   post(data: Data) {
     if (!this.#view) {
       throw new Error(
-        '그리기 대상이 없다. view 설정이나 setView()로 먼저 정한다.',
+        'No drawing target. Set one first with the view option or setView().',
       );
     }
     this.#view.post(data);
   }
 
+  /** Tears down all groups, scroll areas, and drawing. */
   destroy() {
     this.setView(null);
     for (const group of this.#groups.values()) {
@@ -164,7 +176,7 @@ class Fullrate<Data = unknown> {
   #findScroll(name: string) {
     const scroll = this.#scrolls.get(name);
     if (!scroll) {
-      throw new Error(`없는 스크롤 영역이다: ${name}`);
+      throw new Error(`No such scroll area: ${name}`);
     }
     return scroll;
   }
@@ -172,7 +184,7 @@ class Fullrate<Data = unknown> {
   #find(name: string) {
     const group = this.#groups.get(name);
     if (!group) {
-      throw new Error(`없는 그룹이다: ${name}`);
+      throw new Error(`No such group: ${name}`);
     }
     return group;
   }

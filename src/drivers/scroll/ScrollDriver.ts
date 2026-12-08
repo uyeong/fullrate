@@ -113,7 +113,7 @@ class ScrollDriver implements Driver {
 
   get clock() {
     if (!this.#clock) {
-      throw new Error('init()을 먼저 호출해야 한다.');
+      throw new Error('init() must be called first.');
     }
     return this.#clock;
   }
@@ -126,7 +126,7 @@ class ScrollDriver implements Driver {
 
   group(group: GroupConfig): GroupHandle {
     if (!this.#config || !this.#loop || !this.#clock) {
-      throw new Error('init()을 먼저 호출해야 한다.');
+      throw new Error('init() must be called first.');
     }
     const loop = this.#loop;
     return createGroup({

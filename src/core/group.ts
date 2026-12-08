@@ -285,11 +285,11 @@ function createGroup({
     add(entry): Controller {
       const { element, id = added, axis } = entryOf(entry);
       if (members.has(element)) {
-        throw new Error('이미 그룹에 넣은 요소다.');
+        throw new Error('Element is already in the group.');
       }
       if (CHILDLESS.has(element.tagName)) {
         throw new TypeError(
-          `자식을 그리지 않는 요소(${element.tagName.toLowerCase()})는 넣을 수 없다. div 같은 요소로 감싸서 넣는다.`,
+          `An element that doesn't render children (${element.tagName.toLowerCase()}) can't be added. Wrap it in an element such as a div.`,
         );
       }
       const member: Member = {
@@ -307,7 +307,7 @@ function createGroup({
     remove(element) {
       const member = members.get(element);
       if (!member) {
-        throw new Error('그룹에 없는 요소다.');
+        throw new Error('Element is not in the group.');
       }
       members.delete(element);
       stale.delete(member);

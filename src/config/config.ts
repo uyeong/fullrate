@@ -4,28 +4,38 @@ import type { ViewConfig } from '../view/ViewHost';
 type DriverKind = 'scroll' | 'pointer';
 
 interface HistoryConfig {
+  /** Number of input samples kept for velocity calculation. Defaults to `32`. */
   capacity?: number;
+  /** Time span (ms) of recent input used for velocity calculation. Defaults to `80`. */
   velocityWindowMs?: number;
 }
 
-/** 실행 중에 configure()로 바꿀 수 있는 값이다. driver만은 만들 때 한 번 정한다. */
+/** Settings that can be changed at runtime with `configure()`, except `driver`, which is fixed at creation. */
 interface FullrateSettings {
-  /** 'auto'면 초기화할 때 환경을 보고 고른다. */
+  /** With `'auto'`, the driver is chosen from the environment at creation. Defaults to `'auto'`. */
   driver?: DriverKind | 'auto';
+  /** Target display refresh rate. The `scroll` driver times its input reads from it. Defaults to `120`. */
   displayHz?: number;
+  /** Number of input reads per frame. `scroll` driver only. Defaults to `2`. */
   samplesPerFrame?: number;
+  /** How far ahead of the display refresh (ms) input is read. `scroll` driver only. Defaults to `1`. */
   leadMs?: number;
+  /** How long (ms) `onFrame` keeps being called after release. Defaults to `400`. */
   idleMs?: number;
-  /** 누른 뒤 이 거리(CSS 픽셀) 안에서 떼면 탭으로 본다. axis가 'either'면 이 거리를 넘을 때 축을 잠근다. */
+  /** A release within this distance (CSS pixels) of the press counts as a tap. With `axis: 'either'`, the axis locks once this distance is exceeded. Defaults to `10`. */
   tapSlop?: number;
+  /** Whether to hold the display at 120Hz while pressed. `scroll` driver only. Defaults to `true`. */
   boost?: boolean;
   history?: HistoryConfig;
 }
 
-/** Data는 그리기 모듈이 받는 data의 타입이다. view의 load에서 추론하고, post()도 같은 타입만 받는다. */
+/** `Data` is the type of `data` the drawing module receives. It is inferred from `view.load`, and `post()` accepts only that type. */
 interface FullrateConfig<Data = unknown> extends FullrateSettings {
+  /** Groups of draggable elements, keyed by name. */
   groups?: Record<string, GroupConfig>;
+  /** Existing scroll areas whose position is read, keyed by name. */
   scrolls?: Record<string, ScrollConfig>;
+  /** Where and how to draw. */
   view?: ViewConfig<Data>;
 }
 
@@ -55,13 +65,13 @@ const DRIVERS = ['auto', 'scroll', 'pointer'];
 
 function assertPositive(name: string, value: number) {
   if (!Number.isFinite(value) || value <= 0) {
-    throw new RangeError(`${name}는 0보다 큰 수여야 한다: ${value}`);
+    throw new RangeError(`${name} must be a number greater than 0: ${value}`);
   }
 }
 
 function assertNonNegative(name: string, value: number) {
   if (!Number.isFinite(value) || value < 0) {
-    throw new RangeError(`${name}는 0 이상이어야 한다: ${value}`);
+    throw new RangeError(`${name} must be a number of 0 or more: ${value}`);
   }
 }
 
@@ -73,7 +83,7 @@ function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
   };
   if (!DRIVERS.includes(resolved.driver)) {
     throw new RangeError(
-      `driver는 ${DRIVERS.join(', ')} 중 하나여야 한다: ${resolved.driver}`,
+      `driver must be one of ${DRIVERS.join(', ')}: ${resolved.driver}`,
     );
   }
   assertPositive('displayHz', resolved.displayHz);
