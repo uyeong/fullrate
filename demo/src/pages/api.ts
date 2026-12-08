@@ -152,7 +152,7 @@ const VIEW = table(
   ],
 );
 const FULLRATE = table(
-  ['메서드', '돌려주는 값', '설명'],
+  ['메서드', '반환값', '설명'],
   [
     ['`group(name)`', '`ControllerGroup`', '이름으로 그룹 찾기. 없으면 오류'],
     [
@@ -191,7 +191,7 @@ const FULLRATE = table(
   ],
 );
 const CONTROLLER_GROUP = table(
-  ['메서드', '돌려주는 값', '설명'],
+  ['메서드', '반환값', '설명'],
   [
     [
       '`add(entry)`',
@@ -207,7 +207,7 @@ const CONTROLLER_GROUP = table(
     [
       '`onFrame(listener)`',
       '`() => void`',
-      '프레임 리스너 더하기. 돌려받은 함수로 그만 받기',
+      '프레임 리스너 더하기. 반환값인 함수를 부르면 그만 받기',
     ],
   ],
 );

@@ -151,7 +151,7 @@ describe('스크롤 읽기: 메서드', () => {
     advance(FRAME_MS);
     expect(frames.at(-1)?.position.y).toBe(30);
   });
-  it('이름으로 가져와 리스너를 더하고, 돌려받은 함수로 그만 받는다', () => {
+  it('이름으로 가져와 리스너를 더하고, 반환값인 함수를 부르면 그만 받는다', () => {
     const el = scroller();
     const onFrame = vi.fn();
     const fullrate = new Fullrate({ scrolls: { sheet: { element: el } } });

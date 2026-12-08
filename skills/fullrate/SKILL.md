@@ -185,7 +185,7 @@ serveView(view);
 
 | 메서드                                                                | 하는 일                                                 |
 | --------------------------------------------------------------------- | ------------------------------------------------------- |
-| `group(name)`                                                         | 그룹 찾기. 돌려받은 그룹으로 아래 그룹 메서드를 부른다  |
+| `group(name)`                                                         | 그룹 찾기. 반환값으로 아래 그룹 메서드를 부른다         |
 | `addGroup(name, groupConfig)`                                         | 그룹 더하기. `groupConfig`는 `groups[name]`과 같은 모양 |
 | `removeGroup(name)`                                                   | 그룹 없애기                                             |
 | `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | 스크롤 영역 찾기, 더하기, 없애기                        |
@@ -195,7 +195,7 @@ serveView(view);
 | `destroy()`                                                           | 모두 정리. 화면을 떠날 때 부른다                        |
 | 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`         |
 | 그룹의 `configure({ axis })`                                          | 축 바꾸기. 다음 누르기부터                              |
-| 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 돌려받은 함수로 그만 받기                |
+| 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 반환값인 함수를 부르면 그만 받기         |
 
 ### 오류
 
