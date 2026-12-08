@@ -1,14 +1,16 @@
 # fullrate
 
-손가락을 따라 움직이는 웹 UI를 기기의 화면 주사율 그대로 그리는 모듈이다.
+손가락을 따라 움직이는 웹 UI를 위한 라이브러리다.
 
-iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다. 그래서 120Hz 화면의 iPhone에서도 탭 바의 선택 표시나 슬라이더 손잡이를 끌면 움직임이 네이티브 앱보다 덜 부드럽다. macOS Safari와 앱 안의 WKWebView도 같다.
+iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다. fullrate는 120Hz 화면에서도 손가락을 따라가는 UI를 화면 주사율 그대로 그릴 수 있도록 도와준다. 다른 브라우저에서는 표준 방식을 따라 호환성을 지킨다.
 
-fullrate는 이 환경에서 손가락 위치를 1초에 최대 120번 읽고, 캔버스를 같은 빠르기로 그린다. 방법은 [rida.dev의 글](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit)을 따른다. 다른 브라우저는 이미 화면 주사율대로 그리므로, 이때는 표준 방식을 그대로 쓴다. 환경과 상관없이 쓰는 코드는 하나다.
+- **입력을 화면 주사율만큼**: 끄는 손가락의 위치와 속도를 화면이 바뀔 때마다 받는다. 탭인지 끌기인지도 fullrate가 구분해 준다.
+- **그린 만큼 화면에 빠짐없이**: 캔버스에 그리면 120Hz 화면의 iPhone에서도 1초에 120번까지 화면이 바뀐다.
+- **코드 하나로 어느 브라우저든**: 브라우저마다 코드를 나누지 않아도 된다. 어떤 방식을 사용할지는 fullrate가 환경에 따라 결정한다.
 
-## 써 보기
+## 선언
 
-끌 요소를 그룹으로 묶어 선언하면, 누르는 동안 fullrate가 프레임마다 `onFrame`을 호출한다.
+끌 요소를 그룹에 등록해 선언하면, 누르는 동안 fullrate가 프레임마다 `onFrame`을 호출한다.
 
 ```ts
 import { Fullrate } from 'fullrate';
@@ -36,11 +38,11 @@ const fullrate = new Fullrate({
 fullrate.destroy();
 ```
 
-이벤트는 `pressed`, `moved`, `released`, `cancelled` 네 가지다. 모든 이벤트에는 위치(`point`), 누른 뒤로 움직인 거리(`offset`), 시각(`at`), 누를 때 잰 요소 영역(`rect`)이 들어 있다. 손을 떼면 속도(`velocity`)와 탭인지 여부(`tap`)도 함께 제공한다.
+이벤트는 `pressed`, `moved`, `released`, `cancelled` 네 가지다. 모든 이벤트는 위치(`point`), 누른 뒤로 움직인 거리(`offset`), 시각(`at`), 누른 시점의 요소 영역(`rect`)을 제공한다. `released`는 속도(`velocity`)와 탭인지 여부(`tap`)도 제공한다. 끌고 난 뒤에는 요소에 `click`이 발생하지 않고, 탭일 때에만 발생한다.
 
-## 캔버스로 그리기
+## 그리기
 
-DOM을 고쳐 그리면 iOS Safari에서는 여전히 60FPS다. 그래서 움직이는 부분은 캔버스에 그린다. 그리기 모듈은 iOS Safari를 비롯한 Apple의 WebKit에서는 워커에서, 그 밖에서는 메인 스레드에서 돈다.
+DOM을 고쳐 그리면 iOS Safari에서는 여전히 60FPS다. 그래서 움직이는 부분은 캔버스에 그린다. fullrate는 같은 그리기 모듈을 Apple의 WebKit에서는 워커에서, 그 밖의 브라우저에서는 메인 스레드에서 실행한다.
 
 ```ts
 // main.ts
@@ -80,11 +82,11 @@ import { view } from './tabs.draw';
 serveView(view);
 ```
 
-`frame`이 `true`를 돌려주면 손을 뗀 뒤에도 다음 프레임에 다시 그린다. 그리기 모듈이 받는 위치는 모두 캔버스 기준이다.
+`frame`이 `true`를 반환하면 fullrate는 손을 뗀 뒤에도 다음 프레임에 `frame`을 다시 호출한다. 그리기 모듈이 받는 위치는 모두 캔버스 기준이다.
 
 ## 스크롤 위치 읽기
 
-scroll snap으로 만든 바텀 시트처럼 브라우저가 움직이는 스크롤은 그대로 두고, 그 위치만 읽을 수도 있다. 스크롤 이벤트가 1초에 60번 와도 위치는 120번 읽는다.
+scroll snap으로 만든 바텀 시트처럼 브라우저가 움직이는 스크롤은 그대로 두고, 그 위치만 읽을 수도 있다. 스크롤 이벤트가 1초에 60번 발생해도 fullrate는 위치를 1초에 120번 읽는다.
 
 ```ts
 const fullrate = new Fullrate({
@@ -96,15 +98,15 @@ const fullrate = new Fullrate({
 
 ## 설정
 
-자주 바꾸는 값은 다음과 같다. 모든 설정과 메서드는 데모의 API 페이지에 정리했다.
+자주 바꾸는 설정은 다음과 같다. 모든 설정과 메서드는 데모의 API 페이지를 참고한다.
 
-| 이름      | 기본값   | 뜻                                                              |
-| --------- | -------- | --------------------------------------------------------------- |
-| `driver`  | `'auto'` | `'pointer'`로 두면 iOS에서도 표준 방식을 쓴다. 비교할 때 쓴다   |
-| `tapSlop` | `10`     | 이 거리(CSS 픽셀) 안에서 떼면 탭으로 본다                       |
-| `idleMs`  | `400`    | 손을 뗀 뒤에도 프레임을 더 보내는 시간(ms). 관성을 그릴 때 쓴다 |
+| 이름      | 기본값   | 설명                                              |
+| --------- | -------- | ------------------------------------------------- |
+| `driver`  | `'auto'` | `'pointer'`로 지정하면 iOS에서도 표준 방식 사용   |
+| `tapSlop` | `10`     | 탭으로 판정하는 최대 이동 거리(CSS 픽셀)          |
+| `idleMs`  | `400`    | 손을 뗀 뒤에도 `onFrame`을 계속 호출하는 시간(ms) |
 
-선언한 뒤에는 메서드로 바꾼다. 메서드는 선언과 같은 모양의 값을 받는다.
+선언한 뒤에도 메서드로 추가하거나 바꿀 수 있다. 인자 타입은 설정 시의 타입과 같다.
 
 ```ts
 fullrate.addGroup('sheet', { axis: 'y', elements: [sheetEl], onFrame });
@@ -114,7 +116,7 @@ fullrate.configure({ tapSlop: 20 });
 
 ## 데모
 
-`pnpm demo`로 데모를 띄운다. 홈에서는 두 방식을 나란히 비교한다. 쇼케이스에서는 탭 바, 바텀 시트, 슬라이더, 그리기 캔버스 같은 예제 15개를 써 볼 수 있다. 같은 와이파이의 iPhone에서 열면 차이가 보인다.
+`pnpm demo`로 데모를 띄운다. 홈에서는 두 방식을 나란히 비교한다. 쇼케이스에서는 탭 바, 바텀 시트, 슬라이더, 그리기 캔버스 같은 예제 15개를 써 볼 수 있다. 사용법과 API 페이지도 데모에 있다. 같은 와이파이의 iPhone에서 열면 차이가 보인다.
 
 ## 에이전트와 함께 쓰기
 
@@ -122,7 +124,7 @@ fullrate.configure({ tapSlop: 20 });
 
 ## 지원 환경
 
-지원 범위는 다음과 같다.
+120Hz 기법은 iOS 16.4 이상부터, 표준 방식은 다음 환경을 지원한다.
 
 | 환경     | 지원 범위     |
 | -------- | ------------- |
@@ -130,7 +132,7 @@ fullrate.configure({ tapSlop: 20 });
 | iOS      | 16.0 이상     |
 | Android  | 9.0 이상      |
 
-iOS 16.0~16.3에는 워커에서 캔버스를 그리는 기능이 없다. 이때는 오류 없이 메인 스레드에서 60FPS로 그린다.
+iOS 16.0~16.3에서는 입력만 120Hz로 읽고, `transferControlToOffscreen`이 없어 그리기는 메인 스레드에서 60FPS로 한다.
 
 ## 개발
 
@@ -144,11 +146,11 @@ pnpm build          # dist에 번들과 타입 선언을 만든다
 pnpm demo           # 데모 개발 서버
 ```
 
-Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.md](./CLAUDE.md)에, 남은 일은 [TODO.md](./TODO.md)에 있다.
+Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.md](./CLAUDE.md)를, 남은 일은 [TODO.md](./TODO.md)를 참고한다.
 
 ## 참고 문서
 
-- [Bypassing iOS Safari's 60 FPS Limit to Build Web Applications That Feel Native](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit)
+- [Bypassing iOS Safari's 60 FPS Limit to Build Web Applications That Feel Native](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit): fullrate가 따르는 방법의 원문
 - 원리를 단계별로 살펴보는 데모
   - [스크롤 위치를 120Hz로 읽는 원리](https://codepen.io/uyeong/full/XJRGRRv)
   - [canvas를 120FPS로 내보내는 원리](https://codepen.io/uyeong/full/PwmLRZy)
