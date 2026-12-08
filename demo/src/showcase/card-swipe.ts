@@ -1,7 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { thresholdOf } from './card-swipe.draw';
+import { thresholdOf } from './card-swipe.rules';
 
 import './card-swipe.css';
 

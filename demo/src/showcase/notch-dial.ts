@@ -1,7 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { nearestDetent, STEP } from './notch-dial.draw';
+import { nearestDetent, STEP } from './notch-dial.rules';
 import './notch-dial.css';
 
 import type { Showcase } from '../types';

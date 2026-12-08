@@ -1,6 +1,7 @@
 import { defineView } from 'fullrate';
 
 import { alpha, palette } from '../palette';
+import { COUNT, INITIAL, label } from './wheel-picker.rules';
 
 import type { FullrateEvent, Rect, ViewContext } from 'fullrate';
 
@@ -33,7 +34,6 @@ interface WheelState {
   shown: number;
 }
 
-const COUNT = 24;
 const ROW = 44;
 const RADIUS = 110;
 const MAX = (COUNT - 1) * ROW;
@@ -54,7 +54,6 @@ const EDGE = 24;
 const BOUNCE = 30;
 // 누를 때 휠이 이보다 빠르게 돌고 있었으면, 그 탭은 항목 선택이 아니라 멈춤으로 본다.
 const MOVING = 40;
-const INITIAL = 9;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -94,10 +93,6 @@ function motionAt(motion: Motion, now: number) {
 function settled(motion: Motion, now: number) {
   const { position, velocity } = motionAt(motion, now);
   return Math.abs(position - motion.to) < 0.05 && Math.abs(velocity) < 2;
-}
-
-function label(index: number) {
-  return String(index).padStart(2, '0');
 }
 
 function contextOf({ canvas, dpr }: ViewContext) {
@@ -300,5 +295,5 @@ const view = defineView<WheelState, WheelPickerData>({
   },
 });
 
-export { COUNT, INITIAL, label, view };
+export { view };
 export type { WheelPickerData };

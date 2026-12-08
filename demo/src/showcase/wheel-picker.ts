@@ -1,7 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { COUNT, INITIAL, label } from './wheel-picker.draw';
+import { COUNT, INITIAL, label } from './wheel-picker.rules';
 import './wheel-picker.css';
 
 import type { Showcase } from '../types';

@@ -1,7 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { DURATION, ZONES, clock, zoneOf } from './scrubber.draw';
+import { DURATION, ZONES, clock, zoneOf } from './scrubber.rules';
 import './scrubber.css';
 
 import type { Showcase } from '../types';

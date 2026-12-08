@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { GAP, SLIDES, slideOf } from './carousel.rules';
+
 import type { Rect, ViewContext } from 'fullrate';
 
 interface CarouselData {
@@ -17,16 +19,6 @@ interface CarouselState {
   lastAt: number;
 }
 
-const SLIDES = [
-  { label: '새벽', from: '#1e2a4a', to: '#3a5480' },
-  { label: '아침', from: '#8a4e2a', to: '#a87a3a' },
-  { label: '한낮', from: '#1b5e4c', to: '#3f8a6c' },
-  { label: '노을', from: '#8a2f3e', to: '#a8564a' },
-  { label: '밤', from: '#141414', to: '#2e2a3c' },
-];
-// 슬라이드 양옆으로 다음 장이 조금 보이게 남기는 폭이다.
-const PEEK = 40;
-const GAP = 16;
 const STIFFNESS = 260;
 const DAMPING = 30;
 
@@ -34,12 +26,6 @@ function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
-}
-
-// 끄는 영역 가운데에 놓인 슬라이드 한 장의 자리다. 손을 뗄 때의 판정과 그리기가 같은 간격을 쓰게 메인 스레드도 이 함수로 구한다.
-function slideOf(area: Rect): Rect {
-  const width = Math.min(area.width - PEEK * 2, 560);
-  return { ...area, x: area.x + (area.width - width) / 2, width };
 }
 
 // 넘은 거리가 길수록 덜 따라가게 해, 끝에서 당길수록 무거워지는 고무줄처럼 느끼게 한다.
@@ -146,5 +132,5 @@ const view = defineView<CarouselState, CarouselData>({
   },
 });
 
-export { GAP, SLIDES, slideOf, view };
+export { view };
 export type { CarouselData };

@@ -1,7 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { GAP, SLIDES, slideOf } from './carousel.draw';
+import { GAP, SLIDES, slideOf } from './carousel.rules';
 import './carousel.css';
 
 import type { Showcase } from '../types';

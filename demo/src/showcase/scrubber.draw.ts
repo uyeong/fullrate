@@ -1,6 +1,7 @@
 import { defineView } from 'fullrate';
 
 import { alpha, palette } from '../palette';
+import { DURATION, ZONE_EDGES, ZONES, clock } from './scrubber.rules';
 
 import type { Point, Rect, ViewContext } from 'fullrate';
 
@@ -11,16 +12,7 @@ interface ScrubberData {
   zone: number;
 }
 
-const DURATION = 180;
 const FPS = 30;
-// 트랙 가장자리에서 손가락까지의 세로 거리(CSS 픽셀)가 이 값을 넘을 때마다 한 단계씩 세밀해진다.
-const ZONE_EDGES = [48, 112, 176];
-const ZONES = [
-  { factor: 1, label: '1x 기본' },
-  { factor: 1 / 2, label: '1/2x 세밀' },
-  { factor: 1 / 4, label: '1/4x 더 세밀' },
-  { factor: 1 / 8, label: '1/8x 가장 세밀' },
-];
 const CHAPTERS = [
   { name: '새벽', top: [38, 44, 92], bottom: [214, 128, 150] },
   { name: '아침', top: [118, 178, 236], bottom: [252, 214, 168] },
@@ -42,17 +34,6 @@ function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
-}
-
-function zoneOf(distance: number) {
-  return ZONE_EDGES.filter((edge) => distance >= edge).length;
-}
-
-function clock(seconds: number) {
-  const whole = Math.floor(seconds);
-  const mm = String(Math.floor(whole / 60)).padStart(2, '0');
-  const ss = String(whole % 60).padStart(2, '0');
-  return `${mm}:${ss}`;
 }
 
 function mix(a: number[], b: number[], t: number) {
@@ -350,5 +331,5 @@ const view = defineView<
   },
 });
 
-export { DURATION, ZONE_EDGES, ZONES, clock, view, zoneOf };
+export { view };
 export type { ScrubberData };

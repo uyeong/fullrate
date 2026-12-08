@@ -1,6 +1,7 @@
 import { defineView } from 'fullrate';
 
 import { alpha, palette } from '../palette';
+import { thresholdOf } from './card-swipe.rules';
 
 import type { ActivePointer, Lock, Rect, ViewContext } from 'fullrate';
 
@@ -56,11 +57,6 @@ function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
-}
-
-// 이 거리를 넘겨 놓으면 넘긴다. 손을 뗄 때의 판정과 표시가 같은 값을 쓰게 메인 스레드도 이 함수로 구한다.
-function thresholdOf(card: Rect) {
-  return card.width * 0.4;
 }
 
 function spring(value: number, velocity: number, target: number, dt: number) {
@@ -337,5 +333,5 @@ const view = defineView<CardState, CardSwipeData>({
   },
 });
 
-export { thresholdOf, view };
+export { view };
 export type { CardSwipeData };

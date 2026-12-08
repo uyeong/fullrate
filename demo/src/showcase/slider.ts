@@ -1,7 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { clamp, dragValue, pressBase } from './slider.draw';
+import { clamp, dragValue, pressBase } from './slider.rules';
 import './slider.css';
 
 import type { Showcase } from '../types';

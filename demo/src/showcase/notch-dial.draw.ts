@@ -1,6 +1,7 @@
 import { defineView } from 'fullrate';
 
 import { alpha, palette } from '../palette';
+import { DETENTS, nearestDetent, STEP } from './notch-dial.rules';
 
 import type { Rect, ViewContext } from 'fullrate';
 
@@ -12,8 +13,6 @@ interface NotchDialData {
   spin: number;
 }
 
-const DETENTS = 12;
-const STEP = (Math.PI * 2) / DETENTS;
 const STIFFNESS = 260;
 const DAMPING = 22;
 const GRIPS = 36;
@@ -22,10 +21,6 @@ function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
-}
-
-function nearestDetent(angle: number) {
-  return Math.round(angle / STEP);
 }
 
 function draw(
@@ -166,5 +161,5 @@ const view = defineView<
   },
 });
 
-export { nearestDetent, STEP, view };
+export { view };
 export type { NotchDialData };

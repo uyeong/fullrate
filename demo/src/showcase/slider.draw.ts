@@ -1,8 +1,17 @@
 import { defineView } from 'fullrate';
 
 import { alpha, palette } from '../palette';
+import {
+  MAX,
+  MIN,
+  clamp,
+  dragValue,
+  positionOf,
+  pressBase,
+  span,
+} from './slider.rules';
 
-import type { Point, Rect, ViewContext } from 'fullrate';
+import type { Rect, ViewContext } from 'fullrate';
 
 interface SliderData {
   value: number;
@@ -23,41 +32,12 @@ interface SliderState {
   lastAt: number;
 }
 
-const MIN = 0;
-const MAX = 100;
-// 손잡이 반지름만큼 트랙 양 끝을 비워, 0과 100에서도 손잡이가 트랙 안에 들어오게 한다.
-const INSET = 22;
 const RADIUS = 16;
 const GROOVE = 8;
 const STIFFNESS = 380;
 const DAMPING = 28;
 // 끝을 넘어 끌 때 손잡이가 따라가는 최대 거리(값 단위)다.
 const STRETCH = 9;
-
-function clamp(value: number) {
-  return Math.min(MAX, Math.max(MIN, value));
-}
-
-function span(width: number) {
-  return Math.max(1, width - INSET * 2);
-}
-
-function positionOf(value: number, track: Rect) {
-  return track.x + INSET + ((value - MIN) / (MAX - MIN)) * span(track.width);
-}
-
-// 손잡이를 누르면 값을 그대로 두고, 트랙의 다른 곳을 누르면 그 자리로 옮긴다.
-function pressBase(value: number, rect: Rect, point: Point) {
-  if (Math.abs(point.x - positionOf(value, rect)) <= INSET) {
-    return value;
-  }
-  const ratio = (point.x - rect.x - INSET) / span(rect.width);
-  return clamp(MIN + ratio * (MAX - MIN));
-}
-
-function dragValue(base: number, offset: number, width: number) {
-  return base + (offset / span(width)) * (MAX - MIN);
-}
 
 // 끝을 넘은 거리는 절반만 따라가기 시작해, 멀리 끌수록 STRETCH에 다가가기만 한다.
 function stretch(raw: number) {
@@ -203,5 +183,5 @@ const view = defineView<SliderState, SliderData>({
   },
 });
 
-export { clamp, dragValue, pressBase, view };
+export { view };
 export type { SliderData };
