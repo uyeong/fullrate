@@ -292,6 +292,24 @@ describe('그리기: 입력 프레임', () => {
       y: 0,
     });
   });
+  it('data는 마지막으로 post한 값이고, 그 뒤 입력으로 그릴 때도 그대로 넘긴다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    const fullrate = new Fullrate({
+      groups: { tabs: { elements: [tab] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+    });
+    await advance(FRAME_MS);
+    fullrate.post({ selected: 1 });
+    fullrate.post({ selected: 2 });
+    await advance(FRAME_MS);
+    pointer('pointerdown', tab, 100, 50);
+    await advance(FRAME_MS);
+    expect(drawn.frames.map((frame) => frame.data)).toEqual([
+      { selected: 2 },
+      { selected: 2 },
+    ]);
+  });
   it('같은 시각에 온 여러 그룹의 프레임을 한 번에 넘긴다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const tab = element();
