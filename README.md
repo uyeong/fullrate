@@ -76,9 +76,11 @@ const fullrate = new Fullrate({
       }),
     // 그리기 모듈이 emit()으로 보낸 값을 받는다
     onMessage: (message) => showScore(message),
+    // 처음 그릴 때 넘길 앱 상태다. post()와 같은 값이다
+    data: { selected: 0 },
   },
 });
-fullrate.post({ selected: 2 }); // 앱 상태를 그리기 모듈에 보낸다. 보낼 때 복제한다
+fullrate.post({ selected: 2 }); // 앱 상태를 바꿔 그리기 모듈에 보낸다. 보낼 때 복제한다
 
 // draw.ts
 export const view = defineView({
@@ -93,6 +95,8 @@ export const view = defineView({
   frame: (state, { now, frames, layout, data }) => false,
   // 선택. 캔버스 크기가 바뀌면 픽셀 크기를 다시 맞춘 뒤 부르고, frame을 한 번 더 부른다.
   resize: (state, { width, height, dpr }) => {},
+  // 선택. Fullrate를 없애거나 setView()로 그리기 대상을 바꿀 때 한 번 부른다.
+  destroy: (state) => {},
 });
 
 // draw.worker.ts
@@ -166,20 +170,20 @@ classDiagram
 
 `new Fullrate(config)`에 넘기는 값이다. 주지 않은 값은 기본값을 쓴다. `driver`를 뺀 값은 `configure()`로 실행 중에 바꿀 수 있다.
 
-| 이름                       | 기본값   | 뜻                                                                                               |
-| -------------------------- | -------- | ------------------------------------------------------------------------------------------------ |
-| `driver`                   | `'auto'` | 드라이버. `'auto'`면 환경을 보고 `'scroll'`과 `'pointer'` 가운데 고른다                          |
-| `displayHz`                | `120`    | 목표 화면 주사율                                                                                 |
-| `samplesPerFrame`          | `2`      | 한 프레임에 입력을 읽는 횟수(`scroll` 드라이버)                                                  |
-| `leadMs`                   | `1`      | vsync보다 먼저 읽는 여유 시간(`scroll` 드라이버)                                                 |
-| `idleMs`                   | `400`    | 손을 뗀 뒤 프레임을 더 보내는 시간                                                               |
-| `tapSlop`                  | `10`     | 탭으로 보는 거리(CSS 픽셀). `axis: 'either'`에서는 이 거리를 넘을 때 축을 잠근다                 |
-| `boost`                    | `true`   | 화면 주사율을 120Hz로 유지하는 숨긴 스크롤을 쓸지(`scroll` 드라이버)                             |
-| `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                                         |
-| `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                                        |
-| `groups`                   | `{}`     | 이름마다 그룹 하나. 그룹은 `axis`(기본 `'both'`), `elements`, `onFrame`을 받는다                 |
-| `scrolls`                  | `{}`     | 이름마다 읽을 스크롤 영역 하나. `element`와 `onFrame`을 받는다                                   |
-| `view`                     | 없음     | 그리기 대상. `canvas`, `load`, `worker`(선택), `onMessage`(선택)를 받는다. 바꿀 때는 `setView()` |
+| 이름                       | 기본값   | 뜻                                                                                                             |
+| -------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
+| `driver`                   | `'auto'` | 드라이버. `'auto'`면 환경을 보고 `'scroll'`과 `'pointer'` 가운데 고른다                                        |
+| `displayHz`                | `120`    | 목표 화면 주사율                                                                                               |
+| `samplesPerFrame`          | `2`      | 한 프레임에 입력을 읽는 횟수(`scroll` 드라이버)                                                                |
+| `leadMs`                   | `1`      | vsync보다 먼저 읽는 여유 시간(`scroll` 드라이버)                                                               |
+| `idleMs`                   | `400`    | 손을 뗀 뒤 프레임을 더 보내는 시간                                                                             |
+| `tapSlop`                  | `10`     | 탭으로 보는 거리(CSS 픽셀). `axis: 'either'`에서는 이 거리를 넘을 때 축을 잠근다                               |
+| `boost`                    | `true`   | 화면 주사율을 120Hz로 유지하는 숨긴 스크롤을 쓸지(`scroll` 드라이버)                                           |
+| `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                                                       |
+| `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                                                      |
+| `groups`                   | `{}`     | 이름마다 그룹 하나. 그룹은 `axis`(기본 `'both'`), `elements`, `onFrame`을 받는다                               |
+| `scrolls`                  | `{}`     | 이름마다 읽을 스크롤 영역 하나. `element`와 `onFrame`을 받는다                                                 |
+| `view`                     | 없음     | 그리기 대상. `canvas`, `load`, `worker`(선택), `onMessage`(선택), `data`(선택)를 받는다. 바꿀 때는 `setView()` |
 
 ## 개발
 

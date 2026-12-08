@@ -32,6 +32,9 @@ interface ViewSpec<State = unknown, Data = unknown> {
   setup(context: ViewContext): State;
   frame(state: State, frame: ViewFrame<Data>): boolean | void;
   resize?(state: State, context: ViewContext): void;
+  // 그리기를 멈출 때 한 번 부른다. Fullrate를 없애거나 setView()로 그리기 대상을 바꿀 때다.
+  // 타이머처럼 그리기 모듈이 만든 것을 정리한다. 워커로 그릴 때는 이 함수를 부른 뒤 워커를 끝낸다.
+  destroy?(state: State): void;
 }
 
 interface ViewSize {
@@ -49,10 +52,13 @@ type ViewMessage =
       dpr: number;
     }
   | ({ type: 'resize' } & ViewSize)
-  | { type: 'frame'; frame: ViewFrame };
+  | { type: 'frame'; frame: ViewFrame }
+  | { type: 'destroy' };
 
 type ViewReply =
-  { type: 'continue'; value: boolean } | { type: 'message'; value: unknown };
+  | { type: 'continue'; value: boolean }
+  | { type: 'message'; value: unknown }
+  | { type: 'destroyed' };
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent) => void) | null;
@@ -97,6 +103,14 @@ function serveView<State, Data>(
         dpr,
         emit,
       });
+      return;
+    }
+    if (data.type === 'destroy') {
+      if (ready) {
+        spec.destroy?.(ready.state);
+      }
+      ready = null;
+      scope.postMessage({ type: 'destroyed' } satisfies ViewReply);
       return;
     }
     if (ready && data.type === 'frame') {

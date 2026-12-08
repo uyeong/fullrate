@@ -30,6 +30,8 @@ interface ViewConfig<Data = unknown> {
   worker?: () => Worker;
   // 그리기 모듈이 context.emit()으로 보낸 값을 받는다.
   onMessage?: (message: unknown) => void;
+  // 처음 그릴 때 넘길 data다. post()와 같은 값이고, 선언할 때 복제한다.
+  data?: Data;
 }
 
 interface Renderer {
@@ -85,18 +87,15 @@ function shiftRect(rect: Rect, origin: Point): Rect {
 
 // 입력은 뷰포트 기준이다. 그리기 모듈은 캔버스 기준으로 그리므로 위치를 캔버스 원점만큼 옮겨 넘긴다.
 function toCanvas(frame: Frame, origin: Point): Frame {
-  const events = frame.events.map((event): FullrateEvent =>
-    event.kind === 'pressed'
-      ? {
-          ...event,
-          point: shiftPoint(event.point, origin),
-          rect: shiftRect(event.rect, origin),
-        }
-      : { ...event, point: shiftPoint(event.point, origin) },
-  );
+  const events = frame.events.map((event): FullrateEvent => ({
+    ...event,
+    point: shiftPoint(event.point, origin),
+    rect: shiftRect(event.rect, origin),
+  }));
   const pointer = frame.pointer && {
     ...frame.pointer,
     point: shiftPoint(frame.pointer.point, origin),
+    rect: shiftRect(frame.pointer.rect, origin),
   };
   return { ...frame, events, pointer };
 }
@@ -127,7 +126,7 @@ async function mainRenderer(
       fit(canvas, next);
       spec.resize?.(state, { canvas, ...next, emit });
     },
-    destroy: () => {},
+    destroy: () => spec.destroy?.(state),
   };
   return renderer;
 }
@@ -147,7 +146,9 @@ function workerRenderer(
   const post = (message: ViewMessage, transfer: Transferable[] = []) =>
     worker.postMessage(message, transfer);
   worker.onmessage = ({ data }: MessageEvent<ViewReply>) => {
-    if (data.type === 'continue') {
+    if (data.type === 'destroyed') {
+      worker.terminate();
+    } else if (data.type === 'continue') {
       channel.onContinue(data.value);
     } else {
       channel.onMessage(data.value);
@@ -161,7 +162,8 @@ function workerRenderer(
       renderer.size = next;
       post({ type: 'resize', ...next });
     },
-    destroy: () => worker.terminate(),
+    // 그리기 모듈의 destroy는 워커 안에서 불러야 하므로, 워커가 마쳤다고 알리면 그때 끝낸다.
+    destroy: () => post({ type: 'destroy' }),
   };
   return renderer;
 }
@@ -197,6 +199,7 @@ class ViewHost {
     this.#clock = clock;
     this.#canvas = config.canvas;
     this.#onMessage = config.onMessage;
+    this.#data = structuredClone(config.data);
     this.#observe(config.canvas);
     window.addEventListener('scroll', this.#stale, {
       capture: true,

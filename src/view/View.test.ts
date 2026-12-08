@@ -211,6 +211,21 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
     expect(posted.length).toBeGreaterThan(2);
     expect(posted.every((frame) => frame.data?.selected === 1)).toBe(true);
   });
+  it('view.data로 선언한 값은 post하지 않아도 처음 그릴 때부터 data로 받고, post하면 바뀐다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const initial = { selected: 0 };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...path(spec(drawn)), data: initial },
+    });
+    initial.selected = 9;
+    await advance(FRAME_MS);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect(drawn.frames.map((frame) => frame.data)).toEqual([
+      { selected: 0 },
+      { selected: 1 },
+    ]);
+  });
   it('그리기 모듈이 emit한 값을 view의 onMessage로 받는다', async () => {
     const onMessage = vi.fn();
     const messenger = defineView({
@@ -318,6 +333,25 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
       false,
     );
   });
+  it('Fullrate를 없애거나 setView로 그리기 대상을 바꾸면 그리기 모듈의 destroy를 state와 함께 한 번 부른다', async () => {
+    const destroyed: unknown[] = [];
+    const view = (name: string) =>
+      defineView({
+        setup: () => ({ name }),
+        frame: () => false,
+        destroy: (state) => destroyed.push(state),
+      });
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...path(view('처음')) },
+    });
+    await advance(FRAME_MS);
+    fullrate.setView({ canvas: canvas(), ...path(view('다음')) });
+    await advance(FRAME_MS);
+    fullrate.destroy();
+    fullrate.destroy();
+    await advance(FRAME_MS);
+    expect(destroyed).toEqual([{ name: '처음' }, { name: '다음' }]);
+  });
   it('Fullrate를 없애면 더는 그리지 않는다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const fullrate = new Fullrate({
@@ -385,13 +419,20 @@ describe('그리기: 입력 프레임', () => {
     await advance(FRAME_MS);
     pointer('pointerdown', tab, 130, 70);
     await advance(FRAME_MS);
+    pointer('pointermove', tab, 150, 70);
+    await advance(FRAME_MS);
+    const rect = { x: 20, y: 10, width: 80, height: 40 };
+    const events = drawn.frames.flatMap(
+      (frame) => frame.frames.tabs?.events ?? [],
+    );
+    expect(
+      events.map(({ kind, point, rect }) => ({ kind, point, rect })),
+    ).toEqual([
+      { kind: 'pressed', point: { x: 30, y: 20 }, rect },
+      { kind: 'moved', point: { x: 50, y: 20 }, rect },
+    ]);
     const tabs = drawn.frames.at(-1)?.frames.tabs;
-    expect(tabs?.events[0]).toMatchObject({
-      kind: 'pressed',
-      point: { x: 30, y: 20 },
-      rect: { x: 20, y: 10, width: 80, height: 40 },
-    });
-    expect(tabs?.pointer?.point).toEqual({ x: 30, y: 20 });
+    expect(tabs?.pointer).toMatchObject({ point: { x: 50, y: 20 }, rect });
   });
   it('입력이 없는 프레임에도 모든 그룹을 넘기고, 이벤트는 비우고 pointer는 마지막 값을 쓴다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
@@ -666,6 +707,8 @@ describe('그리기: 경로 고르기와 메서드', () => {
     });
     await advance(FRAME_MS);
     fullrate.destroy();
+    // 워커가 그리기 모듈의 destroy를 부른 뒤에 끝낸다.
+    await advance(FRAME_MS);
     expect(created).toMatchObject({ terminated: true });
   });
   it('그리기 대상이 없는데 post하면 오류로 알린다', () => {

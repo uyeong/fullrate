@@ -48,11 +48,13 @@ interface GroupConfig extends GroupSettings {
 //   요소 크기와 상관없이 제한이 없고, 소수일 수 있다. 막힌 축의 값은 0이다.
 //   scroll 드라이버는 터치 슬롭과 끝단 바운스를 보정해 pointer 드라이버와 같은 값을 낸다.
 // - at: 입력이 일어난 시각(ms)이다. 기준 시계는 performance.now()다.
+// - rect: 누를 때 잰 요소의 영역(뷰포트 기준)이다. 누르는 동안 요소가 움직여도 누른 시점의 값을 준다.
 interface EventBase {
   id: ControllerId;
   point: Point;
   offset: Point;
   at: number;
+  rect: Rect;
 }
 
 // moved는 위치가 바뀐 샘플마다 하나씩 시간순으로 쌓인다. 한 프레임에 여러 개가 올 수 있고, 손가락이 멈춰 있으면 오지 않는다.
@@ -62,7 +64,7 @@ interface EventBase {
 // 손을 뗀 위치가 마지막 moved와 다르면 moved를 먼저 알리므로, released의 offset은 마지막 moved와 같다.
 // cancelled는 브라우저나 다른 제스처가 입력을 가져갔다는 뜻이다. 그때까지의 값을 함께 준다.
 type FullrateEvent =
-  | (EventBase & { kind: 'pressed'; rect: Rect })
+  | (EventBase & { kind: 'pressed' })
   | (EventBase & { kind: 'moved' })
   | (EventBase & {
       kind: 'released';
@@ -79,6 +81,8 @@ interface ActivePointer {
   velocity: Point;
   // axis가 'either'일 때 잠근 축이다. 슬롭을 넘기 전이나 다른 axis면 null이다.
   lock: Lock | null;
+  // 이벤트의 rect와 같다. 누를 때 잰 요소의 영역이다.
+  rect: Rect;
 }
 
 interface Frame {

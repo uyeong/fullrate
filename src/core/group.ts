@@ -18,6 +18,7 @@ import type {
   GroupHandle,
   GroupSettings,
   Point,
+  Rect,
 } from '../drivers/Driver';
 
 interface Press extends Sample {
@@ -59,6 +60,7 @@ interface Active {
   slop: number;
   origin: Sample;
   point: Point;
+  rect: Rect;
   judgement: Judgement;
   history: SampleHistory;
 }
@@ -118,6 +120,7 @@ function createGroup({
       offset: active.judgement.offset,
       velocity: active.history.velocity(now),
       lock: active.judgement.lock,
+      rect: active.rect,
     };
   const tick = (now: number) => {
     const frame: Frame = { now, events: queue, pointer: pointerAt(now) };
@@ -139,6 +142,7 @@ function createGroup({
     point: current.point,
     offset: current.judgement.offset,
     at,
+    rect: current.rect,
   });
   const follow = (current: Active, sample: Sample) => {
     current.point = { x: sample.x, y: sample.y };
@@ -183,20 +187,17 @@ function createGroup({
         slop: config.tapSlop,
         origin: press,
         point: { x: press.x, y: press.y },
-        judgement: START,
-        history,
-      };
-      releasedAt = null;
-      queue.push({
-        kind: 'pressed',
-        ...base(active, press.at),
         rect: {
           x: press.rect.x,
           y: press.rect.y,
           width: press.rect.width,
           height: press.rect.height,
         },
-      });
+        judgement: START,
+        history,
+      };
+      releasedAt = null;
+      queue.push({ kind: 'pressed', ...base(active, press.at) });
       run();
       return true;
     },

@@ -226,24 +226,28 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         offset: { x: 0, y: 0 },
       });
     });
-    it('누를 때 요소의 위치와 크기를 한 번 알린다', () => {
+    it('모든 이벤트와 pointer에 누를 때 잰 요소의 위치와 크기(rect)를 준다', () => {
       const dms = element();
       const rect = vi.spyOn(dms, 'getBoundingClientRect');
       rect.mockReturnValue(new DOMRect(10, 20, 200, 40));
-      const { onFrame, find } = recorder();
+      const { onFrame, frames, events } = recorder();
       new Fullrate({ groups: { tabs: { elements: [dms], onFrame } } });
       press(dms, 100, 50);
       rect.mockReturnValue(new DOMRect(0, 0, 0, 0));
       advance(FRAME_MS);
       move(dms, 130, 50);
       advance(FRAME_MS);
+      const pointer = frames.at(-1)?.pointer;
+      release(dms, 130, 50);
+      advance(FRAME_MS);
       // 누른 뒤 요소가 바뀌어도 누른 시점의 값을 준다.
-      expect(find('pressed')?.rect).toEqual({
-        x: 10,
-        y: 20,
-        width: 200,
-        height: 40,
-      });
+      const pressedRect = { x: 10, y: 20, width: 200, height: 40 };
+      expect(events().map((event) => [event.kind, event.rect])).toEqual([
+        ['pressed', pressedRect],
+        ['moved', pressedRect],
+        ['released', pressedRect],
+      ]);
+      expect(pointer?.rect).toEqual(pressedRect);
     });
     it('누른 뒤로 끈 거리와 지금 속도를 알린다', () => {
       const dms = element();
