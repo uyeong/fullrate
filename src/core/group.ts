@@ -150,6 +150,9 @@ function checkedPinch(pinch: boolean | undefined) {
   return pinch;
 }
 
+// 한 요소를 두 그룹에 넣으면 두 그룹이 같은 입력을 나눠 받고, scroll 드라이버는 오버레이를 두 겹 붙인다. Fullrate가 달라도 같다.
+const owners = new WeakMap<HTMLElement, string>();
+
 function createGroup({
   config,
   clock,
@@ -359,20 +362,30 @@ function createGroup({
       assertAlive();
       const { element, id = added, axis } = entryOf(entry, where);
       checkedAxis(axis);
-      if (typeof id !== 'string' && typeof id !== 'number') {
+      if (
+        typeof id !== 'string' &&
+        (typeof id !== 'number' || !Number.isFinite(id))
+      ) {
         throw new TypeError(
-          `id of ${where} must be a string or a number: ${shown(id)}`,
+          `id of ${where} must be a string or a finite number: ${shown(id)}`,
         );
       }
       if (members.has(element)) {
         throw new Error('Element is already in the group.');
       }
+      const owner = owners.get(element);
+      if (owner !== undefined) {
+        throw new Error(
+          `Element is already in group ${shown(owner)}. Remove it from there first.`,
+        );
+      }
       // layout은 id를 객체의 키로 쓰므로, 0과 '0'은 같은 id다.
-      if (
-        [...members.values()].some((member) => String(member.id) === String(id))
-      ) {
+      const taken = [...members.values()].find(
+        (member) => String(member.id) === String(id),
+      );
+      if (taken) {
         const hint =
-          typeof id === 'number'
+          typeof id === 'number' || typeof taken.id === 'number'
             ? ' Elements without an id get their insertion order (from 0) as their id, so give ids to all elements or to none.'
             : '';
         throw new Error(
@@ -393,6 +406,7 @@ function createGroup({
       };
       added += 1;
       members.set(element, member);
+      owners.set(element, name);
       relisten(member);
       changed();
       return { id, element };
@@ -404,6 +418,7 @@ function createGroup({
         throw new Error('Element is not in the group.');
       }
       members.delete(element);
+      owners.delete(element);
       stale.delete(member);
       member.unlisten();
       member.sink.cancel(clock.now());

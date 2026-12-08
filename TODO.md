@@ -141,7 +141,7 @@ ProMotion 화면의 iPhone에서는 다음을 본다.
 - 서로 다른 그룹(스틱과 버튼 등)에 손가락을 하나씩 두고 벌려도 화면이 확대되지 않는지. 두 요소의 스크롤을 살리려고 touchmove는 막지 않고, 문서의 `gesturestart`와 `gesturechange`만 막는다. 헤드리스 Chrome에는 제스처 이벤트가 없어 확대가 막히지 않았다.
 - 탭으로 넘긴 click의 detail이 1이라서 키보드 click(detail 0)과 구별되는지
 - `axis: 'x'` 요소 위에서 세로로 끌 때 페이지가 스크롤되는지. 스킬은 세로로 스크롤되는 페이지 안의 카드에 `'x'`를 쓰라고 안내한다. 헤드리스 Chrome에서는 오버레이의 `overscroll-behavior: contain`이 세로 스크롤을 막아, 스크롤하지 않는 축은 `auto`로 바꿨다. `'y'` 요소 위에서 가로로 끌 때도 같이 본다.
-- 빠르게 끌 때 offset이 실제 이동과 같은지. 헤드리스 Chrome에서 scroll 드라이버로 200px을 빠르게 끌면 끄는 동안 214.5px로 나왔다(pointer 드라이버는 200px). 손을 뗀 위치도 160px로 나와, released는 터치 이벤트의 위치를 쓰게 바꿨다. 끄는 동안의 moved가 실제 이동과 같은지, 손을 뗄 때 마지막 moved와 released 사이가 튀지 않는지 본다.
+- 빠르게 끌 때 offset이 실제 이동과 같은지. 헤드리스 Chrome에서 scroll 드라이버로 200px을 빠르게 끌면 끄는 동안 214.5px로 나왔다(pointer 드라이버는 200px). 손을 뗀 위치도 160px로 나와, released는 터치 이벤트의 위치를 쓰게 바꿨다. 끄는 동안의 moved가 실제 이동과 같은지, 손을 뗄 때 마지막 moved와 released 사이가 튀지 않는지 본다. 다른 검수에서는 끄는 동안 최대 6px 어긋났고, 빠른 지그재그 획의 모양이 pointer 드라이버보다 일그러졌다.
 
 다른 기기에서는 다음을 본다.
 

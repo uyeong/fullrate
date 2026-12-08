@@ -180,7 +180,7 @@
     "range": "A setting is out of range (an unknown `driver` or `axis`, a `displayHz` of 0 or less, a negative `tapSlop`, a `samplesPerFrame` that isn't a whole number, and so on)",
     "configureDriver": "`driver` is passed to `configure()`",
     "noChildren": "An element that can't render children (`canvas`, `img`, `input`, and so on) is added to a group",
-    "duplicate": "A group or scroll area is added again under an existing name, the same element is added twice, or two elements in a group share an `id` (`0` and `'0'` are the same `id`)",
+    "duplicate": "A group or scroll area is added again under an existing name, the same element is added twice or to a second group (in any `Fullrate`), or two elements in a group share an `id` (`0` and `'0'` are the same `id`)",
     "missing": "A name or element that doesn't exist is looked up or removed",
     "postWithoutView": "`post()` is called without drawing settings",
     "reusedCanvas": "A canvas that was handed to a worker is set as a drawing target again",
@@ -190,6 +190,6 @@
     "notBoolean": "`boost` or `pinch` isn't a boolean, or `elements` isn't an array (convert a `NodeList` with `Array.from()`)",
     "notObject": "The config, `groups`, `scrolls`, `history`, a group's or scroll area's settings, the argument of `configure()`, or `view` is `null` or another non-object (`view: null` means no drawing, as in `setView(null)`)",
     "notFunction": "`onFrame`, `view.load`, `view.worker`, or `view.onMessage` isn't a function",
-    "badId": "An element's `id` isn't a string or a number"
+    "badId": "An element's `id` isn't a string or a finite number, or a group or scroll area name isn't a string"
   }
 }

@@ -1234,7 +1234,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
           driver: undefined,
           idleMs: undefined,
           tapSlop: 30,
-        } as never),
+        }),
       ).not.toThrow();
       press(el, 100, 50);
       advance(FRAME_MS);
@@ -1488,7 +1488,7 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         (fullrate) =>
           fullrate.group('tabs').add({ element: element(), id: {} as never }),
         TypeError,
-        /id of group 'tabs' must be a string or a number/,
+        /id of group 'tabs' must be a string or a finite number/,
       ],
       [
         '숫자 id와 같은 문자열 id는 layout에서 같은 키이므로 겹친다고 알린다',
@@ -1523,6 +1523,65 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
           }),
         Error,
         /insertion order/,
+      ],
+      [
+        '명시한 문자열 id가 순번 id와 겹쳐도 그 까닭을 알린다',
+        (fullrate) =>
+          fullrate.addGroup('more', {
+            elements: [element(), element(), { element: element(), id: '1' }],
+          }),
+        Error,
+        /insertion order/,
+      ],
+      [
+        '유한한 수가 아닌 id를 알린다',
+        (fullrate) =>
+          fullrate.group('tabs').add({ element: element(), id: Number.NaN }),
+        TypeError,
+        /id of group 'tabs' must be a string or a finite number: NaN/,
+      ],
+      [
+        '다른 그룹에 있는 요소를 넣으면 그 그룹 이름을 알린다',
+        (fullrate) => {
+          const el = element();
+          fullrate.group('tabs').add(el);
+          fullrate.addGroup('sheet', { elements: [el] });
+        },
+        Error,
+        /already in group 'tabs'/,
+      ],
+      [
+        '문자열이 아닌 그룹 이름을 알린다',
+        (fullrate) => fullrate.addGroup(1 as never),
+        TypeError,
+        /group name must be a string: 1/,
+      ],
+      [
+        '문자열이 아닌 스크롤 영역 이름을 알린다',
+        (fullrate) => fullrate.addScroll(1 as never, { element: element() }),
+        TypeError,
+        /scroll area name must be a string: 1/,
+      ],
+      [
+        '오류 메시지에 목록은 종류와 길이로 보여 준다',
+        (fullrate) =>
+          fullrate.addGroup('sheet', {
+            elements: document.querySelectorAll('div') as never,
+          }),
+        TypeError,
+        /must be an array: NodeList\(\d+\)\./,
+      ],
+      [
+        '프로토타입이 없는 목록도 오류 메시지에 길이로 보여 준다',
+        (fullrate) =>
+          fullrate.addGroup('sheet', {
+            elements: Object.assign(Object.create(null) as object, {
+              length: 1,
+              [Symbol.iterator]: [][Symbol.iterator],
+            }) as never,
+          }),
+        TypeError,
+        /must be an array: List\(1\)\./,
       ],
     ])('%s', (_, attempt, type, message) => {
       const run = () => attempt(new Fullrate({ groups: { tabs: {} } }));

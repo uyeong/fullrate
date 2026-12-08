@@ -77,6 +77,16 @@ function shown(value: unknown): string {
   if (typeof Element !== 'undefined' && value instanceof Element) {
     return `<${value.tagName.toLowerCase()}>`;
   }
+  // 요소를 담은 목록은 JSON으로 보이면 {"0":{}}처럼 알아보기 어려우므로, 종류와 길이만 보여 준다.
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    Symbol.iterator in value &&
+    'length' in value
+  ) {
+    const kind = Object.getPrototypeOf(value)?.constructor?.name ?? 'List';
+    return `${String(kind)}(${String(value.length)})`;
+  }
   if (typeof value === 'object' && value !== null) {
     try {
       return JSON.stringify(value) ?? String(value);

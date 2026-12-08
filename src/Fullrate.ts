@@ -30,6 +30,13 @@ import type {
 } from './drivers/Driver';
 import type { ViewConfig } from './view/ViewHost';
 
+// 선언한 이름은 객체의 키라 늘 문자열이다. 메서드로 숫자를 넘기면 group('1')로 찾지 못하므로 받지 않는다.
+function assertName(kind: string, name: unknown) {
+  if (typeof name !== 'string') {
+    throw new TypeError(`A ${kind} name must be a string: ${shown(name)}`);
+  }
+}
+
 // 내부는 Data와 Message를 모르는 채로 값을 나르기만 하므로, 타입 매개변수를 지운 설정으로 다룬다.
 function internal<Data, Message>(view: ViewConfig<Data, Message>) {
   return view as unknown as ViewConfig;
@@ -88,6 +95,7 @@ class Fullrate<Data = unknown, Message = unknown> {
   /** Adds a group. `group` has the same shape as `groups[name]`. Throws if the name is already taken. */
   addGroup(name: string, group: GroupConfig = {}): ControllerGroup {
     this.#assertAlive();
+    assertName('group', name);
     if (this.#groups.has(name)) {
       throw new Error(
         `Group already exists: ${shown(name)}. Change it through group(${shown(name)}), or remove it first with removeGroup().`,
@@ -117,6 +125,7 @@ class Fullrate<Data = unknown, Message = unknown> {
   /** Adds a scroll area. `scroll` has the same shape as `scrolls[name]`. Throws if the name is already taken. */
   addScroll(name: string, scroll: ScrollConfig): ScrollSource {
     this.#assertAlive();
+    assertName('scroll area', name);
     if (this.#scrolls.has(name)) {
       throw new Error(`Scroll area already exists: ${shown(name)}`);
     }
@@ -150,7 +159,9 @@ class Fullrate<Data = unknown, Message = unknown> {
    * Changes settings. Settings whose value is `undefined` are left unchanged. Throws a `TypeError` if `driver` is given, and a `RangeError` for out-of-range values.
    * Gesture thresholds such as `tapSlop` take effect from the next `pressed` event.
    */
-  configure(settings: Omit<FullrateSettings, 'driver'>) {
+  configure(
+    settings: Omit<FullrateSettings, 'driver'> & { driver?: undefined },
+  ) {
     this.#assertAlive();
     assertObject('settings', settings);
     const given = defined(settings as FullrateSettings);

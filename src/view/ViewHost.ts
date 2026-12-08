@@ -26,6 +26,7 @@ import type {
   ScrollHandle,
 } from '../drivers/Driver';
 
+/** Drawing settings, in the shape of both `view` and `setView(view)`. */
 interface ViewConfig<Data = unknown, Message = unknown> {
   /** The canvas to draw on. Use a new canvas element when replacing a canvas that was drawn in a worker. */
   canvas: HTMLCanvasElement;
