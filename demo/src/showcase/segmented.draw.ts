@@ -34,6 +34,9 @@ const STIFFNESS = 420;
 const DAMPING = 30;
 const LIFT_STIFFNESS = 600;
 const LIFT_DAMPING = 32;
+// 렌즈와 바 가장자리 사이의 틈, 그리고 끝을 넘겨 끌 때 렌즈가 줄어들 수 있는 가장 작은 비율
+const LENS_INSET = 4;
+const MIN_SQUEEZE = 0.7;
 const FONT =
   "600 15px system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif";
 
@@ -240,6 +243,17 @@ function drawLens(
   ctx.stroke();
 }
 
+// 렌즈가 바 밖으로 나가지 않게 한다. 끝을 넘은 만큼은 바의 끝에 붙인 채 폭을 줄여, 더 갈 수 없다는 느낌을 준다.
+function fit(bar: Rect, x: number, width: number) {
+  const min = bar.x + LENS_INSET;
+  const max = bar.x + bar.width - LENS_INSET;
+  const capped = Math.min(width, max - min);
+  const over = Math.max(min - (x - capped / 2), x + capped / 2 - max, 0);
+  const squeezed = Math.max(capped - over, capped * MIN_SQUEEZE);
+  const center = Math.min(Math.max(x, min + squeezed / 2), max - squeezed / 2);
+  return { x: center, width: squeezed };
+}
+
 function refreshScene(state: SegmentedState, data: SegmentedData) {
   const { size } = state;
   const key = JSON.stringify([
@@ -331,7 +345,8 @@ const view = defineView<SegmentedState, SegmentedData>({
     if (state.scene) {
       ctx.drawImage(state.scene, 0, 0, size.width, size.height);
     }
-    drawLens(state, state.x, bar.y + bar.height / 2, w, h);
+    const lens = fit(bar, state.x, w);
+    drawLens(state, lens.x, bar.y + bar.height / 2, lens.width, h);
     const settled =
       !pointer &&
       Math.abs(target - state.x) < 0.3 &&
