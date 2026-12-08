@@ -26,6 +26,15 @@ const FAKED = [
 const FRAME_MS = 16;
 // 120Hz 화면 한 프레임(8.33ms)이 지나면 그 사이에 읽은 값이 프레임에 담긴다.
 const DISPLAY_FRAME_MS = 10;
+// Fullrate는 문서에도 리스너를 붙이므로, 테스트가 만든 것은 afterEach에서 없앤다.
+const created: Fullrate[] = [];
+
+function create(config?: FullrateConfig) {
+  const fullrate = new Fullrate(config);
+  created.push(fullrate);
+  return fullrate;
+}
+
 function element() {
   const el = document.createElement('div');
   document.body.append(el);
@@ -47,7 +56,7 @@ function advance(ms: number) {
 function setup(config: FullrateConfig = {}, axis: 'x' | 'y' | 'both' = 'x') {
   const el = element();
   const frames: Frame[] = [];
-  const fullrate = new Fullrate({
+  const fullrate = create({
     driver: 'scroll',
     ...config,
     groups: {
@@ -83,6 +92,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const fullrate of created.splice(0)) {
+    fullrate.destroy();
+  }
   vi.useRealTimers();
   vi.unstubAllGlobals();
   restoreScrolling();
@@ -233,11 +245,12 @@ describe('scroll 드라이버: 핀치', () => {
   // 스크롤 위치로는 두 손가락 사이 거리를 알 수 없으므로 터치 이벤트로 읽는다. 브라우저의 확대는 막는다.
   it('pinch를 켠 그룹은 두 손가락의 touchmove와 Safari의 gesturestart를 막는다', () => {
     const el = element();
-    new Fullrate({
+    create({
       driver: 'scroll',
       groups: { photo: { pinch: true, elements: [el] } },
     });
     const overlay = overlayOf(el);
+    touch('touchstart', overlay, 10, 10, 1);
     const event = new Event('touchmove', { bubbles: true, cancelable: true });
     const one = { identifier: 1, clientX: 10, clientY: 10, target: overlay };
     const two = { identifier: 2, clientX: 90, clientY: 10, target: overlay };
@@ -254,10 +267,36 @@ describe('scroll 드라이버: 핀치', () => {
       true,
     ]);
   });
+  it('서로 다른 그룹을 하나씩 누른 두 손가락의 Safari 확대 제스처도 막는다', () => {
+    const stick = element();
+    const button = element();
+    create({
+      driver: 'scroll',
+      groups: { stick: { elements: [stick] }, button: { elements: [button] } },
+    });
+    const held = overlayOf(stick);
+    touch('touchstart', held, 10, 10, 1);
+    touch('touchstart', overlayOf(button), 90, 10, 2, [
+      { identifier: 1, clientX: 10, clientY: 10, target: held },
+    ]);
+    const gesture = new Event('gesturestart', { cancelable: true });
+    document.dispatchEvent(gesture);
+    expect(gesture.defaultPrevented).toBe(true);
+  });
+  it('요소를 누르고 있지 않으면 페이지의 확대 제스처를 막지 않는다', () => {
+    const el = element();
+    create({ driver: 'scroll', groups: { g: { elements: [el] } } });
+    const overlay = overlayOf(el);
+    touch('touchstart', overlay, 10, 10, 1);
+    touch('touchend', overlay, 10, 10, 1);
+    const gesture = new Event('gesturestart', { cancelable: true });
+    document.dispatchEvent(gesture);
+    expect(gesture.defaultPrevented).toBe(false);
+  });
   it('다른 요소를 누른 손가락이 있어도, 이 요소를 한 손가락으로 끌면 스크롤을 막지 않는다', () => {
     const jog = element();
     const fader = element();
-    new Fullrate({
+    create({
       driver: 'scroll',
       groups: { jog: { elements: [jog] }, fader: { elements: [fader] } },
     });
@@ -288,7 +327,7 @@ describe('scroll 드라이버: 페이지 스크롤', () => {
     'axis가 %s면 오버레이의 overscroll-behavior를 x축 %s, y축 %s로 둔다',
     (axis, x, y) => {
       const el = element();
-      new Fullrate({
+      create({
         driver: 'scroll',
         groups: { g: { axis, elements: [el] } },
       });
@@ -299,6 +338,31 @@ describe('scroll 드라이버: 페이지 스크롤', () => {
       ]);
     },
   );
+  // pointer 드라이버에서는 브라우저가 스크롤을 가져가며 pointercancel을 보낸다. iOS의 터치 이벤트에는 그런 신호가 없다.
+  it('끄는 도중에 페이지가 스크롤되면 브라우저가 입력을 가져간 것으로 보고 cancelled를 알린다', () => {
+    const { overlay, last } = setup();
+    touch('touchstart', overlay, 100, 300);
+    touch('touchmove', overlay, 104, 200);
+    document.dispatchEvent(new Event('scroll'));
+    advance(FRAME_MS);
+    expect(last()).toMatchObject({ kind: 'cancelled', id: 'tab' });
+  });
+  it('요소를 감싸지 않은 다른 스크롤 영역이 스크롤되면 누르기를 이어 간다', () => {
+    const { overlay, events } = setup();
+    const other = element();
+    touch('touchstart', overlay, 100, 300);
+    touch('touchmove', overlay, 104, 200);
+    other.dispatchEvent(new Event('scroll'));
+    advance(FRAME_MS);
+    expect(events().map((event) => event.kind)).not.toContain('cancelled');
+  });
+  it('손가락이 움직이기 전의 페이지 스크롤(누르기 전 관성의 끝)은 누르기를 끊지 않는다', () => {
+    const { overlay, events } = setup();
+    touch('touchstart', overlay, 100, 300);
+    document.dispatchEvent(new Event('scroll'));
+    advance(FRAME_MS);
+    expect(events().map((event) => event.kind)).not.toContain('cancelled');
+  });
 });
 
 describe('scroll 드라이버: click과 접근성', () => {
@@ -332,7 +396,7 @@ describe('scroll 드라이버: click과 접근성', () => {
   it('요소가 쌓임 맥락을 만들게 해, 오버레이가 요소 밖의 형제 요소를 덮지 않게 하고 빼면 되돌린다', () => {
     const el = element();
     el.style.isolation = 'auto';
-    const fullrate = new Fullrate({
+    const fullrate = create({
       driver: 'scroll',
       groups: { tabs: { elements: [el] } },
     });
@@ -342,7 +406,7 @@ describe('scroll 드라이버: click과 접근성', () => {
   });
   it('그룹에서 요소를 빼면 오버레이를 없애고 요소의 position을 되돌린다', () => {
     const el = element();
-    const fullrate = new Fullrate({
+    const fullrate = create({
       driver: 'scroll',
       groups: { tabs: { elements: [el] } },
     });
@@ -374,7 +438,7 @@ describe('scroll 드라이버: 화면 주사율 유지(boost)', () => {
   });
   it('Fullrate를 없애면 숨긴 스크롤러도 없앤다', () => {
     const el = element();
-    const fullrate = new Fullrate({
+    const fullrate = create({
       driver: 'scroll',
       groups: { tabs: { elements: [el] } },
     });

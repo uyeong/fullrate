@@ -93,7 +93,7 @@
   "methods": {
     "group": "Returns the group with the given name. Throws if it doesn't exist.",
     "addGroup": "Adds a group. `config` has the same shape as `groups[name]`. Throws if the name is already taken.",
-    "removeGroup": "Removes a group. Throws if the name doesn't exist.",
+    "removeGroup": "Removes a group. If one of its elements is being pressed, its `onFrame` receives `cancelled` right away. Throws if the name doesn't exist.",
     "scroll": "Returns the scroll area with the given name. Throws if it doesn't exist.",
     "addScroll": "Adds a scroll area. `config` has the same shape as `scrolls[name]`. Throws if the name is already taken.",
     "removeScroll": "Removes a scroll area. Throws if the name doesn't exist.",
@@ -188,7 +188,7 @@
     "destroyed": "A method is called on a destroyed `Fullrate`, or on a group or scroll area that was removed",
     "notCloneable": "`post()`, `view.data`, or `emit()` gets a value that can't be structured-cloned, such as a function or a DOM element",
     "notBoolean": "`boost` or `pinch` isn't a boolean, or `elements` isn't an array (convert a `NodeList` with `Array.from()`)",
-    "notObject": "The config, `groups`, `scrolls`, `history`, a group's or scroll area's settings, the argument of `configure()`, or `view` is `null` or another non-object",
+    "notObject": "The config, `groups`, `scrolls`, `history`, a group's or scroll area's settings, the argument of `configure()`, or `view` is `null` or another non-object (`view: null` means no drawing, as in `setView(null)`)",
     "notFunction": "`onFrame`, `view.load`, `view.worker`, or `view.onMessage` isn't a function",
     "badId": "An element's `id` isn't a string or a number"
   }

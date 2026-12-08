@@ -140,6 +140,13 @@ class ScrollDriver implements Driver {
   #config: ResolvedConfig | null = null;
   #loop: ReadLoop | null = null;
   #clock: FrameClock | null = null;
+  // 이 드라이버의 요소를 누르고 있는 손가락이다. 다른 그룹에 하나씩 둔 두 손가락의 확대 제스처도 막는 데 쓴다.
+  readonly #touching = new Set<number>();
+  readonly #onGesture = (event: Event) => {
+    if (this.#touching.size > 0) {
+      event.preventDefault();
+    }
+  };
 
   get clock() {
     if (!this.#clock) {
@@ -152,6 +159,9 @@ class ScrollDriver implements Driver {
     this.#config = config;
     this.#loop = new ReadLoop(config, nextReadAt);
     this.#clock = new FrameClock(this.#loop);
+    // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다. 손가락이 서로 다른 요소에 있으면 제스처는 요소 밖에서 시작한다.
+    document.addEventListener('gesturestart', this.#onGesture);
+    document.addEventListener('gesturechange', this.#onGesture);
   }
 
   group(group: GroupConfig, name: string): GroupHandle {
@@ -159,12 +169,13 @@ class ScrollDriver implements Driver {
       throw new Error('init() must be called first.');
     }
     const loop = this.#loop;
+    const touching = this.#touching;
     const points = new Map<number, Point>();
     return createGroup({
       config: this.#config,
       clock: this.#clock,
       listen: (element, axis, sink) =>
-        listen(loop, element, axis, sink, points),
+        listen(loop, element, axis, sink, points, touching),
       group,
       name,
     });
@@ -172,6 +183,8 @@ class ScrollDriver implements Driver {
 
   destroy() {
     this.#loop?.destroy();
+    document.removeEventListener('gesturestart', this.#onGesture);
+    document.removeEventListener('gesturechange', this.#onGesture);
   }
 }
 
@@ -182,6 +195,7 @@ function listen(
   axis: Axis,
   sink: InputSink,
   points: Map<number, Point>,
+  touching: Set<number>,
 ) {
   if (!(navigator.maxTouchPoints > 0)) {
     return both(
@@ -190,25 +204,44 @@ function listen(
     );
   }
   return both(
-    both(listenTouch(loop, element, axis, sink), blockZoom(element)),
+    both(listenTouch(loop, element, axis, sink), blockZoom(element, touching)),
     listenTouchPinch(element, sink, points),
   );
 }
 
 // pointer 드라이버가 touch-action으로 막는 것과 같게, pinch 설정과 상관없이 막는다.
-function blockZoom(element: HTMLElement) {
+// 다른 요소의 손가락까지 세어 touchmove를 막으면 그 요소의 스크롤도 멈추므로, 그때는 제스처 이벤트만 막는다.
+function blockZoom(element: HTMLElement, touching: Set<number>) {
+  const owned = new Set<number>();
+  const onStart = (event: TouchEvent) => {
+    for (const touch of touchesOn(element, event.changedTouches)) {
+      owned.add(touch.identifier);
+      touching.add(touch.identifier);
+    }
+  };
   const onMove = (event: TouchEvent) => {
     if (touchesOn(element, event.touches).length > 1) {
       event.preventDefault();
     }
   };
-  // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다.
-  const onGesture = (event: Event) => event.preventDefault();
+  const onEnd = (event: TouchEvent) => {
+    for (const touch of Array.from(event.changedTouches)) {
+      owned.delete(touch.identifier);
+      touching.delete(touch.identifier);
+    }
+  };
+  element.addEventListener('touchstart', onStart, { passive: true });
   element.addEventListener('touchmove', onMove, { passive: false });
-  element.addEventListener('gesturestart', onGesture);
+  element.addEventListener('touchend', onEnd, { passive: true });
+  element.addEventListener('touchcancel', onEnd, { passive: true });
   return () => {
+    element.removeEventListener('touchstart', onStart);
     element.removeEventListener('touchmove', onMove);
-    element.removeEventListener('gesturestart', onGesture);
+    element.removeEventListener('touchend', onEnd);
+    element.removeEventListener('touchcancel', onEnd);
+    for (const id of owned) {
+      touching.delete(id);
+    }
   };
 }
 
@@ -259,8 +292,11 @@ function listenTouchPinch(
     for (const [type, listener] of listeners) {
       element.removeEventListener(type, listener);
     }
-    for (const id of owned) {
-      points.delete(id);
+    if (owned.size > 0) {
+      for (const id of owned) {
+        points.delete(id);
+      }
+      report();
     }
   };
 }
@@ -307,8 +343,26 @@ function listenTouch(
     tracking.x = calibrate(tracking.x, tracking.touch.x, delta.x, edge.x);
     tracking.y = calibrate(tracking.y, tracking.touch.y, delta.y, edge.y);
   };
+  // iOS는 요소를 감싼 페이지가 스크롤을 가져가도 touchcancel을 보내지 않는다. 그래서 손가락이 움직인 뒤에 감싼 영역이 스크롤되면,
+  // pointer 드라이버가 받는 pointercancel처럼 취소한다. 손가락이 움직이기 전의 스크롤은 누르기 전 관성의 끝일 수 있어 넘긴다.
+  const onPageScroll = (event: Event) => {
+    const { target } = event;
+    const encloses =
+      target instanceof Document ||
+      (target instanceof Element && target.contains(element));
+    if (!tracking || !encloses) {
+      return;
+    }
+    if (tracking.touch.x === 0 && tracking.touch.y === 0) {
+      return;
+    }
+    sink.cancel(performance.now());
+    pendingClick = false;
+    finish();
+  };
   const finish = () => {
     tracking = null;
+    document.removeEventListener('scroll', onPageScroll, { capture: true });
     loop.stopReading(read);
     // 손을 뗀 뒤의 관성 스크롤을 멈추고, 다음 누르기를 위해 가운데로 돌려 둔다.
     overlay.style.overflow = 'hidden';
@@ -337,6 +391,10 @@ function listenTouch(
       y: UNCALIBRATED,
     };
     pendingClick = null;
+    document.addEventListener('scroll', onPageScroll, {
+      capture: true,
+      passive: true,
+    });
     loop.startReading(read);
   };
   const onEnd = (event: TouchEvent) => {
@@ -400,6 +458,7 @@ function listenTouch(
   });
   return () => {
     loop.stopReading(read);
+    document.removeEventListener('scroll', onPageScroll, { capture: true });
     overlay.remove();
     unstyle();
     element.style.position = position;

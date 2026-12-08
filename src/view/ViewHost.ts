@@ -1,8 +1,9 @@
-import { fit, notCloneable } from './spec';
+import { drawFrame, fit, notCloneable } from './spec';
 import {
   assertFunction,
   assertInstance,
   assertObject,
+  shown,
   warnUnknown,
 } from '../config/config';
 
@@ -137,6 +138,18 @@ async function mainRenderer(
   if (cancelled()) {
     return null;
   }
+  const given: unknown = spec;
+  if (
+    typeof given !== 'object' ||
+    given === null ||
+    typeof (given as ViewSpec).setup !== 'function' ||
+    typeof (given as ViewSpec).frame !== 'function'
+  ) {
+    console.error(
+      `fullrate: view.load() must resolve to a drawing module from defineView(), but got ${shown(given)}. Check the name you export and import.`,
+    );
+    return null;
+  }
   // 워커 경로와 같게, 보낸 값은 다음 태스크 전에 따로 전한다.
   const emit = (message: unknown) => {
     let copy: unknown;
@@ -153,7 +166,9 @@ async function mainRenderer(
   const state = spec.setup({ canvas, ...size, emit });
   const renderer: Renderer = {
     size,
-    frame: (frame) => channel.onContinue(spec.frame(state, frame) === true),
+    // 워커 경로처럼 프레임마다 복사본을 넘겨, 그리기 모듈이 고친 값이 layout이나 data에 남지 않게 한다.
+    frame: (frame) =>
+      channel.onContinue(drawFrame(spec, state, structuredClone(frame))),
     resize(next) {
       renderer.size = next;
       fit(canvas, next);
@@ -207,10 +222,29 @@ function workerRenderer(
   channel: Channel,
 ): Renderer {
   // 넘긴 뒤에는 원래 캔버스의 크기를 바꿀 수 없다. 그래서 넘기기 전에 맞추고, 그 뒤로는 워커가 맞춘다.
-  const worker = createWorker();
+  const returned: unknown = createWorker();
+  if (
+    typeof returned !== 'object' ||
+    returned === null ||
+    typeof (returned as Worker).postMessage !== 'function'
+  ) {
+    throw new TypeError(
+      `view.worker() must return a Worker, but got ${shown(returned)}.`,
+    );
+  }
+  const worker = returned as Worker;
   const size = measure(config.canvas);
   fit(config.canvas, size);
-  const canvas = config.canvas.transferControlToOffscreen();
+  let canvas: OffscreenCanvas;
+  try {
+    canvas = config.canvas.transferControlToOffscreen();
+  } catch (error) {
+    worker.terminate();
+    throw new Error(
+      "This canvas can't be handed to a worker, for example because getContext() was already called on it. Pass a new canvas element.",
+      { cause: error },
+    );
+  }
   handedOff.add(config.canvas);
   const post = (message: ViewMessage, transfer: Transferable[] = []) =>
     worker.postMessage(message, transfer);
@@ -223,7 +257,9 @@ function workerRenderer(
       channel.onMessage(data.value);
     }
   };
+  // 막지 않으면 브라우저가 같은 오류를 처리하지 않은 오류로 한 번 더 알린다.
   worker.onerror = (event) => {
+    event.preventDefault();
     console.error(
       'fullrate: the drawing module threw in the worker.',
       event.error ?? event.message,

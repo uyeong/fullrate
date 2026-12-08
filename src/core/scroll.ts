@@ -52,7 +52,12 @@ function createScroll({
       last = position;
       changedAt = now;
     }
-    return { now, position, velocity: history.velocity(now), max };
+    return {
+      now,
+      position: { ...position },
+      velocity: history.velocity(now),
+      max: { ...max },
+    };
   };
   const stop = () => {
     unsubscribe?.();

@@ -137,6 +137,8 @@ ProMotion 화면의 iPhone에서는 다음을 본다.
 - 쇼케이스 15개가 모두 120 가까이 나오는지
 - 누르고 처음 프레임이 늦게 오지 않는지. 헤드리스 Chrome에서 scroll 드라이버를 강제하면 touchstart 뒤 첫 프레임이 50~100ms 늦었다(pointer 드라이버는 10ms 안팎). 검수 에이전트는 Chrome 스케줄러 탓으로 짐작했다.
 - pinch를 끈 그룹을 두 손가락으로 잡아도 화면이 확대되지 않는지. 헤드리스 Chrome의 터치 흉내로만 확인했다.
+- `axis: 'x'` 요소를 대각선으로 끌어 페이지가 스크롤되면 `cancelled`가 오는지. iOS는 이때 touchcancel을 보내지 않는다고 보고, 손가락이 움직인 뒤 요소를 감싼 영역이 스크롤되면 취소한다. 헤드리스 Chrome에서는 `released`로 끝났다.
+- 서로 다른 그룹(스틱과 버튼 등)에 손가락을 하나씩 두고 벌려도 화면이 확대되지 않는지. 두 요소의 스크롤을 살리려고 touchmove는 막지 않고, 문서의 `gesturestart`와 `gesturechange`만 막는다. 헤드리스 Chrome에는 제스처 이벤트가 없어 확대가 막히지 않았다.
 - 탭으로 넘긴 click의 detail이 1이라서 키보드 click(detail 0)과 구별되는지
 - `axis: 'x'` 요소 위에서 세로로 끌 때 페이지가 스크롤되는지. 스킬은 세로로 스크롤되는 페이지 안의 카드에 `'x'`를 쓰라고 안내한다. 헤드리스 Chrome에서는 오버레이의 `overscroll-behavior: contain`이 세로 스크롤을 막아, 스크롤하지 않는 축은 `auto`로 바꿨다. `'y'` 요소 위에서 가로로 끌 때도 같이 본다.
 - 빠르게 끌 때 offset이 실제 이동과 같은지. 헤드리스 Chrome에서 scroll 드라이버로 200px을 빠르게 끌면 끄는 동안 214.5px로 나왔다(pointer 드라이버는 200px). 손을 뗀 위치도 160px로 나와, released는 터치 이벤트의 위치를 쓰게 바꿨다. 끄는 동안의 moved가 실제 이동과 같은지, 손을 뗄 때 마지막 moved와 released 사이가 튀지 않는지 본다.

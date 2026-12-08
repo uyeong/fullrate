@@ -32,7 +32,9 @@ function samplesOf(event: PointerEvent, after: number): Sample[] {
 }
 
 // 막은 click을 기다리는 동안 다른 곳을 누르면, 그 뒤의 click은 새 입력의 것이므로 막기를 푼다.
-function guardClick(doc: Document) {
+// 끈 뒤의 click은 누른 요소와 뗀 곳의 공통 조상으로 갈 수 있어 문서에서 듣되, 요소와 상관없는 곳의 click은 막지 않는다.
+function guardClick(element: HTMLElement) {
+  const doc = element.ownerDocument;
   const release = () => {
     clearTimeout(timer);
     doc.removeEventListener('click', swallow, true);
@@ -40,7 +42,11 @@ function guardClick(doc: Document) {
   };
   // 키보드로 일어난 click은 detail이 0이다.
   const swallow = (event: MouseEvent) => {
-    if (event.detail === 0) {
+    const { target } = event;
+    const related =
+      target instanceof Node &&
+      (element.contains(target) || target.contains(element));
+    if (event.detail === 0 || !related) {
       return;
     }
     event.preventDefault();
@@ -69,7 +75,7 @@ function listenPointer(
     touchAction = true,
     onRelease = (tap) => {
       if (!tap) {
-        guardClick(element.ownerDocument);
+        guardClick(element);
       }
     },
   }: PointerInputOptions = {},
@@ -193,8 +199,11 @@ function listenPinch(
     target.removeEventListener('pointermove', onMove);
     target.removeEventListener('pointerup', onEnd);
     target.removeEventListener('pointercancel', onEnd);
-    for (const id of owned) {
-      points.delete(id);
+    if (owned.size > 0) {
+      for (const id of owned) {
+        points.delete(id);
+      }
+      report();
     }
   };
 }

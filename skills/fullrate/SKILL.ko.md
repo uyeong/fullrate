@@ -196,7 +196,7 @@ serveView(view);
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `group(name)`                                                         | 그룹 찾기. 반환값으로 아래 그룹 메서드를 호출                                                      |
 | `addGroup(name, groupConfig)`                                         | 그룹 더하기. `groupConfig`는 `groups[name]`과 같은 모양                                            |
-| `removeGroup(name)`                                                   | 그룹 없애기                                                                                        |
+| `removeGroup(name)`                                                   | 그룹 없애기. 누르는 중이면 바로 `cancelled`를 받음                                                 |
 | `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | 스크롤 영역 찾기, 더하기, 없애기                                                                   |
 | `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 `pressed` 이벤트부터                                                   |
 | `setView(viewConfig \| null)`                                         | 그리기 대상 정하기, 바꾸기, 끄기. 워커에서 그린 캔버스는 다시 쓸 수 없으므로 새 캔버스 요소를 넘김 |
@@ -211,10 +211,10 @@ serveView(view);
 fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진다. `idleMS` 같은 오타처럼 알 수 없는 설정 키는 콘솔 경고를 남기고 무시한다. 그래야 다음 버전의 설정을 쓰는 코드도 계속 동작한다.
 
 - `RangeError`: 설정 값이 범위를 벗어나거나 유한한 수가 아님(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, `'x'`, `'y'`, `'both'`, `'either'`가 아닌 `axis`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`, 정수가 아닌 `samplesPerFrame`이나 `history.capacity`). 값이 `undefined`인 설정은 지정하지 않은 것으로 본다.
-- `TypeError`: `configure()`에 `driver`를 넣음, boolean이 아닌 `boost`나 `pinch`, 배열이 아닌 `elements`(`NodeList`는 `Array.from()`으로 바꿈), 설정 자리(설정 전체, `groups`, `scrolls`, `history`, 그룹이나 스크롤 영역의 설정, `configure()`, `view`)에 `null` 같은 객체가 아닌 값을 넘김, 함수가 아닌 `onFrame`, `view.load`, `view.worker`, `view.onMessage`, 문자열이나 숫자가 아닌 `id`, 자식을 그리지 않는 요소를 그룹에 넣음, 그룹 요소나 스크롤 영역, `view.canvas`에 요소가 아닌 값(`querySelector()`가 돌려준 `null` 등)을 넘김, `post()`, `view.data`, `emit()`에 구조화 복제할 수 없는 값(함수 등)을 넘김
+- `TypeError`: `configure()`에 `driver`를 넣음, boolean이 아닌 `boost`나 `pinch`, 배열이 아닌 `elements`(`NodeList`는 `Array.from()`으로 바꿈), 설정 자리(설정 전체, `groups`, `scrolls`, `history`, 그룹이나 스크롤 영역의 설정, `configure()`, `view`)에 `null` 같은 객체가 아닌 값을 넘김(`view`의 `null`은 `setView(null)`처럼 그리지 않는다는 뜻), 함수가 아닌 `onFrame`, `view.load`, `view.worker`, `view.onMessage`, 문자열이나 숫자가 아닌 `id`, 자식을 그리지 않는 요소를 그룹에 넣음, 그룹 요소나 스크롤 영역, `view.canvas`에 요소가 아닌 값(`querySelector()`가 돌려준 `null` 등)을 넘김, `post()`, `view.data`, `emit()`에 구조화 복제할 수 없는 값(함수 등)을 넘김
 - `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 한 그룹 안의 두 요소에 같은 `id`를 줌(`0`과 `'0'`은 같은 `id`), 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 호출함, 워커로 넘긴 캔버스를 다시 그리기 대상으로 정함, 없앤 `Fullrate`, 또는 뺀 그룹이나 스크롤 영역 핸들의 메서드를 호출함(`destroy()`는 다시 호출해도 됨)
 
-예외는 `view.load`가 실패하거나 `setup()`이 오류를 던질 때다. 비동기로 일어나므로, fullrate는 오류를 던지지 않고 어느 쪽이 실패했는지 콘솔에 남긴 뒤 그리지 않는다. 워커 안에서 그리기 모듈이 던진 다른 오류도 `fullrate:`로 시작하는 메시지로 콘솔에 남긴다. 그리기 모듈의 `destroy()`가 오류를 던지면 콘솔에 남기고, 워커 종료까지 나머지 정리를 마친다.
+예외는 `view.load`가 실패하거나 그리기 모듈이 아닌 값을 돌려줄 때, `setup()`이 오류를 던질 때다. 비동기로 일어나므로, fullrate는 오류를 던지지 않고 어느 쪽이 실패했는지 콘솔에 남긴 뒤 그리지 않는다. `frame()`이 오류를 던지면 두 경로 모두 `fullrate:`로 시작하는 메시지로 콘솔에 남기고, 다음 입력이나 `post()`가 오면 다시 그린다. 워커 안의 다른 오류도 같게 남긴다. 그리기 모듈의 `destroy()`가 오류를 던지면 콘솔에 남기고, 워커 종료까지 나머지 정리를 마친다.
 
 ## 사용처별 구현
 

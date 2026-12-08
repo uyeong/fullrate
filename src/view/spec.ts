@@ -95,6 +95,20 @@ function notCloneable(where: string, cause: unknown) {
   );
 }
 
+// 한 프레임에서 던진 오류로 그리기를 멈추지 않는다. 다음 입력이나 post()가 오면 다시 그린다.
+function drawFrame<State, Data>(
+  spec: ViewSpec<State, Data>,
+  state: State,
+  frame: ViewFrame<Data>,
+) {
+  try {
+    return spec.frame(state, frame) === true;
+  } catch (error) {
+    console.error("fullrate: the drawing module's frame() threw.", error);
+    return false;
+  }
+}
+
 function fit(canvas: HTMLCanvasElement | OffscreenCanvas, size: ViewSize) {
   canvas.width = Math.round(size.width * size.dpr);
   canvas.height = Math.round(size.height * size.dpr);
@@ -158,13 +172,13 @@ function serveView<State, Data, Message>(
     }
     if (ready && data.type === 'frame') {
       const frame = data.frame as ViewFrame<Data>;
-      const value = spec.frame(ready.state, frame) === true;
+      const value = drawFrame(spec, ready.state, frame);
       scope.postMessage({ type: 'continue', value } satisfies ViewReply);
     }
   };
 }
 
-export { defineView, fit, notCloneable, serveView };
+export { defineView, drawFrame, fit, notCloneable, serveView };
 export type {
   ViewContext,
   ViewFrame,

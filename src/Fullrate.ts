@@ -54,8 +54,10 @@ class Fullrate<Data = unknown, Message = unknown> {
     assertObject('groups', groups);
     assertObject('scrolls', scrolls);
     this.#config = resolveConfig(settings);
-    if (view) {
-      assertViewable(internal(view));
+    // setView(null)과 같게, null은 그리지 않는다는 뜻으로 받는다.
+    const drawn = view === null ? undefined : view;
+    if (drawn !== undefined) {
+      assertViewable(internal(drawn));
     }
     this.driver = chooseDriver(readEnvironment(), this.#config.driver);
     this.#impl =
@@ -68,8 +70,8 @@ class Fullrate<Data = unknown, Message = unknown> {
       for (const [name, scroll] of Object.entries(scrolls)) {
         this.addScroll(name, scroll);
       }
-      if (view) {
-        this.setView(view);
+      if (drawn !== undefined) {
+        this.setView(drawn);
       }
     } catch (error) {
       this.destroy();
@@ -97,7 +99,7 @@ class Fullrate<Data = unknown, Message = unknown> {
     return handle;
   }
 
-  /** Removes a group. Throws if it doesn't exist. */
+  /** Removes a group. If one of its elements is being pressed, its listeners receive `cancelled` right away. Throws if it doesn't exist. */
   removeGroup(name: string) {
     this.#assertAlive();
     const group = this.#find(name);
@@ -157,6 +159,9 @@ class Fullrate<Data = unknown, Message = unknown> {
         'driver cannot be changed at runtime. Create a new Fullrate instead.',
       );
     }
+    if (given.history !== undefined) {
+      assertObject('history', given.history);
+    }
     const next = resolveConfig({
       ...this.#config,
       ...given,
@@ -172,12 +177,12 @@ class Fullrate<Data = unknown, Message = unknown> {
    */
   setView(view: ViewConfig<Data, Message> | null) {
     this.#assertAlive();
-    const config = view && internal(view);
-    if (!config) {
+    if (view === null) {
       this.#view?.destroy();
       this.#view = null;
       return;
     }
+    const config = internal(view);
     assertViewable(config);
     // 워커 그리기는 렌더링 업데이트를 60FPS로 묶는 WebKit에서만 쓴다. 다른 브라우저는 메인 스레드로도 화면 주사율을 낸다.
     const offscreen =
@@ -205,7 +210,7 @@ class Fullrate<Data = unknown, Message = unknown> {
     this.#view.post(data);
   }
 
-  /** Tears down all groups, scroll areas, and drawing. Calling it again does nothing; other methods throw afterwards. */
+  /** Tears down all groups, scroll areas, and drawing. A group being pressed receives `cancelled` first. Calling it again does nothing; other methods throw afterwards. */
   destroy() {
     if (this.#destroyed) {
       return;

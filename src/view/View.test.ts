@@ -65,13 +65,15 @@ class FakeWorker {
     serveView(view, this.#scope);
   }
 
-  postMessage(data: unknown) {
+  // 실제 워커처럼 보낸 순간의 값을 복제해 전한다. setup은 가짜 OffscreenCanvas가 캔버스 요소를 담고 있어 복제할 수 없으므로 그대로 넘긴다.
+  postMessage(data: { type: string }) {
+    const copy = data.type === 'setup' ? data : structuredClone(data);
     setTimeout(() => {
       if (this.terminated) {
         return;
       }
       try {
-        this.#scope.onmessage?.(new MessageEvent('message', { data }));
+        this.#scope.onmessage?.(new MessageEvent('message', { data: copy }));
       } catch (error) {
         this.onerror?.(new ErrorEvent('error', { error }));
       }
@@ -194,6 +196,38 @@ afterEach(() => {
 });
 
 describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
+  it('그리기 모듈이 받은 프레임을 고쳐도 다음 프레임의 값은 입력과 layout을 따른다', async () => {
+    const seen: { offset: number; width: number }[] = [];
+    const view = defineView({
+      setup: () => null,
+      frame: (_, { frames, layout }) => {
+        const pointer = frames.tabs?.pointer;
+        const rect = layout.tabs?.[0];
+        if (pointer && rect) {
+          seen.push({ offset: pointer.offset.x, width: rect.width });
+          pointer.offset.x += 1000;
+          rect.width = 1;
+        }
+        return false;
+      },
+    });
+    const tab = element();
+    vi.spyOn(tab, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 80, 40),
+    );
+    new Fullrate({
+      groups: { tabs: { elements: [tab] } },
+      view: { canvas: canvas(), ...path(view) },
+    });
+    await advance(FRAME_MS);
+    pointer('pointerdown', tab, 10, 10);
+    await advance(FRAME_MS);
+    pointer('pointermove', tab, 30, 10);
+    await advance(FRAME_MS);
+    pointer('pointermove', tab, 40, 10);
+    await advance(FRAME_MS);
+    expect(seen.at(-1)).toEqual({ offset: 30, width: 80 });
+  });
   it('setup을 한 번 호출하고, 캔버스를 기기 픽셀 크기로 맞춘다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const target = canvas();
@@ -823,10 +857,29 @@ describe('그리기: 경로 고르기와 메서드', () => {
       () => ({ canvas: canvas(), load: () => Promise.reject(), onMessage: 3 }),
       /view\.onMessage must be a function/,
     ],
+    ['false인 view', () => false, /view must be an object/],
   ])('%s를 만들 때 TypeError로 알린다', (_, view, message) => {
     const create = () => new Fullrate({ view: view() as never });
     expect(create).toThrow(TypeError);
     expect(create).toThrow(message);
+  });
+  it('setView에 null이 아닌 객체가 아닌 값을 넘기면 TypeError로 알리고, 그리던 대상은 그대로 그린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    expect(() => fullrate.setView(0 as never)).toThrow(
+      /view must be an object/,
+    );
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.data).toEqual({ selected: 1 });
+  });
+  it('view가 null이면 그리지 않는 것으로 본다', () => {
+    expect(() => new Fullrate({ view: null as never }).post({})).toThrow(
+      /No drawing target/,
+    );
   });
   it('worker()가 오류를 던지는 설정으로 그리기 대상을 바꾸면 오류로 알리고, 그리던 대상은 그대로 그린다', async () => {
     const first: Drawn = { contexts: [], frames: [] };
@@ -926,25 +979,104 @@ describe('그리기: 경로 고르기와 메서드', () => {
     );
     error.mockRestore();
   });
-  it('워커 안에서 그리기 모듈이 오류를 던지면 워커에서 실패했다고 콘솔 오류로 알린다', async () => {
+  it.each(Object.entries(paths))(
+    '그리기 모듈의 frame이 오류를 던지면(%s) frame에서 실패했다고 콘솔 오류로 알리고, 다음에도 다시 그린다',
+    async (_, path) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const cause = new Error('bad frame');
+      let calls = 0;
+      const view = defineView({
+        setup: () => null,
+        frame: () => {
+          calls += 1;
+          throw cause;
+        },
+      });
+      const fullrate = new Fullrate({
+        view: { canvas: canvas(), ...path(view) },
+      });
+      await advance(FRAME_MS);
+      fullrate.post(null);
+      await advance(FRAME_MS);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringMatching(/^fullrate: .*frame\(\)/),
+        cause,
+      );
+      expect(calls).toBe(2);
+      error.mockRestore();
+    },
+  );
+  it('워커에서 그리기 모듈 밖의 오류가 나면 워커에서 실패했다고 한 번만 콘솔 오류로 알린다', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const cause = new Error('bad frame');
-    const view = defineView({
-      setup: () => null,
-      frame: () => {
-        throw cause;
+    const cause = new Error('import failed');
+    let created: FakeWorker | null = null;
+    const { worker, ...rest } = paths.워커(spec({ contexts: [], frames: [] }));
+    new Fullrate({
+      view: {
+        canvas: canvas(),
+        ...rest,
+        worker: () => {
+          created = worker() as unknown as FakeWorker;
+          return created as unknown as Worker;
+        },
       },
     });
-    const fullrate = new Fullrate({
-      view: { canvas: canvas(), ...paths.워커(view) },
-    });
-    fullrate.post(null);
-    await advance(FRAME_MS);
+    const event = new ErrorEvent('error', { error: cause, cancelable: true });
+    (created as FakeWorker | null)?.onerror?.(event);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining('worker'),
       cause,
     );
+    // 막지 않으면 브라우저가 같은 오류를 처리하지 않은 오류로 한 번 더 알린다.
+    expect(event.defaultPrevented).toBe(true);
     error.mockRestore();
+  });
+  it.each([
+    ['load가 undefined를 돌려주면', () => Promise.resolve(undefined)],
+    [
+      'load가 frame이 없는 객체를 돌려주면',
+      () => Promise.resolve({ setup: () => null }),
+    ],
+  ])('%s load가 잘못됐다고 콘솔 오류로 알린다', async (_, load) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    new Fullrate({ view: { canvas: canvas(), load: load as never } });
+    await advance(FRAME_MS);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('view.load() must resolve to a drawing module'),
+    );
+    error.mockRestore();
+  });
+  it('worker가 Worker가 아닌 값을 돌려주면 캔버스를 넘기기 전에 TypeError로 알린다', () => {
+    const target = canvas();
+    const config = {
+      canvas: target,
+      ...paths.워커(spec({ contexts: [], frames: [] })),
+    };
+    expect(
+      () => new Fullrate({ view: { ...config, worker: () => ({}) as Worker } }),
+    ).toThrow(/view\.worker\(\) must return a Worker/);
+    expect(() => new Fullrate({ view: config }).destroy()).not.toThrow();
+  });
+  it('워커로 넘기지 못하는 캔버스면 만든 워커를 끝내고 무엇이 잘못됐는지 알린다', () => {
+    const target = canvas();
+    const { worker, ...rest } = paths.워커(spec({ contexts: [], frames: [] }));
+    HTMLCanvasElement.prototype.transferControlToOffscreen = () => {
+      throw new DOMException('has a context', 'InvalidStateError');
+    };
+    let created: FakeWorker | null = null;
+    const create = () =>
+      new Fullrate({
+        view: {
+          canvas: target,
+          ...rest,
+          worker: () => {
+            created = worker() as unknown as FakeWorker;
+            return created as unknown as Worker;
+          },
+        },
+      });
+    expect(create).toThrow(/can't be handed to a worker/);
+    expect(created).toMatchObject({ terminated: true });
   });
   it('워커 안에서 그리기 모듈의 setup이 오류를 던지면 setup에서 실패했다고 콘솔 오류로 알린다', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});

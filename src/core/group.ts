@@ -171,7 +171,7 @@ function createGroup({
     }
   };
   const members = new Map<HTMLElement, Member>();
-  // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력을 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
+  // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력과 다른 요소의 두 번째 포인터를 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
   const stale = new Set<Member>();
   let groupAxis: Axis = checkedAxis(group.axis) ?? 'both';
   let groupPinch = checkedPinch(group.pinch) ?? false;
@@ -194,11 +194,11 @@ function createGroup({
   const pointerAt = (now: number): ActivePointer | null =>
     active && {
       id: active.member.id,
-      point: active.point,
-      offset: active.judgement.offset,
+      point: { ...active.point },
+      offset: { ...active.judgement.offset },
       velocity: active.history.velocity(now),
       lock: active.judgement.lock,
-      rect: active.rect,
+      rect: { ...active.rect },
     };
   const tick = (now: number) => {
     const frame: Frame = {
@@ -207,8 +207,8 @@ function createGroup({
       pointer: pointerAt(now),
       pinch: pinch && {
         id: pinch.id,
-        origin: pinch.origin,
-        center: pinch.center,
+        origin: { ...pinch.origin },
+        center: { ...pinch.center },
         scale: pinch.scale,
       },
     };
@@ -225,12 +225,13 @@ function createGroup({
       unsubscribe = clock.subscribe(tick);
     }
   };
+  // 앱과 그리기 모듈이 받은 값을 고쳐도 판정에 쓰는 값이 바뀌지 않게 복사해 넘긴다.
   const base = (current: Active, at: number) => ({
     id: current.member.id,
-    point: current.point,
-    offset: current.judgement.offset,
+    point: { ...current.point },
+    offset: { ...current.judgement.offset },
     at,
-    rect: current.rect,
+    rect: { ...current.rect },
   });
   const moved = (current: Active, at: number): FullrateEvent => {
     const { offset } = current.judgement;
@@ -420,7 +421,7 @@ function createGroup({
         if (member.axis !== undefined) {
           continue;
         }
-        if (active?.member === member) {
+        if (active) {
           stale.add(member);
         } else {
           relisten(member);
@@ -455,11 +456,18 @@ function createGroup({
       for (const element of [...members.keys()]) {
         handle.remove(element);
       }
-      listeners.clear();
-      watchers.clear();
-      queue = [];
-      stop();
-      removed = true;
+      // 앱이 누르기에 건 타이머를 정리할 수 있게, 빼면서 생긴 cancelled는 다음 프레임을 기다리지 않고 알린다.
+      try {
+        if (queue.length > 0) {
+          tick(clock.now());
+        }
+      } finally {
+        listeners.clear();
+        watchers.clear();
+        queue = [];
+        stop();
+        removed = true;
+      }
     },
   };
   if (group.elements !== undefined && !Array.isArray(group.elements)) {

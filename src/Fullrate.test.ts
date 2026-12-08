@@ -459,6 +459,17 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       click(dms);
       expect(onClick).not.toHaveBeenCalled();
     });
+    it('끌고 난 직후에도 요소와 상관없는 다른 버튼의 click은 막지 않는다', () => {
+      const stick = element();
+      const toolbar = element();
+      new Fullrate({ groups: { stick: { elements: [stick] } } });
+      const onClick = vi.fn();
+      toolbar.addEventListener('click', onClick);
+      drag(stick, 100, 160, 20);
+      release(stick, 160, 50);
+      click(toolbar);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
     it('한 그룹은 손가락 하나만 받고, 누르는 동안 다른 손가락은 무시한다', () => {
       const home = element();
       const dms = element();
@@ -850,9 +861,24 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       advance(FRAME_MS);
       expect(frames.at(-1)?.pinch).not.toBeNull();
       fullrate.group('photo').remove(b);
-      move(a, 50, 100);
       advance(FRAME_MS);
       expect(frames.at(-1)?.pinch).toBeNull();
+    });
+    it('핀치하는 도중에 그룹의 axis를 바꿔도 핀치가 이어진다', () => {
+      const a = element();
+      const b = element();
+      const { onFrame, frames } = recorder();
+      const fullrate = new Fullrate({
+        groups: { photo: { pinch: true, elements: [a, b], onFrame } },
+      });
+      press(a, 100, 100, 1);
+      advance(FRAME_MS);
+      press(b, 300, 100, 2);
+      advance(FRAME_MS);
+      fullrate.group('photo').configure({ axis: 'y' });
+      move(a, 50, 100);
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).not.toBeNull();
     });
     it('pinch를 켠 두 그룹을 하나씩 누르면 어느 그룹도 핀치가 아니다', () => {
       const left = element();
@@ -975,6 +1001,58 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
   });
 
   describe('프레임 루프', () => {
+    it('멈춘 채 뗀 누르기의 velocity를 고쳐도 다른 그룹의 velocity는 0이다', () => {
+      const first = element();
+      const second = element();
+      const { onFrame, find } = recorder();
+      new Fullrate({
+        groups: {
+          first: {
+            elements: [first],
+            onFrame: ({ events }) => {
+              for (const event of events) {
+                if (event.kind === 'released') {
+                  event.velocity.x = 1000;
+                }
+              }
+            },
+          },
+          second: { elements: [second], onFrame },
+        },
+      });
+      press(first, 100, 100);
+      release(first, 100, 100);
+      advance(FRAME_MS);
+      press(second, 100, 100);
+      release(second, 100, 100);
+      advance(FRAME_MS);
+      expect(find('released')?.velocity).toEqual({ x: 0, y: 0 });
+    });
+    it('onFrame이 받은 이벤트를 고쳐도 그 뒤의 offset과 delta는 손가락 위치를 따른다', () => {
+      const el = element();
+      const moved: { offset: number; delta: number }[] = [];
+      new Fullrate({
+        groups: {
+          g: {
+            axis: 'x',
+            elements: [el],
+            onFrame: ({ events, pointer }) => {
+              for (const event of events) {
+                if (event.kind === 'moved') {
+                  moved.push({ offset: event.offset.x, delta: event.delta.x });
+                  event.offset.x += 1000;
+                }
+              }
+              if (pointer) {
+                pointer.offset.x += 1000;
+              }
+            },
+          },
+        },
+      });
+      drag(el, 100, 160, 20);
+      expect(moved.at(-1)).toEqual({ offset: 60, delta: 20 });
+    });
     it('아무것도 누르지 않으면 호출하지 않는다', () => {
       const onFrame = vi.fn();
       new Fullrate({ groups: { tabs: { elements: [element()], onFrame } } });
@@ -1372,6 +1450,12 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         /settings must be an object/,
       ],
       [
+        'configure에 넘긴 객체가 아닌 history를 알린다',
+        (fullrate) => fullrate.configure({ history: null as never }),
+        TypeError,
+        /history must be an object/,
+      ],
+      [
         '그룹의 configure에 넘긴 객체가 아닌 값을 알린다',
         (fullrate) => fullrate.group('tabs').configure(null as never),
         TypeError,
@@ -1498,6 +1582,23 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
   });
 
   describe('정리', () => {
+    it.each([
+      ['그룹을 빼면', (fullrate: Fullrate) => fullrate.removeGroup('pads')],
+      ['Fullrate를 없애면', (fullrate: Fullrate) => fullrate.destroy()],
+    ])('누르는 도중에 %s 그 그룹의 onFrame에 cancelled를 알린다', (_, end) => {
+      const pad = element();
+      const { onFrame, events } = recorder();
+      const fullrate = new Fullrate({
+        groups: { pads: { elements: [pad], onFrame } },
+      });
+      press(pad, 100, 100);
+      advance(FRAME_MS);
+      end(fullrate);
+      expect(events().map((event) => event.kind)).toEqual([
+        'pressed',
+        'cancelled',
+      ]);
+    });
     it('없앤 뒤에는 주입한 스타일도 문서에 남기지 않는다', () => {
       const el = element();
       const before = document.head.innerHTML;
