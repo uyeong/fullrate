@@ -4,7 +4,6 @@ type Row = string[];
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-// 백틱으로 감싼 부분만 code로 바꾼다. 나머지 글자는 이스케이프한다.
 const inline = (text: string) =>
   escape(text).replace(/`([^`]+)`/g, '<code>$1</code>');
 
