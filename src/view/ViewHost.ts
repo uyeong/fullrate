@@ -1,4 +1,4 @@
-import { fit } from './spec';
+import { fit, notCloneable } from './spec';
 import { assertInstance } from '../config/config';
 
 import type {
@@ -132,8 +132,15 @@ async function mainRenderer(
     return null;
   }
   // 워커 경로와 같게, 보낸 값은 다음 태스크 전에 따로 전한다.
-  const emit = (message: unknown) =>
-    queueMicrotask(() => channel.onMessage(message));
+  const emit = (message: unknown) => {
+    let copy: unknown;
+    try {
+      copy = structuredClone(message);
+    } catch (error) {
+      throw notCloneable('Values passed to emit()', error);
+    }
+    queueMicrotask(() => channel.onMessage(copy));
+  };
   // 모듈을 가져오는 동안 크기가 바뀌었을 수 있으므로, 가져온 뒤에 잰다.
   const size = measure(canvas);
   fit(canvas, size);
@@ -160,20 +167,23 @@ function copied(data: unknown) {
   try {
     return structuredClone(data);
   } catch (error) {
-    throw new TypeError(
-      "post() and view.data take only values that can be structured-cloned, such as plain objects, arrays, and numbers. Functions and DOM elements can't be sent.",
-      { cause: error },
-    );
+    throw notCloneable('Values passed to post() and view.data', error);
   }
 }
 
-function assertDrawable(canvas: HTMLCanvasElement) {
-  assertInstance(canvas, HTMLCanvasElement, 'a canvas element', 'view.canvas');
-  if (handedOff.has(canvas)) {
+function assertViewable(config: ViewConfig) {
+  assertInstance(
+    config.canvas,
+    HTMLCanvasElement,
+    'a canvas element',
+    'view.canvas',
+  );
+  if (handedOff.has(config.canvas)) {
     throw new Error(
       "This canvas was handed to a worker and can't be drawn on again. Pass a new canvas element.",
     );
   }
+  copied(config.data);
 }
 
 function workerRenderer(
@@ -182,11 +192,11 @@ function workerRenderer(
   channel: Channel,
 ): Renderer {
   // 넘긴 뒤에는 원래 캔버스의 크기를 바꿀 수 없다. 그래서 넘기기 전에 맞추고, 그 뒤로는 워커가 맞춘다.
+  const worker = createWorker();
   const size = measure(config.canvas);
   fit(config.canvas, size);
   const canvas = config.canvas.transferControlToOffscreen();
   handedOff.add(config.canvas);
-  const worker = createWorker();
   const post = (message: ViewMessage, transfer: Transferable[] = []) =>
     worker.postMessage(message, transfer);
   worker.onmessage = ({ data }: MessageEvent<ViewReply>) => {
@@ -249,14 +259,16 @@ class ViewHost {
     this.#canvas = config.canvas;
     this.#onMessage = config.onMessage;
     this.#data = copied(config.data);
+    if (useWorker && config.worker) {
+      this.#renderer = workerRenderer(config, config.worker, channel);
+    }
     this.#observe(config.canvas);
     window.addEventListener('scroll', this.#stale, {
       capture: true,
       passive: true,
     });
     window.addEventListener('resize', this.#invalidate);
-    if (useWorker && config.worker) {
-      this.#renderer = workerRenderer(config, config.worker, channel);
+    if (this.#renderer) {
       this.#request();
       return;
     }
@@ -338,7 +350,11 @@ class ViewHost {
     this.#scrolls.clear();
     this.#unsubscribe?.();
     this.#unsubscribe = null;
-    this.#renderer?.destroy();
+    try {
+      this.#renderer?.destroy();
+    } catch (error) {
+      console.error("fullrate: the drawing module's destroy() threw.", error);
+    }
     this.#renderer = null;
   }
 
@@ -446,5 +462,5 @@ class ViewHost {
   }
 }
 
-export { assertDrawable, ViewHost };
+export { assertViewable, ViewHost };
 export type { ViewConfig };

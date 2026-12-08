@@ -185,7 +185,7 @@
     "postWithoutView": "`post()` is called without drawing settings",
     "reusedCanvas": "A canvas that was handed to a worker is set as a drawing target again",
     "notElement": "A group element, scroll area, or `view.canvas` is not an element, such as `null` from a `querySelector()` that found nothing",
-    "destroyed": "A method is called on a destroyed `Fullrate`",
-    "notCloneable": "`post()` or `view.data` gets a value that can't be structured-cloned, such as a function or a DOM element"
+    "destroyed": "A method is called on a destroyed `Fullrate`, or on a group or scroll area that was removed",
+    "notCloneable": "`post()`, `view.data`, or `emit()` gets a value that can't be structured-cloned, such as a function or a DOM element"
   }
 }

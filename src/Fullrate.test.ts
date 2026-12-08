@@ -1220,6 +1220,30 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       fullrate.destroy();
       expect(document.head.innerHTML).toBe(before);
     });
+    it('그룹이나 스크롤 영역을 빼거나 Fullrate를 없앤 뒤에는, 미리 받아 둔 핸들도 오류로 알린다', () => {
+      const fullrate = new Fullrate({
+        groups: { tabs: {}, sheet: {} },
+        scrolls: { list: { element: element() } },
+      });
+      const tabs = fullrate.group('tabs');
+      const sheet = fullrate.group('sheet');
+      const list = fullrate.scroll('list');
+      fullrate.removeGroup('tabs');
+      fullrate.destroy();
+      const el = element();
+      const calls = [
+        () => tabs.add(el),
+        () => sheet.add(el),
+        () => sheet.configure({ axis: 'x' }),
+        () => sheet.onFrame(() => {}),
+        () => sheet.remove(el),
+        () => list.onFrame(() => {}),
+      ];
+      for (const call of calls) {
+        expect(call).toThrow(/removed|destroyed/);
+      }
+      expect(el.style.touchAction).toBe('');
+    });
     it('없앤 뒤에 메서드를 호출하면 오류로 알리고, destroy는 다시 호출해도 된다', () => {
       const fullrate = new Fullrate({ groups: { tabs: {} } });
       fullrate.destroy();

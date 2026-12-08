@@ -8,7 +8,7 @@ interface ViewContext {
   height: number;
   /** Device pixel ratio. */
   dpr: number;
-  /** Sends a value to the main thread, which receives it with `view.onMessage`. Must be structured-cloneable. */
+  /** Sends a value to the main thread, which receives it with `view.onMessage`. The value is copied; throws a `TypeError` if it can't be structured-cloned. */
   emit(message: unknown): void;
 }
 
@@ -43,7 +43,7 @@ interface ViewSpec<State = unknown, Data = unknown> {
   resize?(state: State, context: ViewContext): void;
   /**
    * Called once when drawing stops: when the `Fullrate` is destroyed or `setView()` replaces the drawing target.
-   * In a worker, the worker is terminated after this is called. Values sent with `emit()` here aren't delivered, because drawing has already stopped.
+   * In a worker, the worker is terminated after this is called. Values sent with `emit()` here aren't delivered, because drawing has already stopped. If it throws, fullrate logs the error and still finishes tearing down.
    */
   destroy?(state: State): void;
 }
@@ -82,6 +82,13 @@ function defineView<State, Data = unknown>(spec: ViewSpec<State, Data>) {
   return spec;
 }
 
+function notCloneable(where: string, cause: unknown) {
+  return new TypeError(
+    `${where} must be structured-cloneable, such as plain objects, arrays, and numbers. Functions and DOM elements can't be sent.`,
+    { cause },
+  );
+}
+
 function fit(canvas: HTMLCanvasElement | OffscreenCanvas, size: ViewSize) {
   canvas.width = Math.round(size.width * size.dpr);
   canvas.height = Math.round(size.height * size.dpr);
@@ -96,8 +103,13 @@ function serveView<State, Data>(
   scope: WorkerScope = self as unknown as WorkerScope,
 ) {
   let ready: { state: State; canvas: OffscreenCanvas } | null = null;
-  const emit = (value: unknown) =>
-    scope.postMessage({ type: 'message', value } satisfies ViewReply);
+  const emit = (value: unknown) => {
+    try {
+      scope.postMessage({ type: 'message', value } satisfies ViewReply);
+    } catch (error) {
+      throw notCloneable('Values passed to emit()', error);
+    }
+  };
   scope.onmessage = ({ data }: MessageEvent<ViewMessage>) => {
     if (data.type === 'setup') {
       const { canvas, width, height, dpr } = data;
@@ -120,8 +132,12 @@ function serveView<State, Data>(
       return;
     }
     if (data.type === 'destroy') {
-      if (ready) {
-        spec.destroy?.(ready.state);
+      try {
+        if (ready) {
+          spec.destroy?.(ready.state);
+        }
+      } catch (error) {
+        console.error("fullrate: the drawing module's destroy() threw.", error);
       }
       ready = null;
       scope.postMessage({ type: 'destroyed' } satisfies ViewReply);
@@ -135,7 +151,7 @@ function serveView<State, Data>(
   };
 }
 
-export { defineView, fit, serveView };
+export { defineView, fit, notCloneable, serveView };
 export type {
   ViewContext,
   ViewFrame,

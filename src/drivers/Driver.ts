@@ -153,6 +153,7 @@ interface ScrollConfig {
 /**
  * While the area scrolls, its position is read every frame on the same clock as groups, and reported for `idleMs` more after it stops.
  * Returned by `fullrate.scroll(name)` and `addScroll()`.
+ * Its methods throw after the scroll area is removed or its `Fullrate` is destroyed.
  */
 interface ScrollSource {
   readonly element: HTMLElement;
@@ -170,6 +171,7 @@ interface ScrollHandle extends ScrollSource {
 /**
  * A group reports events for one pointer at a time. Other pointers are ignored while one is pressed; only a group with `pinch` enabled tracks a second pointer as a pinch.
  * Methods take values in the same shape as the declaration (`GroupConfig`).
+ * They throw after the group is removed or its `Fullrate` is destroyed.
  */
 interface ControllerGroup {
   /** Adds an element. Throws if the element is already in the group. */

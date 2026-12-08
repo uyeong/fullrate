@@ -185,7 +185,7 @@
     "postWithoutView": "그리기 설정 없이 `post()`를 호출",
     "reusedCanvas": "워커로 넘긴 캔버스를 다시 그리기 대상으로 정함",
     "notElement": "그룹 요소, 스크롤 영역, `view.canvas`가 요소가 아님(찾지 못한 `querySelector()`가 돌려준 `null` 등)",
-    "destroyed": "없앤 `Fullrate`의 메서드를 호출함",
-    "notCloneable": "`post()`나 `view.data`에 구조화 복제할 수 없는 값(함수, DOM 요소 등)을 넘김"
+    "destroyed": "없앤 `Fullrate`, 또는 뺀 그룹이나 스크롤 영역의 메서드를 호출함",
+    "notCloneable": "`post()`, `view.data`, `emit()`에 구조화 복제할 수 없는 값(함수, DOM 요소 등)을 넘김"
   }
 }

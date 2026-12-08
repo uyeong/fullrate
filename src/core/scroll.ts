@@ -68,10 +68,16 @@ function createScroll({
   };
   // 요소는 Fullrate보다 오래 살 수 있으므로, 없앨 때 scroll 이벤트 듣기도 멈춘다.
   const unlisten = listen(wake);
+  let removed = false;
   const handle: ScrollHandle = {
     element: scroll.element,
     current: frameAt,
     onFrame(listener) {
+      if (removed) {
+        throw new Error(
+          'This scroll area was removed, or its Fullrate was destroyed.',
+        );
+      }
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -84,6 +90,7 @@ function createScroll({
       unlisten();
       listeners.clear();
       stop();
+      removed = true;
     },
   };
   if (scroll.onFrame) {

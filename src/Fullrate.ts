@@ -4,7 +4,7 @@ import { createScroll } from './core/scroll';
 import { PointerDriver } from './drivers/pointer/PointerDriver';
 import { ScrollDriver } from './drivers/scroll/ScrollDriver';
 import { listenScroll, readScroll } from './drivers/shared/scrollInput';
-import { assertDrawable, ViewHost } from './view/ViewHost';
+import { assertViewable, ViewHost } from './view/ViewHost';
 
 import type {
   DriverKind,
@@ -43,7 +43,7 @@ class Fullrate<Data = unknown> {
   }: FullrateConfig<Data> = {}) {
     this.#config = resolveConfig(settings);
     if (view) {
-      assertDrawable(view.canvas);
+      assertViewable(view);
     }
     this.driver = chooseDriver(readEnvironment(), this.#config.driver);
     this.#impl =
@@ -155,12 +155,13 @@ class Fullrate<Data = unknown> {
 
   /**
    * Sets or replaces the drawing settings. Pass `null` to stop drawing.
-   * A canvas drawn in a worker can't be drawn on again, so pass a new canvas element to replace it. Otherwise this throws and keeps the current drawing.
+   * A canvas drawn in a worker can't be drawn on again, so pass a new canvas element to replace it.
+   * If the new settings are invalid, such as a reused canvas or `data` that can't be cloned, this throws and keeps the current drawing.
    */
   setView(view: ViewConfig<Data> | null) {
     this.#assertAlive();
     if (view) {
-      assertDrawable(view.canvas);
+      assertViewable(view);
     }
     this.#view?.destroy();
     this.#view = null;

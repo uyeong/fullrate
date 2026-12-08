@@ -309,8 +309,15 @@ function createGroup({
       pinch.scale = distance / pinch.distance;
     },
   });
+  let removed = false;
+  const assertAlive = () => {
+    if (removed) {
+      throw new Error('This group was removed, or its Fullrate was destroyed.');
+    }
+  };
   const handle: GroupHandle = {
     add(entry): Controller {
+      assertAlive();
       const { element, id = added, axis } = entryOf(entry);
       checkedAxis(axis);
       if (members.has(element)) {
@@ -339,6 +346,7 @@ function createGroup({
       return { id, element };
     },
     remove(element) {
+      assertAlive();
       const member = members.get(element);
       if (!member) {
         throw new Error('Element is not in the group.');
@@ -349,6 +357,7 @@ function createGroup({
       member.sink.cancel(clock.now());
     },
     configure(settings: GroupSettings) {
+      assertAlive();
       const axis = checkedAxis(settings.axis);
       const pinch = checkedPinch(settings.pinch);
       groupAxis = axis ?? groupAxis;
@@ -368,6 +377,7 @@ function createGroup({
       return [...members.values()].map(({ id, element }) => ({ id, element }));
     },
     onFrame(listener) {
+      assertAlive();
       listeners.add(listener);
       run();
       return () => {
@@ -378,12 +388,16 @@ function createGroup({
       };
     },
     destroy() {
+      if (removed) {
+        return;
+      }
       for (const element of [...members.keys()]) {
         handle.remove(element);
       }
       listeners.clear();
       queue = [];
       stop();
+      removed = true;
     },
   };
   try {

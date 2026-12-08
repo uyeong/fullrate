@@ -51,7 +51,8 @@ class FakeWorker {
   onerror: ((event: ErrorEvent) => void) | null = null;
   readonly #scope = {
     onmessage: null as ((event: MessageEvent) => void) | null,
-    postMessage: (data: unknown) => {
+    postMessage: (message: unknown) => {
+      const data = structuredClone(message);
       setTimeout(() => {
         if (!this.terminated) {
           this.onmessage?.(new MessageEvent('message', { data }));
@@ -729,6 +730,48 @@ describe('그리기: 경로 고르기와 메서드', () => {
     expect(first.frames.at(-1)?.data).toEqual({ selected: 1 });
     expect(second.contexts).toHaveLength(0);
   });
+  it('복제할 수 없는 data로 그리기 대상을 바꾸면 오류로 알리고, 그리던 대상은 그대로 그린다', async () => {
+    const first: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(first)) },
+    });
+    await advance(FRAME_MS);
+    expect(() =>
+      fullrate.setView({
+        canvas: canvas(),
+        ...paths['메인 스레드'](spec(first)),
+        data: { selected: () => 1 } as never,
+      }),
+    ).toThrow(TypeError);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect(first.frames.at(-1)?.data).toEqual({ selected: 1 });
+  });
+  it('worker()가 오류를 던지면 캔버스를 넘기지 않고, 붙인 리스너도 남기지 않는다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const target = canvas();
+    const added = vi.spyOn(window, 'addEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    const failing = {
+      ...paths.워커(spec(drawn)),
+      worker: () => {
+        throw new Error('no worker');
+      },
+    };
+    expect(
+      () => new Fullrate({ view: { canvas: target, ...failing } }),
+    ).toThrow('no worker');
+    expect(() =>
+      new Fullrate({
+        view: { canvas: target, ...paths.워커(spec(drawn)) },
+      }).destroy(),
+    ).not.toThrow();
+    const types = (spy: typeof added) =>
+      spy.mock.calls.map(([type]) => type).filter((type) => type !== 'error');
+    expect(types(removed).sort()).toEqual(types(added).sort());
+    added.mockRestore();
+    removed.mockRestore();
+  });
   it('워커로 넘긴 캔버스는 Fullrate를 없앤 뒤에도 새 Fullrate의 그리기 대상으로 쓸 수 없다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const target = canvas();
@@ -818,6 +861,67 @@ describe('그리기: 경로 고르기와 메서드', () => {
       /post\(\)/,
     );
   });
+  it.each(Object.entries(paths))(
+    '그리기 모듈의 destroy가 오류를 던져도(%s) 나머지 정리를 마치고 콘솔 오류로 알린다',
+    async (_, path) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const cause = new Error('cleanup failed');
+      const el = element();
+      const view = defineView({
+        setup: () => ({}),
+        frame: () => false,
+        destroy: () => {
+          throw cause;
+        },
+      });
+      let worker: FakeWorker | null = null;
+      const route = path(view);
+      const config = {
+        canvas: canvas(),
+        ...route,
+        ...('worker' in route
+          ? {
+              worker: () => {
+                worker = new FakeWorker(view);
+                return worker as unknown as Worker;
+              },
+            }
+          : {}),
+      };
+      const fullrate = new Fullrate({
+        groups: { tabs: { elements: [el] } },
+        view: config,
+      });
+      await advance(FRAME_MS);
+      expect(() => fullrate.destroy()).not.toThrow();
+      await advance(FRAME_MS);
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining('destroy()'),
+        cause,
+      );
+      expect(el.style.touchAction).toBe('');
+      expect(worker === null || (worker as FakeWorker).terminated).toBe(true);
+      error.mockRestore();
+    },
+  );
+  it.each(Object.entries(paths))(
+    '그리기 모듈이 복제할 수 없는 값을 emit하면(%s) emit()에서 TypeError로 알린다',
+    async (_, path) => {
+      const contexts: ViewContext[] = [];
+      const view = defineView({
+        setup: (context) => {
+          contexts.push(context);
+          return {};
+        },
+        frame: () => false,
+      });
+      new Fullrate({ view: { canvas: canvas(), ...path(view) } });
+      await advance(FRAME_MS);
+      const emit = contexts[0]?.emit;
+      expect(() => emit?.({ run: () => 1 })).toThrow(TypeError);
+      expect(() => emit?.({ run: () => 1 })).toThrow(/emit\(\)/);
+    },
+  );
   it('Fullrate를 없애면 워커를 끝낸다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const { worker, ...rest } = paths.워커(spec(drawn));
