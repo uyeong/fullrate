@@ -134,6 +134,10 @@ class PointerDriver implements Driver {
   #config: ResolvedConfig | null = null;
   readonly #clock = new FrameClock(scheduler);
 
+  get clock() {
+    return this.#clock;
+  }
+
   init(config: ResolvedConfig) {
     this.#config = config;
   }

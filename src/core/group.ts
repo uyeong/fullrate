@@ -171,7 +171,12 @@ function createGroup({
       queue.push({
         kind: 'pressed',
         ...base(active, press.at),
-        rect: press.rect,
+        rect: {
+          x: press.rect.x,
+          y: press.rect.y,
+          width: press.rect.width,
+          height: press.rect.height,
+        },
       });
       run();
       return true;

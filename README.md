@@ -39,7 +39,39 @@ fullrate.configure({ tapSlop: 20 });
 fullrate.destroy();
 ```
 
-모듈이 무엇을 약속하는지는 테스트가 명세로서 설명한다. [`src/Fullrate.test.ts`](./src/Fullrate.test.ts)는 사용처별 약속을 담고, 드라이버마다의 약속은 `src/drivers/*/*.test.ts`에 있다.
+### 그리기
+
+캔버스에 그릴 때는 `view`를 함께 선언한다. 그리기 모듈은 Apple의 WebKit에서는 워커의 `OffscreenCanvas`로, 그 밖에서는 메인 스레드에서 돈다. 두 곳에서 같은 코드가 돈다.
+
+```ts
+// main.ts
+const fullrate = new Fullrate({
+  groups: { tabs: { axis: 'x', elements: tabEls } },
+  view: {
+    canvas,
+    load: () => import('./draw'),
+    worker: () =>
+      new Worker(new URL('./draw.worker.ts', import.meta.url), {
+        type: 'module',
+      }),
+  },
+});
+fullrate.post({ selected: 2 }); // 앱 상태를 그리기 모듈에 보낸다
+
+// draw.ts
+export default defineView({
+  setup: ({ canvas, width, height, dpr }) => ({ ctx: canvas.getContext('2d') }),
+  // frames는 그룹 이름을 키로 받는다. true를 돌려주면 입력이 없어도 다음 프레임에 다시 부른다.
+  frame: (state, { now, frames, data }) => false,
+});
+
+// draw.worker.ts
+import { serveView } from 'fullrate';
+import view from './draw';
+serveView(view);
+```
+
+모듈이 무엇을 약속하는지는 테스트가 명세로서 설명한다. [`src/Fullrate.test.ts`](./src/Fullrate.test.ts)는 사용처별 약속을 담고, 드라이버마다의 약속은 `src/drivers/*/*.test.ts`에, 그리기의 약속은 `src/view/View.test.ts`에 있다.
 
 ## 구조
 
@@ -53,8 +85,11 @@ classDiagram
     addGroup(name, config) ControllerGroup
     removeGroup(name)
     configure(settings)
+    setView(config)
+    post(data)
     destroy()
   }
+  class ViewHost
   class Driver {
     <<interface>>
     init(config)
@@ -71,6 +106,7 @@ classDiagram
   class ScrollDriver
   class PointerDriver
   Fullrate o-- Driver
+  Fullrate o-- ViewHost
   ScrollDriver ..|> Driver
   PointerDriver ..|> Driver
   Driver --> ControllerGroup
@@ -84,7 +120,7 @@ classDiagram
 | `src/core`      | 두 드라이버가 함께 쓰는 규칙. 그룹, 제스처 판정, 속도, 프레임 시계, 읽기 시각 계산 등이다   |
 | `src/config`    | 초기 설정의 인터페이스와 기본값, 검증                                                       |
 
-그리기 쪽은 아직 만들지 않았다. 작업 순서는 [TODO.md](./TODO.md)에 있다.
+작업 순서와 남은 일은 [TODO.md](./TODO.md)에 있다.
 
 ## 저장소 구성
 
@@ -110,6 +146,7 @@ classDiagram
 | `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                         |
 | `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                        |
 | `groups`                   | `{}`     | 이름마다 그룹 하나. 그룹은 `axis`(기본 `'both'`), `elements`, `onFrame`을 받는다 |
+| `view`                     | 없음     | 그리기 대상. `canvas`, `load`, `worker`(선택)를 받는다. 바꿀 때는 `setView()`    |
 
 ## 개발
 

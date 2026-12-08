@@ -111,6 +111,13 @@ class ScrollDriver implements Driver {
   #loop: ReadLoop | null = null;
   #clock: FrameClock | null = null;
 
+  get clock() {
+    if (!this.#clock) {
+      throw new Error('init()을 먼저 불러야 한다.');
+    }
+    return this.#clock;
+  }
+
   init(config: ResolvedConfig) {
     this.#config = config;
     this.#loop = new ReadLoop(config, nextReadAt);

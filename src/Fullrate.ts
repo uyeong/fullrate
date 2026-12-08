@@ -2,6 +2,7 @@ import { resolveConfig } from './config/config';
 import { chooseDriver, readEnvironment } from './core/environment';
 import { PointerDriver } from './drivers/pointer/PointerDriver';
 import { ScrollDriver } from './drivers/scroll/ScrollDriver';
+import { ViewHost } from './view/ViewHost';
 
 import type {
   DriverKind,
@@ -15,6 +16,7 @@ import type {
   GroupConfig,
   GroupHandle,
 } from './drivers/Driver';
+import type { ViewConfig } from './view/ViewHost';
 
 // 사용자 코드가 쓰는 파사드다. 만들 때 환경을 보고 드라이버를 하나 고르고, 이후에는 그 드라이버에 맡긴다.
 // 필요한 것은 모두 만들 때 선언하고, 메서드는 나중에 더하거나 실행 중에 바꿀 때 쓴다.
@@ -24,8 +26,9 @@ class Fullrate {
   readonly #config: ResolvedConfig;
   readonly #impl: Driver;
   readonly #groups = new Map<string, GroupHandle>();
+  #view: ViewHost | null = null;
 
-  constructor({ groups = {}, ...settings }: FullrateConfig = {}) {
+  constructor({ groups = {}, view, ...settings }: FullrateConfig = {}) {
     this.#config = resolveConfig(settings);
     this.driver = chooseDriver(readEnvironment(), this.#config.driver);
     this.#impl =
@@ -33,6 +36,9 @@ class Fullrate {
     this.#impl.init(this.#config);
     for (const [name, group] of Object.entries(groups)) {
       this.addGroup(name, group);
+    }
+    if (view) {
+      this.setView(view);
     }
   }
 
@@ -48,11 +54,14 @@ class Fullrate {
     }
     const handle = this.#impl.group(group);
     this.#groups.set(name, handle);
+    this.#view?.watch(name, handle);
     return handle;
   }
 
   removeGroup(name: string) {
-    this.#find(name).destroy();
+    const group = this.#find(name);
+    this.#view?.unwatch(name);
+    group.destroy();
     this.#groups.delete(name);
   }
 
@@ -70,7 +79,34 @@ class Fullrate {
     Object.assign(this.#config, next);
   }
 
+  // 그리기 대상을 정하거나 바꾼다. null이면 그만 그린다.
+  setView(view: ViewConfig | null) {
+    this.#view?.destroy();
+    this.#view = null;
+    if (!view) {
+      return;
+    }
+    // 워커 그리기는 렌더링 업데이트를 60FPS로 묶는 WebKit에서만 쓴다. 다른 브라우저는 메인 스레드로도 화면 주사율을 낸다.
+    const offscreen =
+      this.driver === 'scroll' && 'transferControlToOffscreen' in view.canvas;
+    this.#view = new ViewHost(view, this.#impl.clock, offscreen);
+    for (const [name, group] of this.#groups) {
+      this.#view.watch(name, group);
+    }
+  }
+
+  // 그리기 모듈에 앱 상태를 보낸다. 워커로도 보내므로 구조화 복제할 수 있는 값이어야 한다.
+  post(data: unknown) {
+    if (!this.#view) {
+      throw new Error(
+        '그리기 대상이 없다. view 설정이나 setView()로 먼저 정한다.',
+      );
+    }
+    this.#view.post(data);
+  }
+
   destroy() {
+    this.setView(null);
     for (const group of this.#groups.values()) {
       group.destroy();
     }

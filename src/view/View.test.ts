@@ -1,0 +1,355 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { defineView, Fullrate, serveView } from '../index';
+
+import type { ViewConfig, ViewContext, ViewFrame } from '../index';
+
+const FAKED = [
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'performance',
+] as const;
+const FRAME_MS = 16;
+
+interface Drawn {
+  contexts: ViewContext[];
+  frames: ViewFrame<{ selected: number }>[];
+}
+
+// 그린 기록을 남기는 그리기 모듈이다. keepGoing이 true면 입력이 없어도 다음 프레임을 요청한다.
+function spec(drawn: Drawn, keepGoing: () => boolean = () => false) {
+  return defineView({
+    setup(context) {
+      drawn.contexts.push(context);
+      return { count: 0 };
+    },
+    frame(state, frame: ViewFrame<{ selected: number }>) {
+      state.count += 1;
+      drawn.frames.push(frame);
+      return keepGoing();
+    },
+  });
+}
+
+// 브라우저의 워커 대신 같은 스레드에서 serveView를 돌린다. 메시지는 실제 워커처럼 다음 태스크에 도착한다.
+class FakeWorker {
+  terminated = false;
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  readonly #scope = {
+    onmessage: null as ((event: MessageEvent) => void) | null,
+    postMessage: (data: unknown) => {
+      setTimeout(() => {
+        if (!this.terminated) {
+          this.onmessage?.(new MessageEvent('message', { data }));
+        }
+      }, 0);
+    },
+  };
+
+  constructor(view: ReturnType<typeof spec>) {
+    serveView(view, this.#scope);
+  }
+
+  postMessage(data: unknown) {
+    setTimeout(() => {
+      if (!this.terminated) {
+        this.#scope.onmessage?.(new MessageEvent('message', { data }));
+      }
+    }, 0);
+  }
+
+  terminate() {
+    this.terminated = true;
+  }
+}
+
+// scroll 드라이버의 읽기 루프가 쓰는 MessageChannel을 가짜 타이머로 돌린다.
+class FakeChannel {
+  readonly port1 = { onmessage: null as (() => void) | null, close() {} };
+  readonly port2 = {
+    postMessage: () => setTimeout(() => this.port1.onmessage?.(), 0),
+  };
+}
+
+function element() {
+  const el = document.createElement('div');
+  document.body.append(el);
+  return el;
+}
+
+function canvas() {
+  const el = document.createElement('canvas');
+  vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 200, 100),
+  );
+  document.body.append(el);
+  return el;
+}
+
+function pointer(type: string, el: HTMLElement, x: number, y: number) {
+  el.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: x,
+      clientY: y,
+    }),
+  );
+}
+
+async function advance(ms: number) {
+  await vi.advanceTimersByTimeAsync(ms);
+}
+
+// 두 경로가 같은 약속을 지키는지 함께 확인한다.
+// - 메인 스레드: Apple의 WebKit이 아니므로 load()로 모듈을 가져와 그린다.
+// - 워커: Apple의 WebKit에서 캔버스를 워커로 넘겨 그린다.
+const paths = {
+  '메인 스레드': (drawn: Drawn, keepGoing?: () => boolean) => {
+    const view = spec(drawn, keepGoing);
+    return { load: () => Promise.resolve({ default: view }) };
+  },
+  워커: (drawn: Drawn, keepGoing?: () => boolean) => {
+    const view = spec(drawn, keepGoing);
+    vi.stubGlobal('GestureEvent', class {});
+    vi.stubGlobal('MessageChannel', FakeChannel);
+    HTMLCanvasElement.prototype.transferControlToOffscreen = function () {
+      return { transferred: this } as unknown as OffscreenCanvas;
+    };
+    return {
+      load: () => Promise.reject(new Error('워커 경로에서는 부르지 않는다.')),
+      worker: () => new FakeWorker(view) as unknown as Worker,
+    };
+  },
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: [...FAKED] });
+  vi.stubGlobal('devicePixelRatio', 2);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  // @ts-expect-error 테스트가 더한 메서드를 지운다.
+  delete HTMLCanvasElement.prototype.transferControlToOffscreen;
+  document.body.replaceChildren();
+});
+
+describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
+  it('setup을 한 번 부르고, 캔버스를 기기 픽셀 크기로 맞춘다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const target = canvas();
+    new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    await advance(FRAME_MS);
+    expect(drawn.contexts).toHaveLength(1);
+    expect(drawn.contexts[0]).toMatchObject({
+      width: 200,
+      height: 100,
+      dpr: 2,
+    });
+    expect([target.width, target.height]).toEqual([400, 200]);
+  });
+  it('post한 데이터를 넘기고, 입력이 없어도 한 번 그린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...path(drawn) },
+    });
+    await advance(FRAME_MS);
+    fullrate.post({ selected: 2 });
+    await advance(FRAME_MS);
+    expect(drawn.frames).toHaveLength(1);
+    expect(drawn.frames[0]).toMatchObject({
+      frames: {},
+      data: { selected: 2 },
+    });
+  });
+  it('frame이 true를 돌려주면 다음 프레임에도 부르고, false를 돌려주면 멈춘다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    let animating = true;
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...path(drawn, () => animating) },
+    });
+    await advance(FRAME_MS);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS * 5);
+    expect(drawn.frames.length).toBeGreaterThan(2);
+    animating = false;
+    await advance(FRAME_MS * 3);
+    const stopped = drawn.frames.length;
+    await advance(FRAME_MS * 10);
+    expect(drawn.frames).toHaveLength(stopped);
+  });
+  it('Fullrate를 없애면 더는 그리지 않는다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...path(drawn, () => true) },
+    });
+    await advance(FRAME_MS);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS * 3);
+    fullrate.destroy();
+    const drawnBefore = drawn.frames.length;
+    await advance(FRAME_MS * 10);
+    expect(drawn.frames).toHaveLength(drawnBefore);
+  });
+});
+
+describe('그리기: 입력 프레임', () => {
+  it('누르는 동안 프레임마다 그리고, 그룹 이름을 키로 그 그룹의 프레임을 넘긴다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    new Fullrate({
+      groups: { tabs: { elements: [tab] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+    });
+    await advance(FRAME_MS);
+    pointer('pointerdown', tab, 100, 50);
+    await advance(FRAME_MS);
+    pointer('pointermove', tab, 130, 50);
+    await advance(FRAME_MS);
+    expect(drawn.frames.length).toBeGreaterThanOrEqual(2);
+    expect(drawn.frames.at(-1)?.frames.tabs?.pointer?.offset).toEqual({
+      x: 30,
+      y: 0,
+    });
+  });
+  it('같은 시각에 온 여러 그룹의 프레임을 한 번에 넘긴다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    const sheet = element();
+    new Fullrate({
+      groups: { tabs: { elements: [tab] }, sheet: { elements: [sheet] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+    });
+    await advance(FRAME_MS);
+    tab.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }),
+    );
+    sheet.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 2 }),
+    );
+    await advance(FRAME_MS);
+    expect(Object.keys(drawn.frames.at(-1)?.frames ?? {}).sort()).toEqual([
+      'sheet',
+      'tabs',
+    ]);
+  });
+  it('나중에 더한 그룹의 프레임도 넘기고, 뺀 그룹의 프레임은 넘기지 않는다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const card = element();
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+    });
+    await advance(FRAME_MS);
+    fullrate.addGroup('cards', { elements: [card] });
+    pointer('pointerdown', card, 0, 0);
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.frames.cards).toBeDefined();
+    pointer('pointerup', card, 0, 0);
+    fullrate.removeGroup('cards');
+    const count = drawn.frames.length;
+    await advance(FRAME_MS * 3);
+    expect(drawn.frames).toHaveLength(count);
+  });
+});
+
+describe('그리기: 경로 고르기와 메서드', () => {
+  it('Apple의 WebKit이 아니면 worker를 줘도 메인 스레드에서 그린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const worker = vi.fn();
+    // OffscreenCanvas를 쓸 수 있어도 메인 스레드로 화면 주사율을 내므로 워커를 쓰지 않는다.
+    HTMLCanvasElement.prototype.transferControlToOffscreen = () =>
+      ({}) as OffscreenCanvas;
+    new Fullrate({
+      view: {
+        canvas: canvas(),
+        ...paths['메인 스레드'](drawn),
+        worker: worker as never,
+      },
+    });
+    await advance(FRAME_MS);
+    expect(worker).not.toHaveBeenCalled();
+    expect(drawn.contexts).toHaveLength(1);
+  });
+  it('transferControlToOffscreen이 없는 WebKit(iOS 16.0~16.3)에서는 메인 스레드에서 그린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const worker = vi.fn();
+    vi.stubGlobal('GestureEvent', class {});
+    new Fullrate({
+      view: {
+        canvas: canvas(),
+        ...paths['메인 스레드'](drawn),
+        worker: worker as never,
+      },
+    });
+    await advance(FRAME_MS);
+    expect(worker).not.toHaveBeenCalled();
+    expect(drawn.contexts).toHaveLength(1);
+  });
+  it('워커로 그릴 때는 setup에 넘긴 캔버스(OffscreenCanvas)를 준다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const target = canvas();
+    new Fullrate({ view: { canvas: target, ...paths.워커(drawn) } });
+    await advance(FRAME_MS);
+    expect(drawn.contexts[0]?.canvas).toEqual({ transferred: target });
+  });
+  it('setView로 그리기 대상을 나중에 정하거나 바꾸고, null이면 그만 그린다', async () => {
+    const first: Drawn = { contexts: [], frames: [] };
+    const second: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate();
+    fullrate.setView({ canvas: canvas(), ...paths['메인 스레드'](first) });
+    await advance(FRAME_MS);
+    fullrate.setView({ canvas: canvas(), ...paths['메인 스레드'](second) });
+    await advance(FRAME_MS);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect([first.frames.length, second.frames.length]).toEqual([0, 1]);
+    fullrate.setView(null);
+    expect(() => fullrate.post({ selected: 2 })).toThrow(Error);
+  });
+  it('모듈을 가져오는 동안 그리기 대상을 바꾸면 이전 모듈의 setup은 부르지 않는다', async () => {
+    const first: Drawn = { contexts: [], frames: [] };
+    const second: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...paths['메인 스레드'](first) },
+    });
+    fullrate.setView({ canvas: canvas(), ...paths['메인 스레드'](second) });
+    await advance(FRAME_MS);
+    expect([first.contexts.length, second.contexts.length]).toEqual([0, 1]);
+  });
+  it('Fullrate를 없애면 워커를 끝낸다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const { worker, ...rest } = paths.워커(drawn);
+    let created: FakeWorker | null = null;
+    const fullrate = new Fullrate({
+      view: {
+        canvas: canvas(),
+        ...rest,
+        worker: () => {
+          created = worker() as unknown as FakeWorker;
+          return created as unknown as Worker;
+        },
+      },
+    });
+    await advance(FRAME_MS);
+    fullrate.destroy();
+    expect(created).toMatchObject({ terminated: true });
+  });
+  it('그리기 대상이 없는데 post하면 오류로 알린다', () => {
+    expect(() => new Fullrate().post({})).toThrow(Error);
+  });
+  it('setView는 선언과 같은 모양의 설정을 받는다', () => {
+    const config: ViewConfig = {
+      canvas: canvas(),
+      load: () =>
+        Promise.resolve({ default: spec({ contexts: [], frames: [] }) }),
+    };
+    expect(() => new Fullrate().setView(config)).not.toThrow();
+  });
+});

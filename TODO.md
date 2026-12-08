@@ -27,15 +27,16 @@
 ## 1. 인터페이스 확정과 공통 규칙 (현재 에이전트)
 
 - [x] [API 설계 원칙](./CLAUDE.md#api-설계-원칙)에 맞춘 공개 API 개편과 명세 테스트
-  - 초기 설정에 `groups`(그룹별 `axis`, `elements`, `onFrame`) 추가. `view`는 그리기 API와 함께 추가
-  - 메서드: `addGroup`, `removeGroup`, `group(name)`, `configure`, `destroy`. `post`는 그리기 API와 함께 추가
+  - 초기 설정에 `groups`(그룹별 `axis`, `elements`, `onFrame`) 와 `view` 추가
+  - 메서드: `addGroup`, `removeGroup`, `group(name)`, `configure`, `setView`, `post`, `destroy`
   - 그룹 메서드: `add`, `remove`, `configure`, `onFrame`. `attach`와 `detach`는 `add`와 `remove`로 바꿈
   - 적용 시점과 거부: 판정 값은 다음 누르기부터, `configure({ driver })`와 같은 이름의 `addGroup`은 오류
-- [ ] 그리기 API 인터페이스와 사용처 관점의 테스트
-  - 리뷰에서 나온 안: `fullrate.view(canvas, { module, inputs: [group] })`, `view.post(data)`, `defineView({ setup, frame })`
+- [x] 그리기 API 인터페이스와 사용처 관점의 테스트
+  - 정한 모양: 설정의 `view`(`canvas`, `load`, `worker`), `setView()`, `post()`, 그리기 모듈의 `defineView({ setup, frame })`, 워커 파일의 `serveView()`
   - `frame`이 true를 돌려주면 손을 뗀 뒤에도 그리기 루프 유지
   - WebKit은 워커의 `OffscreenCanvas`, 그 밖은 메인 스레드 rAF로 같은 모듈 실행
-- [ ] `src/core` 공통 규칙. 검증은 파사드 테스트로 하고, 공개 API로 닿지 않는 규칙만 직접 테스트
+- [ ] 캔버스 크기가 바뀔 때 대응(ResizeObserver와 그리기 모듈의 크기 변경 알림)
+- [x] `src/core` 공통 규칙. 검증은 파사드 테스트로 하고, 공개 API로 닿지 않는 규칙만 직접 테스트
   - 샘플 기록과 속도: `history.capacity`, `history.velocityWindowMs`
   - 제스처 판정: 축 제한, `either` 잠금, `tapSlop` 탭 판정
   - 프레임 큐: 이벤트 쌓기, `at <= now`, `idleMs` 뒤 멈춤, `Fullrate`당 시계 하나(rAF 주입)
@@ -49,7 +50,7 @@
 - [x] `axis`에 맞는 `touch-action` 설정
 - [x] 끈 뒤 click 차단, 탭이면 click 통과
 - [x] `pointercancel`과 포인터 캡처 해제를 `cancelled`로 연결
-- [ ] 메인 스레드 rAF 그리기
+- [x] 메인 스레드 rAF 그리기
 - [ ] 기기 확인: 끈 뒤 click을 막는 300ms가 Android Chrome에서 충분한지, `event.timeStamp`를 쓰지 않아 생기는 시각 오차가 문제없는지
 - [x] `Fullrate.test.ts` 전체 통과. 드라이버만의 동작(`touch-action`, `getCoalescedEvents()` 없는 환경)은 파사드 테스트의 갈래로 추가
 
@@ -63,7 +64,7 @@
 - [x] 탭이면 원래 요소에 click 전달
 - [x] 명세 테스트: 소수 단위 offset, 터치 슬롭과 끝단 바운스 보정, README 설정표의 `displayHz`, `samplesPerFrame`, `leadMs`, `boost`
 - [ ] macOS Safari의 마우스와 트랙패드 입력: 지금은 터치만 받음. 통합 단계에서 `PointerDriver`의 포인터 입력을 함께 쓰는 방법 결정
-- [ ] 워커 `OffscreenCanvas` 그리기, Safari 16.4 미만은 메인 스레드로 대체
+- [x] 워커 `OffscreenCanvas` 그리기, Safari 16.4 미만은 메인 스레드로 대체
 - [x] `scroll` 드라이버 명세 테스트: 가짜 스크롤로 파사드에서 검증(`ScrollDriver.test.ts`). 읽기 시각 계산은 `src/core/vsync.test.ts`로 직접 테스트
 - [ ] 파사드 테스트(`Fullrate.test.ts`)를 `scroll` 드라이버로도 실행(3. 통합)
 - [ ] ProMotion 화면의 iPhone에서 읽기 횟수와 그리기 횟수 확인

@@ -1,4 +1,5 @@
 import type { DriverKind, ResolvedConfig } from '../config/config';
+import type { FrameClock } from '../core/clock';
 
 // 'either'는 처음 움직인 방향 하나로 잠근다.
 type Axis = 'x' | 'y' | 'both' | 'either';
@@ -8,6 +9,14 @@ type ControllerId = string | number;
 interface Point {
   x: number;
   y: number;
+}
+
+// 뷰포트 기준 요소의 위치와 크기(CSS 픽셀)다. 워커로도 그대로 보낼 수 있게 평범한 객체로 둔다.
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 interface ElementConfig {
@@ -51,7 +60,7 @@ interface EventBase {
 // tap은 슬롭(tapSlop) 안에서 뗐는지를 알린다. 끈 뒤에는 요소에 click이 가지 않고, 탭이면 간다.
 // cancelled는 브라우저나 다른 제스처가 입력을 가져갔다는 뜻이다. 그때까지의 값을 함께 준다.
 type FullrateEvent =
-  | (EventBase & { kind: 'pressed'; rect: DOMRectReadOnly })
+  | (EventBase & { kind: 'pressed'; rect: Rect })
   | (EventBase & { kind: 'moved' })
   | (EventBase & {
       kind: 'released';
@@ -107,6 +116,8 @@ interface GroupHandle extends ControllerGroup {
 // init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 읽을 때마다 읽는다.
 interface Driver {
   readonly kind: DriverKind;
+  // 그룹과 그리기가 함께 쓰는 프레임 시계다. init 뒤에 읽는다.
+  readonly clock: FrameClock;
   init(config: ResolvedConfig): void;
   group(config: GroupConfig): GroupHandle;
   destroy(): void;
@@ -129,4 +140,5 @@ export type {
   GroupSettings,
   Lock,
   Point,
+  Rect,
 };

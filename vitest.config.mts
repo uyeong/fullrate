@@ -1,7 +1,11 @@
 import { defineConfig } from 'vitest/config';
 
 // DOM을 다루는 드라이버와 파사드의 테스트는 jsdom에서 돈다.
-const domTests = ['src/drivers/**/*.test.ts', 'src/Fullrate.test.ts'];
+const domTests = [
+  'src/drivers/**/*.test.ts',
+  'src/view/**/*.test.ts',
+  'src/Fullrate.test.ts',
+];
 const config = defineConfig({
   test: {
     // 드라이버 테스트를 쓰기 전에도 테스트 명령이 실패하지 않게 한다.

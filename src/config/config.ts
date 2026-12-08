@@ -1,4 +1,5 @@
 import type { GroupConfig } from '../drivers/Driver';
+import type { ViewConfig } from '../view/ViewHost';
 
 type DriverKind = 'scroll' | 'pointer';
 
@@ -24,6 +25,8 @@ interface FullrateSettings {
 interface FullrateConfig extends FullrateSettings {
   // 이름마다 그룹 하나를 선언한다. 나중에 더할 그룹은 addGroup()으로 더한다.
   groups?: Record<string, GroupConfig>;
+  // 그리기 대상이다. 나중에 정하거나 바꿀 때는 setView()를 쓴다.
+  view?: ViewConfig;
 }
 
 interface ResolvedConfig {

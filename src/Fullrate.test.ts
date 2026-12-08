@@ -171,7 +171,7 @@ describe('탭 바: 버튼마다 요소를 넣은 그룹', () => {
     move(dms, 130, 50);
     advance(FRAME_MS);
     // 누른 뒤 요소가 바뀌어도 누른 시점의 값을 준다.
-    expect(find('pressed')?.rect.toJSON()).toMatchObject({
+    expect(find('pressed')?.rect).toEqual({
       x: 10,
       y: 20,
       width: 200,
