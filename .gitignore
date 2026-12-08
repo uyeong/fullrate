@@ -21,3 +21,6 @@ pnpm-debug.log*
 .claude/settings.local.json
 dist-demo
 .impeccable
+
+# 사내 레지스트리 설정은 각자의 로컬에 둔다
+.npmrc

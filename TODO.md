@@ -19,7 +19,7 @@
 
 ## 0. 준비
 
-- [x] artifactory 토큰 갱신(사용자)
+- [x] 패키지 레지스트리 토큰 갱신(사용자)
 - [x] devDependencies 추가와 설치: typescript, vite, vitest, jsdom, @vitest/coverage-v8, eslint 관련 패키지, prettier, husky, lint-staged
 - [x] `pnpm test`에서 `Fullrate.test.ts`가 `Fullrate`가 없다는 이유로 실패하는지 확인
 - [x] 설치 후 첫 커밋(요청이 있을 때)

@@ -5,7 +5,7 @@ interface DrawerOptions {
   narrow: MediaQueryList;
 }
 
-// 스와이프 Sheet 지침의 구조를 가로로 옮겼다. 사용자는 서랍을 담은 가로 스크롤 영역을 끌므로,
+// scroll snap으로 만드는 스와이프 시트의 구조를 가로로 옮겼다. 사용자는 서랍을 담은 가로 스크롤 영역을 끌므로,
 // 끌기, 관성, 스냅, 바운스는 브라우저가 처리한다. scrollLeft 0이 열림이고 끝이 닫힘이다.
 function createDrawer({ nav, toggle, page, narrow }: DrawerOptions) {
   const home = nav.parentElement;
