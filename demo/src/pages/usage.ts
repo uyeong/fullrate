@@ -30,7 +30,7 @@ const METHODS = `
 fullrate.addGroup('sheet', { axis: 'y', elements: [sheetEl], onFrame });
 fullrate.group('tabs').add({ element: newTabEl, id: 'new' });
 fullrate.group('tabs').remove(newTabEl);
-fullrate.group('tabs').configure({ axis: 'both' }); // 다음 누르기부터
+fullrate.group('tabs').configure({ axis: 'both' }); // 다음 pressed 이벤트부터
 fullrate.configure({ tapSlop: 20 });
 fullrate.removeGroup('sheet');
 fullrate.destroy();
@@ -96,7 +96,7 @@ const usage: Page = {
       <p>모든 이벤트는 <code>id</code>, <code>point</code>(뷰포트 기준 위치), <code>offset</code>(누른 뒤로 움직인 거리), <code>at</code>(일어난 시각), <code>rect</code>(누른 시점의 요소 위치와 크기)를 제공합니다. 프레임의 <code>pointer</code>도 같은 <code>rect</code>를 제공합니다. 끌고 난 뒤에는 요소가 <code>click</code>되지 않습니다. 탭일 때에만 <code>click</code>이 발생합니다.</p>
 
       <h2>실행 중에 바꾸기</h2>
-      <p>메서드가 받는 값은 선언의 같은 자리와 모양이 같습니다. 축과 슬롭처럼 판정에 쓰는 값은 다음 누르기부터 적용합니다.</p>
+      <p>메서드에는 처음 선언할 때와 같은 형태의 값을 넘깁니다. 예를 들어 <code>addGroup(name, config)</code>의 <code>config</code>는 <code>groups[name]</code>에 쓰는 값과 같습니다. 축과 슬롭처럼 판정에 쓰는 값은 다음 <code>pressed</code> 이벤트부터 적용됩니다.</p>
       ${block(METHODS)}
 
       <h2>그리기</h2>

@@ -175,7 +175,7 @@ const FULLRATE = table(
     [
       '`configure(settings)`',
       '없음',
-      '설정 바꾸기. `driver`를 넣으면 `TypeError`. 판정 값은 다음 누르기부터',
+      '설정 바꾸기. `driver`를 넣으면 `TypeError`. 판정 값은 다음 `pressed` 이벤트부터',
     ],
     [
       '`setView(config | null)`',
@@ -203,7 +203,7 @@ const CONTROLLER_GROUP = table(
       '없음',
       '요소 빼기. 누르는 중이면 `cancelled`를 알림. 없는 요소면 오류',
     ],
-    ['`configure({ axis })`', '없음', '축 바꾸기. 다음 누르기부터'],
+    ['`configure({ axis })`', '없음', '축 바꾸기. 다음 `pressed` 이벤트부터'],
     [
       '`onFrame(listener)`',
       '`() => void`',
@@ -406,7 +406,7 @@ const api: Page = {
         'methods',
         'Fullrate 메서드',
         p(
-          '메서드는 선언하지 않은 것을 나중에 더하거나, 실행 중에 바꾸거나 없앨 때 씁니다. 받는 값은 설정의 같은 자리와 모양이 같습니다.',
+          '메서드는 선언하지 않은 것을 나중에 더하거나, 실행 중에 바꾸거나 없앨 때 씁니다. 이때 처음 선언할 때와 같은 형태의 값을 넘깁니다.',
         ) + FULLRATE,
       )}
       ${section(

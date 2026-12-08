@@ -138,7 +138,7 @@ interface ControllerGroup {
   add(entry: ElementEntry): Controller;
   // 누르는 동안 요소를 빼면 cancelled를 알린다. 그룹에 없는 요소면 오류를 던진다.
   remove(element: HTMLElement): void;
-  // 바꾼 axis는 다음 누르기부터 적용한다.
+  // 바꾼 axis는 다음 pressed 이벤트부터 적용한다.
   configure(settings: GroupSettings): void;
   // 누르는 동안 화면 주사율에 맞춰 호출하고, 손을 뗀 뒤에도 idleMs 동안 더 호출한다.
   // 반환값인 함수를 호출하면 그만 받는다.

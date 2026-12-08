@@ -28,7 +28,7 @@ DOM을 고쳐 그리면 Apple의 WebKit에서는 60FPS에 머문다. 120FPS가 �
 
 ## 기본 형태
 
-필요한 것은 모두 `new Fullrate(config)`에서 선언한다. 메서드는 나중에 더하거나 실행 중에 바꿀 때만 쓴다. 메서드가 받는 값은 설정의 같은 자리에 쓰는 값과 모양이 같다.
+필요한 것은 모두 `new Fullrate(config)`에서 선언한다. 메서드는 나중에 더하거나 실행 중에 바꿀 때만 쓴다. 메서드에는 처음 선언할 때와 같은 형태의 값을 넘긴다. 예를 들어 `addGroup(name, groupConfig)`의 `groupConfig`는 `groups[name]`에 쓰는 값과 같다.
 
 ```ts
 import { Fullrate } from 'fullrate';
@@ -189,12 +189,12 @@ serveView(view);
 | `addGroup(name, groupConfig)`                                         | 그룹 더하기. `groupConfig`는 `groups[name]`과 같은 모양 |
 | `removeGroup(name)`                                                   | 그룹 없애기                                             |
 | `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | 스크롤 영역 찾기, 더하기, 없애기                        |
-| `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 누르기부터                  |
+| `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 `pressed` 이벤트부터        |
 | `setView(viewConfig \| null)`                                         | 그리기 대상 정하기, 바꾸기, 끄기                        |
 | `post(data)`                                                          | 그리기 모듈에 앱 상태 보내기. 보낼 때 복제              |
 | `destroy()`                                                           | 모두 정리. 화면을 떠날 때 부름                          |
 | 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`         |
-| 그룹의 `configure({ axis })`                                          | 축 바꾸기. 다음 누르기부터                              |
+| 그룹의 `configure({ axis })`                                          | 축 바꾸기. 다음 `pressed` 이벤트부터                    |
 | 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 반환값인 함수를 호출하면 그만 받기       |
 
 ### 오류
