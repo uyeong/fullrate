@@ -447,6 +447,8 @@ li {
 .code {
   margin-top: 24px;
   display: grid;
+  /* 열 폭을 내용에 맞추면 긴 줄이 페이지를 넓힌다. 열은 화면 폭에 맞추고, 긴 줄은 pre 안에서 가로로 스크롤한다. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
