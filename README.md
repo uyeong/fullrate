@@ -366,7 +366,7 @@ pnpm build          # dist에 번들과 타입 선언을 만든다
 pnpm demo           # 데모 개발 서버
 ```
 
-새 버전은 `npm version patch`(또는 `minor`, `major`)로 버전을 올린 뒤 `git push --follow-tags`로 태그와 함께 올린다. GitHub Actions가 태그를 보고 검사와 빌드를 돌린 뒤 npm에 배포한다.
+새 버전을 내기 전에 [CHANGELOG.md](./CHANGELOG.md)에 바뀐 점을 적는다. 그다음 `npm version patch`(또는 `minor`, `major`)로 버전을 올리고, `git push --follow-tags`로 태그와 함께 올린다. GitHub Actions가 태그를 보고 검사와 빌드를 돌린 뒤 npm에 배포한다.
 
 Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.md](./CLAUDE.md)를, 남은 일은 [TODO.md](./TODO.md)를 참고한다.
 
