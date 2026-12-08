@@ -1,111 +1,87 @@
 import { Fullrate } from 'fullrate';
 
-import { dragTop, nearest, springAt } from './bottom-sheet.draw';
 import './bottom-sheet.css';
 
 import type { Showcase } from '../types';
-import type { BottomSheetData } from './bottom-sheet.draw';
-import type { Frame } from 'fullrate';
 
-const STOPS = ['펼침', '절반', '접힘'];
-const EXPANDED = 0;
-const COLLAPSED = 2;
-// 시트 윗변에서 이 높이 안을 누르면 손잡이를 누른 것으로 본다.
-const HANDLE = 32;
-// 손을 뗀 속도로 이만큼(초) 더 간 자리를 내다보고 가까운 멈춤점을 고른다.
-const PROJECT_S = 0.16;
-const MAX_VELOCITY = 4000;
+// 시트가 보이는 높이(px). 가장 작은 값이 맨 아래 멈춤점이다.
+const PEEK = 96;
+// 펼쳤을 때 시트 위에 남기는 틈
+const GAP = 28;
+const STOPS = [
+  '정류장 1 시청 앞',
+  '정류장 2 중앙 시장',
+  '정류장 3 도서관',
+  '정류장 4 강변 공원',
+  '정류장 5 미술관',
+  '정류장 6 기차역',
+];
+// 시트는 스와이프 Sheet 지침의 구조를 따른다. 무대를 덮은 스크롤 영역에 scroll snap을 걸고, 사용자는 이 영역을 스크롤한다.
+// 그래서 끌기, 관성, 스냅, 바운스는 모두 브라우저가 처리하고 JavaScript는 터치를 다루지 않는다.
+// fullrate는 이 스크롤 위치를 화면 주사율대로 읽고, 그리기 모듈이 시트를 따라가는 뒤 화면 효과를 그린다.
 const showcase: Showcase = {
   group: '끌기 UI',
   order: 2,
   title: '바텀 시트',
   summary:
-    '시트를 위아래로 끌면 손가락을 따라오고, 손을 떼면 속도로 내다본 자리에서 가장 가까운 멈춤점(접힘, 절반, 펼침)에 스프링으로 멈춘다. 끝을 넘어 끌면 고무줄처럼 버티고, 손잡이를 탭하면 접힘과 펼침을 오간다.',
+    '시트는 네이티브 scroll snap으로 움직이고, 시트를 따라 뒤 화면이 물러나는 효과는 fullrate가 시트 스크롤 위치를 읽어 그린다. 끌기, 관성, 스냅, 바운스는 브라우저가 처리한다. 손잡이를 누르면 접힘과 펼침을 오간다.',
   file: 'bottom-sheet',
   mount(stage, meter, driver) {
-    const backdrop = document.createElement('div');
     const canvas = document.createElement('canvas');
-    const sheet = document.createElement('div');
-    const guides = STOPS.map((label) => {
-      const guide = document.createElement('span');
-      guide.className = 'bottom-sheet-guide';
-      guide.textContent = label;
-      return guide;
+    const scroller = document.createElement('div');
+    const spacer = document.createElement('div');
+    const dock = document.createElement('div');
+    const sheet = document.createElement('section');
+    const handle = document.createElement('button');
+    const title = document.createElement('h2');
+    const list = document.createElement('ol');
+    const markers = [PEEK, 0, 0].map(() => {
+      const marker = document.createElement('i');
+      marker.className = 'bottom-sheet-marker';
+      return marker;
     });
-    const data: BottomSheetData = {
-      column: { x: 0, width: 0 },
-      snaps: [0, 0, 0],
-      motion: { from: 0, to: 0, velocity: 0, at: 0 },
-      grab: null,
-    };
-    let stop = COLLAPSED;
-    let onHandle = false;
+    scroller.className = 'bottom-sheet-scroller';
+    spacer.className = 'bottom-sheet-spacer';
+    dock.className = 'bottom-sheet-dock';
+    sheet.className = 'bottom-sheet';
+    handle.className = 'bottom-sheet-handle';
+    handle.type = 'button';
+    handle.setAttribute('aria-label', '시트 펼치기와 접기');
+    title.textContent = '이번 정류장';
+    list.append(
+      ...STOPS.map((stop) => {
+        const item = document.createElement('li');
+        item.textContent = stop;
+        return item;
+      }),
+    );
+    sheet.append(...markers, handle, title, list);
+    dock.append(sheet);
+    scroller.append(spacer, dock);
     stage.classList.add('bottom-sheet-stage');
-    backdrop.className = 'bottom-sheet-backdrop';
-    backdrop.innerHTML =
-      '<strong>역 앞 광장</strong><span>시트를 끌거나 손잡이를 탭한다</span>';
-    sheet.className = 'bottom-sheet-hit';
-    stage.append(backdrop, canvas, ...guides, sheet);
-    const settle = (
-      index: number,
-      from: number,
-      velocity: number,
-      at: number,
-    ) => {
-      stop = index;
-      const to = data.snaps[index] ?? 0;
-      const limited = Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, velocity));
-      data.motion = { from, to, velocity: limited, at };
-      data.grab = null;
-      // 입력 영역은 손을 뗄 때 도착할 자리로 먼저 옮긴다. 그리기는 캔버스가 맡으므로 60FPS로 묶여도 상관없다.
-      sheet.style.transform = `translateY(${to}px)`;
-    };
-    const measure = () => {
-      const { width, height } = canvas.getBoundingClientRect();
-      const columnWidth = Math.min(420, width - 32);
-      data.column = { x: (width - columnWidth) / 2, width: columnWidth };
-      data.snaps = [28, Math.round(height * 0.5), height - 96];
-      sheet.style.left = `${data.column.x}px`;
-      sheet.style.width = `${columnWidth}px`;
-      sheet.style.height = `${height - (data.snaps[0] ?? 0)}px`;
-      guides.forEach((guide, i) => {
-        guide.style.top = `${data.snaps[i] ?? 0}px`;
-        guide.style.left = `${data.column.x + columnWidth + 12}px`;
+    stage.append(canvas, scroller);
+    // 멈춤점 마커는 시트 윗변에서 보이는 높이만큼 떨어진 곳에 두고, scroll-margin-top을 무대 높이로 준다.
+    // 그러면 마커가 무대 바닥에 맞춰져 시트가 그 높이만큼 보인다.
+    const layout = () => {
+      const height = stage.clientHeight;
+      const sheetHeight = height - GAP;
+      const stops = [PEEK, Math.round(height / 2), sheetHeight];
+      spacer.style.height = `${sheetHeight - PEEK}px`;
+      dock.style.height = `${height}px`;
+      sheet.style.height = `${sheetHeight}px`;
+      markers.forEach((marker, i) => {
+        marker.style.top = `${stops[i]}px`;
+        marker.style.scrollMarginTop = `${height}px`;
       });
-      const to = data.snaps[stop] ?? 0;
-      settle(stop, to, 0, performance.now());
     };
-    const onFrame = ({ now, events }: Frame) => {
-      meter.frame();
-      for (const event of events) {
-        if (event.kind === 'pressed') {
-          const top = springAt(data.motion, now).top;
-          const origin = canvas.getBoundingClientRect().top;
-          data.grab = top;
-          onHandle = event.point.y - origin - top < HANDLE;
-          continue;
-        }
-        if (event.kind === 'moved' || data.grab === null) {
-          continue;
-        }
-        const top = dragTop(data.snaps, data.grab, event.offset.y);
-        if (event.kind === 'released' && event.tap) {
-          const next = !onHandle
-            ? stop
-            : stop === EXPANDED
-              ? COLLAPSED
-              : EXPANDED;
-          settle(next, top, 0, now);
-          continue;
-        }
-        const projected = top + event.velocity.y * PROJECT_S;
-        settle(nearest(data.snaps, projected), top, event.velocity.y, now);
-      }
-      fullrate.post(data);
+    const toggle = () => {
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      const open = scroller.scrollTop > max / 2;
+      scroller.scrollTo({ top: open ? 0 : max, behavior: 'smooth' });
     };
     const fullrate = new Fullrate({
       driver,
-      groups: { sheet: { axis: 'y', elements: [sheet], onFrame } },
+      scrolls: { sheet: { element: scroller, onFrame: () => meter.frame() } },
       view: {
         canvas,
         load: async () => (await import('./bottom-sheet.draw')).view,
@@ -116,16 +92,14 @@ const showcase: Showcase = {
           ),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      fullrate.post(data);
-    });
+    const observer = new ResizeObserver(layout);
     meter.driver(fullrate.driver);
+    handle.addEventListener('click', toggle);
     observer.observe(stage);
-    measure();
-    fullrate.post(data);
+    layout();
     return () => {
       observer.disconnect();
+      handle.removeEventListener('click', toggle);
       fullrate.destroy();
       stage.classList.remove('bottom-sheet-stage');
     };
