@@ -50,7 +50,6 @@ interface Channel {
 interface Watched {
   group: GroupHandle;
   stop: () => void;
-  // 지난 그리기 뒤에 온 프레임이다. 여러 번 왔으면 이벤트를 이어 붙인다.
   pending: Frame | null;
   last: ActivePointer | null;
 }
@@ -86,7 +85,7 @@ function shiftRect(rect: Rect, origin: Point): Rect {
   return { ...rect, x: rect.x - origin.x, y: rect.y - origin.y };
 }
 
-// 입력은 뷰포트 기준이다. 그리기 모듈은 캔버스 기준으로 그리므로 위치를 캔버스 원점만큼 옮겨 넘긴다.
+// 입력은 뷰포트 기준이고, 그리기 모듈은 캔버스 기준으로 그린다.
 function toCanvas(frame: Frame, origin: Point): Frame {
   const events = frame.events.map((event): FullrateEvent => ({
     ...event,
@@ -101,7 +100,6 @@ function toCanvas(frame: Frame, origin: Point): Frame {
   return { ...frame, events, pointer };
 }
 
-// 모듈을 가져오는 동안 그리기 대상이 바뀌었으면 setup을 부르지 않는다.
 async function mainRenderer(
   config: ViewConfig,
   channel: Channel,
@@ -169,7 +167,6 @@ function workerRenderer(
   return renderer;
 }
 
-// 그룹의 프레임과 post()한 값을 모아, 한 프레임에 한 번 그리기 모듈을 부른다.
 class ViewHost {
   readonly #clock: FrameClock;
   readonly #canvas: HTMLCanvasElement;

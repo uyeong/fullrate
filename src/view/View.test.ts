@@ -25,7 +25,7 @@ interface Drawn {
   resized?: ViewContext[];
 }
 
-// 그린 기록을 남기는 그리기 모듈이다. keepGoing이 true면 입력이 없어도 다음 프레임을 요청한다.
+// keepGoing이 true면 입력이 없어도 다음 프레임을 요청한다.
 function spec(drawn: Drawn, keepGoing: () => boolean = () => false) {
   return defineView({
     setup(context) {
@@ -672,7 +672,6 @@ describe('그리기: 경로 고르기와 메서드', () => {
     const firstDrawn = first.frames.length;
     fullrate.post({ selected: 1 });
     await advance(FRAME_MS);
-    // 바꾼 뒤에는 이전 그리기 모듈을 부르지 않고, 새 모듈만 post한 값으로 그린다.
     expect(first.frames).toHaveLength(firstDrawn);
     expect(second.frames.at(-1)?.data).toEqual({ selected: 1 });
     fullrate.setView(null);

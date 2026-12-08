@@ -7,14 +7,14 @@ interface ViewContext {
   width: number;
   height: number;
   dpr: number;
-  // 메인 스레드에 값을 보낸다. 메인 스레드는 view 설정의 onMessage로 받는다. 구조화 복제할 수 있는 값이어야 한다.
+  // 메인 스레드는 view 설정의 onMessage로 받는다. 구조화 복제할 수 있는 값이어야 한다.
   emit(message: unknown): void;
 }
 
 // 그리기 모듈이 받는 위치(point, rect, layout)는 모두 캔버스 기준(CSS 픽셀)이다.
 interface ViewFrame<Data = unknown> {
   now: number;
-  // 그룹 이름을 키로 한 그룹의 프레임이다. 모든 그룹이 늘 들어 있다.
+  // 그룹 이름이 키이고, 모든 그룹이 늘 들어 있다.
   // 이번 프레임에 입력이 없었으면 events는 비어 있고, pointer는 마지막 값이다(누르고 있지 않으면 null).
   frames: Record<string, Frame>;
   // 그룹 이름과 요소 id를 키로 한 요소의 영역이다. 요소 크기가 바뀌거나, 화면이 스크롤되거나, 누를 때 다시 잰다.
@@ -33,7 +33,7 @@ interface ViewSpec<State = unknown, Data = unknown> {
   frame(state: State, frame: ViewFrame<Data>): boolean | void;
   resize?(state: State, context: ViewContext): void;
   // 그리기를 멈출 때 한 번 부른다. Fullrate를 없애거나 setView()로 그리기 대상을 바꿀 때다.
-  // 타이머처럼 그리기 모듈이 만든 것을 정리한다. 워커로 그릴 때는 이 함수를 부른 뒤 워커를 끝낸다.
+  // 워커로 그릴 때는 이 함수를 부른 뒤 워커를 끝낸다.
   destroy?(state: State): void;
 }
 
@@ -70,13 +70,12 @@ function defineView<State, Data = unknown>(spec: ViewSpec<State, Data>) {
   return spec;
 }
 
-// 캔버스의 픽셀 크기를 CSS 크기와 dpr에 맞춘다.
 function fit(canvas: HTMLCanvasElement | OffscreenCanvas, size: ViewSize) {
   canvas.width = Math.round(size.width * size.dpr);
   canvas.height = Math.round(size.height * size.dpr);
 }
 
-// 워커 파일에서 부른다. 메인 스레드가 보내는 메시지를 그리기 모듈에 잇는다.
+// 워커 파일에서 부른다.
 function serveView<State, Data>(
   spec: ViewSpec<State, Data>,
   scope: WorkerScope = self as unknown as WorkerScope,

@@ -5,7 +5,7 @@ import { listenPointer } from '../shared/pointerInput';
 import type { ResolvedConfig } from '../../config/config';
 import type { Driver, GroupConfig, GroupHandle } from '../Driver';
 
-// 이 브라우저들은 rAF가 이미 화면 주사율을 따르므로, 프레임은 rAF로 만든다.
+// pointer 드라이버를 쓰는 브라우저는 rAF가 이미 화면 주사율을 따른다.
 const scheduler = {
   now: () => performance.now(),
   request(callback: () => void) {

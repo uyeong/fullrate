@@ -19,13 +19,10 @@ interface ScrollOptions {
   config: ResolvedConfig;
   clock: FrameClock;
   scroll: ScrollConfig;
-  // DOM에서 지금 위치를 읽는다.
   read: () => ScrollReading;
-  // scroll 이벤트를 듣고, 듣기를 멈추는 함수를 돌려준다.
   listen: (onScroll: () => void) => () => void;
 }
 
-// scroll 이벤트가 오면 시계를 깨우고, 프레임마다 위치를 읽는다.
 // Apple의 WebKit은 scroll 이벤트를 60Hz로 보내지만, scroll 드라이버의 시계는 그 사이에도 120Hz로 읽는다.
 function createScroll({
   config,

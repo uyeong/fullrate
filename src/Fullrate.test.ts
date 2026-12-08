@@ -13,7 +13,6 @@ import {
 
 import type { DriverKind, Frame, FullrateEvent, Point } from './index';
 
-// 프레임과 시간을 가짜로 돌려, 화면 없이도 매번 같은 결과가 나오게 한다.
 const FAKED = [
   'setTimeout',
   'clearTimeout',
@@ -61,7 +60,6 @@ function surfaceOf(el: HTMLElement) {
   return el.querySelector<HTMLElement>('[data-fullrate-overlay]') ?? el;
 }
 
-// 손가락을 누른다. pointer 드라이버에는 포인터 이벤트를, scroll 드라이버에는 터치 이벤트를 보낸다.
 function press(el: HTMLElement, x: number, y: number, pointerId = 1) {
   if (current === 'pointer') {
     pointer('pointerdown', el, x, y, pointerId);
@@ -116,7 +114,6 @@ function advance(ms: number) {
   vi.advanceTimersByTime(ms);
 }
 
-// 프레임 리스너(onFrame)와, 그 리스너가 받은 프레임을 읽는 함수를 돌려준다.
 function recorder() {
   const frames: Frame[] = [];
   const onFrame = (frame: Frame) => {
@@ -132,7 +129,6 @@ function recorder() {
   return { onFrame, frames, events, all, find };
 }
 
-// y=50에서 오른쪽으로 일정한 속도로 끈다. 프레임마다 dx씩 움직인다.
 function drag(el: HTMLElement, from: number, to: number, dx: number) {
   press(el, from, 50);
   for (let x = from + dx; x <= to; x += dx) {

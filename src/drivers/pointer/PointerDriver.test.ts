@@ -4,7 +4,6 @@ import { Fullrate } from '../../index';
 
 import type { Frame, FullrateEvent } from '../../index';
 
-// 프레임과 시간을 가짜로 돌려, 화면 없이도 매번 같은 결과가 나오게 한다.
 const FAKED = [
   'setTimeout',
   'clearTimeout',
@@ -73,7 +72,6 @@ function advance(ms: number) {
   vi.advanceTimersByTime(ms);
 }
 
-// onFrame이 받은 프레임을 모두 모은다.
 function record(onFrame: (listener: (frame: Frame) => void) => () => void) {
   const frames: Frame[] = [];
   onFrame((frame) => frames.push(frame));
@@ -86,7 +84,6 @@ function record(onFrame: (listener: (frame: Frame) => void) => () => void) {
   return { frames, events, all };
 }
 
-// y=50에서 오른쪽으로 60px 끌고 뗀다.
 function dragAndRelease(el: HTMLElement) {
   pointer('pointerdown', el, 100, 50);
   for (let x = 120; x <= 160; x += 20) {

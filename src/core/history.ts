@@ -9,7 +9,7 @@ interface Sample {
 const ZERO: Point = { x: 0, y: 0 };
 
 // 속도는 손가락이 움직이며 남긴 샘플로만 잰다. 손을 뗀 위치는 마지막 샘플과 같으므로 넣지 않는다.
-// 기준 시각(now)에서 windowMs보다 오래된 샘플은 버린다. 그래서 멈췄다 떼면 속도가 0이 된다.
+// windowMs보다 오래된 샘플을 버리므로, 멈췄다 떼면 속도가 0이 된다.
 class SampleHistory {
   readonly #capacity: number;
   readonly #windowMs: number;

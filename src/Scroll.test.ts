@@ -17,7 +17,6 @@ const FAKED = [
 const FRAME_MS = 16;
 const DRIVERS: DriverKind[] = ['pointer', 'scroll'];
 
-// 스크롤할 수 있는 거리가 세로로 1200px인 스크롤 영역을 만든다.
 function scroller() {
   const el = document.createElement('div');
   Object.defineProperty(el, 'scrollHeight', { value: 2000 });
@@ -28,7 +27,6 @@ function scroller() {
   return el;
 }
 
-// 브라우저가 스크롤한 것처럼 위치를 옮기고 scroll 이벤트를 보낸다.
 function scrollTo(el: HTMLElement, top: number) {
   el.scrollTop = top;
   el.dispatchEvent(new Event('scroll'));

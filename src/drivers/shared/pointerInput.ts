@@ -10,7 +10,6 @@ const TOUCH_ACTION: Record<Axis, string> = {
   either: 'none',
 };
 // click은 pointerup과 다른 태스크로 늦게 올 수 있다. 모바일 브라우저의 click 지연은 길어야 300ms이므로 그동안만 막는다.
-// 시간이 지나면 막기를 풀어, 나중에 키보드 같은 다른 입력으로 일어난 click은 요소에 보낸다.
 const CLICK_GUARD_MS = 300;
 
 // jsdom처럼 event.timeStamp가 performance.now()와 다른 시계를 쓰는 환경이 있다.
@@ -39,7 +38,7 @@ function guardClick(doc: Document) {
     doc.removeEventListener('click', swallow, true);
     doc.removeEventListener('pointerdown', release, true);
   };
-  // 키보드로 일어난 click은 detail이 0이다. 끈 동작과 상관없는 click이므로 막지 않는다.
+  // 키보드로 일어난 click은 detail이 0이다.
   const swallow = (event: MouseEvent) => {
     if (event.detail === 0) {
       return;
@@ -54,11 +53,8 @@ function guardClick(doc: Document) {
 }
 
 interface PointerInputOptions {
-  // 받을 포인터만 고른다. 주지 않으면 모두 받는다.
   accepts?: (event: PointerEvent) => boolean;
-  // touch-action으로 브라우저의 기본 동작을 끌지. 스크롤 오버레이처럼 기본 동작이 필요한 곳은 끄지 않는다.
   touchAction?: boolean;
-  // 손을 뗐을 때 부른다. 주지 않으면 끈 뒤의 click을 막는다.
   onRelease?: (tap: boolean, point: Point) => void;
 }
 

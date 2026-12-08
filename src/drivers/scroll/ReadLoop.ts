@@ -42,7 +42,6 @@ function createPacer() {
   };
 }
 
-// 스크롤 위치를 vsync에 맞춰 한 프레임에 samplesPerFrame번 읽고, 그중 마지막 읽기에서 프레임을 만든다.
 // 렌더링 업데이트를 60FPS로 묶는 WebKit에서도 타이머는 묶이지 않으므로, 타이머로 120Hz 시계를 만든다.
 class ReadLoop implements FrameScheduler {
   readonly #config: ResolvedConfig;

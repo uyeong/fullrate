@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { nextReadAt } from './vsync';
 
-// 120Hz 화면에서 한 프레임에 두 번 읽으면 칸 하나는 1000 / 120 / 2ms다.
 const SLOT = 1000 / 120 / 2;
 
 describe('nextReadAt: 다음 읽기 시각', () => {

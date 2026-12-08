@@ -10,7 +10,6 @@ interface AxisTracking {
 const UNCALIBRATED: AxisTracking = { correction: null };
 
 // 터치 이벤트가 올 때 부른다. touch와 scroll은 같은 순간의 값이어야 보정값이 정확하다.
-// 스크롤이 아직 시작하지 않았으면(scroll이 0) 보정값을 잡지 않는다. 끝단에 닿으면 보정값을 버리고 다시 잡는다.
 function calibrate(
   state: AxisTracking,
   touch: number,
@@ -26,7 +25,7 @@ function calibrate(
   return { correction: touch - scroll };
 }
 
-// 스크롤 위치를 읽을 때 부른다. touch는 마지막 터치 이벤트의 손가락 거리다.
+// touch는 마지막 터치 이벤트의 손가락 거리다.
 function offsetOf(
   state: AxisTracking,
   touch: number,

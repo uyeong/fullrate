@@ -1,6 +1,5 @@
 interface FrameScheduler {
   now(): number;
-  // 다음 프레임에 callback을 한 번 부르고, 취소 함수를 돌려준다.
   request(callback: () => void): () => void;
 }
 

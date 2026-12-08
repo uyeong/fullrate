@@ -3,7 +3,7 @@ import type { Axis, Lock, Point } from '../drivers/Driver';
 interface Judgement {
   offset: Point;
   lock: Lock | null;
-  // 누른 뒤로 한 번이라도 슬롭을 넘었는지. 넘었으면 탭이 아니다.
+  // 한 번 슬롭을 넘으면 다시 돌아와도 true로 남는다.
   dragged: boolean;
 }
 
@@ -22,7 +22,6 @@ function lockFor(
   return Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
 }
 
-// 누른 곳에서 움직인 거리(dx, dy)를 축 설정에 맞는 offset으로 바꾼다.
 // 'either'는 슬롭을 처음 넘는 순간 더 많이 움직인 축으로 잠그고, 그 전에는 offset을 0으로 둔다.
 function judge(
   axis: Axis,

@@ -23,7 +23,6 @@ import type {
 } from './drivers/Driver';
 import type { ViewConfig } from './view/ViewHost';
 
-// 사용자 코드가 쓰는 파사드다. 만들 때 환경을 보고 드라이버를 하나 고르고, 이후에는 그 드라이버에 맡긴다.
 // 필요한 것은 모두 만들 때 선언하고, 메서드는 나중에 더하거나 실행 중에 바꿀 때 쓴다.
 class Fullrate<Data = unknown> {
   readonly driver: DriverKind;
@@ -120,7 +119,7 @@ class Fullrate<Data = unknown> {
     Object.assign(this.#config, next);
   }
 
-  // 그리기 대상을 정하거나 바꾼다. null이면 그만 그린다.
+  // null이면 그만 그린다.
   setView(view: ViewConfig<Data> | null) {
     this.#view?.destroy();
     this.#view = null;
@@ -139,7 +138,7 @@ class Fullrate<Data = unknown> {
     }
   }
 
-  // 그리기 모듈에 앱 상태를 보낸다. 워커로도 보내므로 구조화 복제할 수 있는 값이어야 한다.
+  // 워커로도 보내므로 구조화 복제할 수 있는 값이어야 한다.
   post(data: Data) {
     if (!this.#view) {
       throw new Error(

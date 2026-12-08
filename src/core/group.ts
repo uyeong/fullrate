@@ -25,7 +25,7 @@ interface Press extends Sample {
   rect: DOMRectReadOnly;
 }
 
-// 드라이버가 입력을 그룹에 넘기는 통로다. 드라이버는 DOM에서 읽은 값만 넘기고, 판정은 그룹이 한다.
+// 드라이버는 DOM에서 읽은 값만 넘기고, 판정은 그룹이 한다.
 interface InputSink {
   // 그룹이 이미 다른 손가락을 받고 있으면 false를 돌려준다. 드라이버는 이 입력을 붙잡지 않는다.
   press(press: Press): boolean;
@@ -47,7 +47,6 @@ interface GroupOptions {
 interface Member {
   element: HTMLElement;
   id: ControllerId;
-  // 요소에 따로 준 축이다. 없으면 그룹의 축을 쓴다.
   axis: Axis | undefined;
   sink: InputSink;
   unlisten: () => void;

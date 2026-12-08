@@ -32,7 +32,7 @@ function element() {
   return el;
 }
 
-// 요소 안의 버튼을 만든다. jsdom에는 elementFromPoint가 없으므로, 그 자리에 이 버튼이 있다고 알려 준다.
+// jsdom에는 elementFromPoint가 없으므로, 그 자리에 이 버튼이 있다고 알려 준다.
 function underOverlay(el: HTMLElement) {
   const button = document.createElement('button');
   el.prepend(button);

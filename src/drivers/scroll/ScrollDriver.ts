@@ -19,7 +19,6 @@ const STYLE = `[${OVERLAY}]{scrollbar-width:none}[${OVERLAY}]::-webkit-scrollbar
 interface Tracking {
   identifier: number;
   start: Point;
-  // 마지막으로 그룹에 넘긴 위치. 읽은 값이 같으면 다시 넘기지 않는다.
   last: Point;
   touch: Point;
   x: AxisTracking;

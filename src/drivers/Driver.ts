@@ -21,7 +21,7 @@ interface Rect {
 
 interface ElementConfig {
   element: HTMLElement;
-  // 같은 그룹 안에서 요소를 가리키는 값이다. 주지 않으면 그룹에 넣은 순서(0부터)를 쓴다.
+  // 주지 않으면 그룹에 넣은 순서(0부터)를 쓴다.
   id?: ControllerId;
   // 주지 않으면 그룹의 axis를 쓴다.
   axis?: Axis;
@@ -82,7 +82,7 @@ interface ActivePointer {
   velocity: Point;
   // axis가 'either'일 때 잠근 축이다. 슬롭을 넘기 전이나 다른 axis면 null이다.
   lock: Lock | null;
-  // 이벤트의 rect와 같다. 누를 때 잰 요소의 영역이다.
+  // 이벤트의 rect와 같은 값이다.
   rect: Rect;
 }
 
@@ -91,7 +91,7 @@ interface Frame {
   now: number;
   // 지난 프레임 뒤에 쌓인 이벤트다. 모두 at <= now다.
   events: FullrateEvent[];
-  // 지금 누르고 있는 컨트롤러다. 손을 뗐으면 null이다.
+  // 누르고 있지 않으면 null이다.
   pointer: ActivePointer | null;
 }
 
@@ -124,9 +124,9 @@ interface ScrollSource {
   onFrame(listener: ScrollListener): () => void;
 }
 
-// 파사드와 그리기가 쓴다. 사용자는 removeScroll()로 없앤다.
+// 사용자는 removeScroll()로 없앤다.
 interface ScrollHandle extends ScrollSource {
-  // 지금 위치를 읽는다. 그리기가 스크롤하지 않을 때도 위치를 넘길 때 쓴다.
+  // 그리기가 스크롤하지 않을 때도 위치를 넘길 때 쓴다.
   current(now: number): ScrollFrame;
   destroy(): void;
 }
@@ -145,18 +145,17 @@ interface ControllerGroup {
   onFrame(listener: FrameListener): () => void;
 }
 
-// 파사드가 그룹을 없앨 때 쓴다. 사용자는 removeGroup()으로 없앤다.
+// 사용자는 removeGroup()으로 없앤다.
 interface GroupHandle extends ControllerGroup {
-  // 그리기가 요소의 영역을 잴 때 쓴다.
   members(): Controller[];
   destroy(): void;
 }
 
-// 환경마다 구현이 다르고, 사용자 코드는 Fullrate를 거쳐 이 인터페이스만 쓴다.
+// 사용자 코드는 Fullrate를 거쳐서만 쓴다.
 // init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 읽을 때마다 읽는다.
 interface Driver {
   readonly kind: DriverKind;
-  // 그룹과 그리기가 함께 쓰는 프레임 시계다. init 뒤에 읽는다.
+  // 그룹과 그리기가 함께 쓴다. init 뒤에 읽는다.
   readonly clock: FrameClock;
   init(config: ResolvedConfig): void;
   group(config: GroupConfig): GroupHandle;
