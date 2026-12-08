@@ -36,6 +36,7 @@ const showcase: Showcase = {
   summary:
     '스위치마다 요소를 넣은 그룹 하나로 설정 목록을 만든다. 탭하면 상태가 바뀌고, 손잡이를 끌면 손가락을 따라가다가 손을 뗀 자리에서 가까운 쪽이나 튕긴 쪽으로 넘어간다. 탭과 키보드는 같은 click으로 상태를 바꾼다.',
   file: 'toggle',
+  stage: 'toggle-stage',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const list = document.createElement('ul');
@@ -66,7 +67,6 @@ const showcase: Showcase = {
     hint.className = 'toggle-hint';
     hint.textContent =
       '탭하거나 손잡이를 끌어 바꾼다. 키보드에서는 Tab으로 옮겨 Space로 바꾼다.';
-    stage.classList.add('toggle-stage');
     stage.append(list, hint, canvas);
     const set = (index: number, checked: boolean) => {
       data.checked[index] = checked;
@@ -114,7 +114,6 @@ const showcase: Showcase = {
     return () => {
       buttons.forEach((button) => button.removeEventListener('click', onClick));
       fullrate.destroy();
-      stage.classList.remove('toggle-stage');
     };
   },
 };

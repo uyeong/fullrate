@@ -109,7 +109,11 @@ function windowFrame(stage: HTMLElement, title: string) {
 }
 
 function sourceOf(file: string) {
-  return [`./showcase/${file}.ts`, `./showcase/${file}.draw.ts`]
+  return [
+    `./showcase/${file}.ts`,
+    `./showcase/${file}.rules.ts`,
+    `./showcase/${file}.draw.ts`,
+  ]
     .filter((path) => sources[path])
     .map((path) => ({ name: path.slice(2), code: sources[path] ?? '' }));
 }
@@ -129,7 +133,7 @@ function showcasePage(showcase: Showcase, path: string): Page {
       summary.textContent = showcase.summary;
       summary.className = 'lead';
       header.append(title, summary);
-      stage.className = 'stage';
+      stage.className = ['stage', showcase.stage].filter(Boolean).join(' ');
       code.className = 'code';
       for (const { name, code: text } of sourceOf(showcase.file)) {
         const details = document.createElement('details');

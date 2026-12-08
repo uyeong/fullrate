@@ -23,6 +23,8 @@ interface Showcase {
   summary: string;
   // 쇼케이스 파일 이름(확장자 제외). 코드 보기에서 원본을 찾을 때 쓴다.
   file: string;
+  // 무대에 더할 클래스다. 쇼케이스가 무대 높이나 배치를 정할 때 쓴다.
+  stage?: string;
   // driver는 데모에서 고른 모드다. new Fullrate()에 그대로 넘긴다.
   mount(stage: HTMLElement, meter: Meter, driver: Mode): () => void;
 }

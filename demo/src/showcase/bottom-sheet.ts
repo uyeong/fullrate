@@ -31,6 +31,7 @@ const showcase: Showcase = {
   summary:
     '시트는 네이티브 scroll snap으로 움직이고, 시트를 따라 뒤 화면이 물러나는 효과는 fullrate가 시트 스크롤 위치를 읽어 그린다. 끌기, 관성, 스냅, 바운스는 브라우저가 처리한다. 손잡이를 누르면 접힘과 펼침을 오간다.',
   file: 'bottom-sheet',
+  stage: 'bottom-sheet-stage',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const scroller = document.createElement('div');
@@ -63,7 +64,6 @@ const showcase: Showcase = {
     sheet.append(...markers, handle, title, list);
     dock.append(sheet);
     scroller.append(spacer, dock);
-    stage.classList.add('bottom-sheet-stage');
     stage.style.setProperty('--overscroll', `${OVERSCROLL}px`);
     stage.append(canvas, scroller);
     // 멈춤점 마커는 시트 윗변에서 보이는 높이만큼 떨어진 곳에 두고, scroll-margin-top을 무대 높이로 준다.
@@ -111,7 +111,6 @@ const showcase: Showcase = {
       observer.disconnect();
       handle.removeEventListener('click', toggle);
       fullrate.destroy();
-      stage.classList.remove('bottom-sheet-stage');
       stage.style.removeProperty('--overscroll');
     };
   },

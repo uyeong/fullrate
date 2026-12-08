@@ -26,6 +26,7 @@ const showcase: Showcase = {
   summary:
     '받기를 끌어 흘러 다니는 빛 알갱이를 모으고 붉은 불꽃을 피한다. 게임 루프는 그리기 모듈에서 돌고, 손가락을 따라가는 받기와 알갱이를 모두 캔버스에 그린다. 탭하면 시작한다.',
   file: 'game',
+  stage: 'game-stage',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const pad = element('div', 'game-pad');
@@ -43,7 +44,6 @@ const showcase: Showcase = {
     hud.setAttribute('aria-live', 'polite');
     hud.append(score, lives, best);
     notice.append(heading, hint);
-    stage.classList.add('game-stage');
     stage.append(canvas, pad, hud, notice);
     const onMessage = (message: unknown) => {
       const report = message as GameReport;
@@ -74,7 +74,6 @@ const showcase: Showcase = {
     meter.driver(fullrate.driver);
     return () => {
       fullrate.destroy();
-      stage.classList.remove('game-stage');
     };
   },
 };
