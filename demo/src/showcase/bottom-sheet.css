@@ -2,10 +2,12 @@
   height: min(600px, 70dvh);
 }
 
-/* 무대 전체가 시트를 끄는 스크롤 영역이다. 스크롤할 수 있는 거리는 시트를 펼칠 수 있는 거리와 같다. */
+/* 무대 전체가 시트를 끄는 스크롤 영역이다. 스크롤할 수 있는 거리는 시트를 펼칠 수 있는 거리와 같다.
+   스크롤 영역은 무대 아래로 오버스크롤 여백만큼 더 길고, 그 부분은 무대가 잘라 낸다. */
 .bottom-sheet-scroller {
   position: absolute;
   inset: 0;
+  bottom: calc(-1 * var(--overscroll));
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   overscroll-behavior: contain;
@@ -28,12 +30,7 @@
   padding: 0 20px;
   border-radius: 22px 22px 0 0;
   background: var(--surface);
-  /* 끝까지 펼친 뒤 더 당기면 바운스가 시트 아래를 드러낸다. 시트 색의 그림자를 아래로 내려 그 빈자리를 채운다.
-     그림자는 스크롤할 거리를 늘리지 않고, 시트와 겹친 부분은 그려지지 않아 둥근 위 모서리도 보이지 않는다.
-     앞에 쓴 그림자가 위에 그려지므로, 채우는 그림자를 먼저 써서 어두운 그림자가 시트 아래로 번진 띠를 덮는다. */
-  box-shadow:
-    0 320px 0 var(--surface),
-    0 -12px 40px rgb(0 0 0 / 0.5);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
   overflow: clip;
 }
 

@@ -10,6 +10,9 @@ import type { Showcase } from '../types';
 const PEEK = 96;
 // 펼쳤을 때 시트 위에 남기는 틈. 그린 횟수 배지가 이 틈에 보인다.
 const GAP = 48;
+// 끝까지 펼친 뒤 더 당기면 바운스가 내용을 밀어 올린다. 시트를 무대 아래로 이만큼 더 늘려 두어 시트 아래가 비지 않게 한다.
+// 스크롤 영역도 같은 만큼 길게 만들어, 스크롤할 수 있는 거리는 그대로 둔다.
+const OVERSCROLL = 240;
 const STOPS = [
   '정류장 1 시청 앞',
   '정류장 2 중앙 시장',
@@ -61,6 +64,7 @@ const showcase: Showcase = {
     dock.append(sheet);
     scroller.append(spacer, dock);
     stage.classList.add('bottom-sheet-stage');
+    stage.style.setProperty('--overscroll', `${OVERSCROLL}px`);
     stage.append(canvas, scroller);
     // 멈춤점 마커는 시트 윗변에서 보이는 높이만큼 떨어진 곳에 두고, scroll-margin-top을 무대 높이로 준다.
     // 그러면 마커가 무대 바닥에 맞춰져 시트가 그 높이만큼 보인다.
@@ -69,8 +73,8 @@ const showcase: Showcase = {
       const sheetHeight = height - GAP;
       const stops = [PEEK, Math.round(height / 2), sheetHeight];
       spacer.style.height = `${sheetHeight - PEEK}px`;
-      dock.style.height = `${height}px`;
-      sheet.style.height = `${sheetHeight}px`;
+      dock.style.height = `${height + OVERSCROLL}px`;
+      sheet.style.height = `${sheetHeight + OVERSCROLL}px`;
       markers.forEach((marker, i) => {
         marker.style.top = `${stops[i]}px`;
         marker.style.scrollMarginTop = `${height}px`;
@@ -108,6 +112,7 @@ const showcase: Showcase = {
       handle.removeEventListener('click', toggle);
       fullrate.destroy();
       stage.classList.remove('bottom-sheet-stage');
+      stage.style.removeProperty('--overscroll');
     };
   },
 };
