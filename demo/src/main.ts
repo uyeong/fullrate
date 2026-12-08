@@ -1,6 +1,7 @@
 import { startBackdrop } from './backdrop';
 import { catalog, menu } from './catalog';
 import { createCommandPalette } from './command';
+import { createDrawer } from './drawer';
 import { highlight } from './highlight';
 import { createMeter } from './meter';
 import { createModeSwitch, savedMode } from './modes';
@@ -20,7 +21,6 @@ const shell = document.querySelector<HTMLElement>('.shell');
 const nav = document.querySelector<HTMLElement>('.menu');
 const main = document.querySelector<HTMLElement>('.page');
 const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
-const scrim = document.querySelector<HTMLElement>('.scrim');
 const narrow = window.matchMedia('(max-width: 860px)');
 const order = Object.keys(catalog);
 let cleanup = () => {};
@@ -48,25 +48,6 @@ function renderMenu(items: MenuItem[], depth = 0): HTMLElement {
     list.append(entry);
   }
   return list;
-}
-
-// 좁은 화면에서 메뉴는 서랍이다. 닫혀 있으면 inert로 탭 순서와 보조 기술에서 뺀다.
-function setMenu(open: boolean) {
-  const drawer = narrow.matches;
-  shell?.classList.toggle('menu-open', open && drawer);
-  nav?.toggleAttribute('inert', drawer && !open);
-  if (scrim) {
-    scrim.hidden = !(open && drawer);
-  }
-  toggle?.setAttribute('aria-expanded', String(open && drawer));
-  toggle?.setAttribute(
-    'aria-label',
-    open && drawer ? '메뉴 닫기' : '메뉴 열기',
-  );
-  if (open && drawer) {
-    const current = nav?.querySelector<HTMLElement>('a[aria-current]');
-    (current ?? nav?.querySelector<HTMLElement>('a'))?.focus();
-  }
 }
 
 // 코드 상자마다 복사 버튼을 둔다.
@@ -215,25 +196,18 @@ function route() {
   )) {
     link.toggleAttribute('aria-current', link.dataset.section === section);
   }
-  setMenu(false);
+  drawer?.close();
 }
 
 nav?.append(renderMenu(menu));
+const drawer =
+  nav && toggle && main
+    ? createDrawer({ nav, toggle, page: main, narrow })
+    : null;
 const palette = createCommandPalette(menu);
 document
   .querySelector('.search-button')
   ?.addEventListener('click', () => palette.open());
 startBackdrop(document.querySelector<HTMLCanvasElement>('.backdrop'));
-toggle?.addEventListener('click', () =>
-  setMenu(!shell?.classList.contains('menu-open')),
-);
-scrim?.addEventListener('click', () => setMenu(false));
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && shell?.classList.contains('menu-open')) {
-    setMenu(false);
-    toggle?.focus();
-  }
-});
-narrow.addEventListener('change', () => setMenu(false));
 window.addEventListener('hashchange', route);
 route();
