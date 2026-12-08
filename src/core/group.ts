@@ -75,6 +75,7 @@ interface Active {
   // 직전 이벤트의 offset이다. moved의 delta를 여기서 잰다.
   reported: Point;
   judgement: Judgement;
+  pinch: boolean;
   pinched: boolean;
   history: SampleHistory;
 }
@@ -265,6 +266,7 @@ function createGroup({
           height: press.rect.height,
         },
         judgement: START,
+        pinch: groupPinch,
         pinched: false,
         reported: START.offset,
         history,
@@ -303,7 +305,7 @@ function createGroup({
       if (pair && active) {
         active.pinched = true;
       }
-      if (!pair || !groupPinch) {
+      if (!pair || !(active?.pinch ?? groupPinch)) {
         pinch = null;
         return;
       }

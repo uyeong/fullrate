@@ -753,6 +753,29 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         offset: { x: 0, y: 40 },
       });
     });
+    it('누르는 도중에 그룹의 pinch를 바꾸면 다음 누르기부터 적용한다', () => {
+      const photo = element();
+      const { onFrame, frames } = recorder();
+      const fullrate = new Fullrate({
+        groups: { photo: { pinch: true, elements: [photo], onFrame } },
+      });
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      fullrate.group('photo').configure({ pinch: false });
+      second('move', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).toMatchObject({ scale: 2 });
+      second('up', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      release(photo, 100, 100);
+      advance(FRAME_MS);
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).toBeNull();
+    });
     it('pinch를 켜지 않은 그룹은 두 번째 포인터를 무시하고 pinch가 늘 null이다', () => {
       const photo = element();
       const { onFrame, frames } = recorder();
