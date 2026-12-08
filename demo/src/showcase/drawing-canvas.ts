@@ -19,7 +19,7 @@ const showcase: Showcase = {
   order: 1,
   title: '드로잉 캔버스',
   summary:
-    '손가락으로 캔버스에 선을 그린다. 한 프레임에 온 샘플을 모두 이어 매끄러운 곡선을 만든다. 빠르게 그을수록 선이 가늘어진다. 그린 선은 다음 획에도 남는다. 아래 막대에서 펜 색을 바꾸거나 선을 모두 지운다.',
+    '손가락으로 캔버스에 선을 그립니다. 한 프레임에 온 샘플을 모두 이어 매끄러운 곡선을 만듭니다. 빠르게 그을수록 선이 가늘어집니다. 그린 선은 다음 획에도 남습니다. 아래 막대에서 펜 색을 바꾸거나 선을 모두 지웁니다.',
   file: 'drawing-canvas',
   mount(stage, meter, driver) {
     const pad = document.createElement('div');

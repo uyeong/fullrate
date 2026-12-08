@@ -37,7 +37,7 @@ function scene(ctx: CanvasRenderingContext2D, width: number, height: number) {
     ctx.fillText(title, 44, y + 20);
     ctx.fillStyle = palette.muted;
     ctx.font = `500 13px ${FONT}`;
-    ctx.fillText('시트를 올리면 이 화면이 뒤로 물러난다', 44, y + 44);
+    ctx.fillText('시트를 올리면 이 화면이 뒤로 물러납니다', 44, y + 44);
   });
 }
 

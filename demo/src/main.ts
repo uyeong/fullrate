@@ -58,7 +58,7 @@ function copyButton(text: string) {
   button.textContent = '복사';
   button.addEventListener('click', () => {
     void navigator.clipboard?.writeText(text).then(() => {
-      button.textContent = '복사했다';
+      button.textContent = '복사했습니다';
       setTimeout(() => (button.textContent = '복사'), 1500);
     });
   });

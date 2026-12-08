@@ -203,7 +203,7 @@ const showcase: Showcase = {
   order: 8,
   title: '범위 슬라이더',
   summary:
-    '손잡이 두 개로 최솟값과 최댓값을 고르고, 고른 구간을 화면 주사율로 그린다.',
+    '손잡이 두 개로 최솟값과 최댓값을 고르고, 고른 구간을 화면 주사율로 그립니다.',
   file: 'range-slider',
   mount,
 };

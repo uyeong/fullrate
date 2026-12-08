@@ -16,7 +16,7 @@ const showcase: Showcase = {
   order: 3,
   title: '카드 스와이프',
   summary:
-    "axis 'either'로 먼저 더 많이 움직인 축 하나에 잠그는 카드 더미를 만든다. 가로로 밀면 카드가 살짝 기울며 따라온다. 충분히 멀리 밀거나 빠르게 밀고 떼면 카드가 옆으로 날아가고 다음 카드가 나온다. 세로로 먼저 끌면 세로로 잠겨 카드가 조금만 들린다.",
+    "axis 'either'로 먼저 더 많이 움직인 축 하나에 잠그는 카드 더미를 만듭니다. 가로로 밀면 카드가 살짝 기울며 따라옵니다. 충분히 멀리 밀거나 빠르게 밀고 떼면 카드가 옆으로 날아가고 다음 카드가 나옵니다. 세로로 먼저 끌면 세로로 잠겨 카드가 조금만 들립니다.",
   file: 'card-swipe',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');

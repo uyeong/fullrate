@@ -78,7 +78,7 @@ function createCommandPalette(menu: MenuItem[]) {
     if (matches.length === 0) {
       const empty = document.createElement('li');
       empty.className = 'palette-empty';
-      empty.textContent = '맞는 쇼케이스가 없다';
+      empty.textContent = '맞는 쇼케이스가 없습니다';
       list.append(empty);
     }
     input?.setAttribute('aria-activedescendant', `palette-item-${active}`);

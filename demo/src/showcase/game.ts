@@ -24,7 +24,7 @@ const showcase: Showcase = {
   order: 2,
   title: '게임',
   summary:
-    '받기를 끌어 흘러 다니는 빛 알갱이를 모으고 붉은 불꽃을 피한다. 게임 루프는 그리기 모듈에서 돈다. 손가락을 따라가는 받기와 알갱이도 모두 캔버스에 그린다. 탭하면 시작한다.',
+    '받기를 끌어 흘러 다니는 빛 알갱이를 모으고 붉은 불꽃을 피합니다. 게임 루프는 그리기 모듈에서 돕니다. 손가락을 따라가는 받기와 알갱이도 모두 캔버스에 그립니다. 탭하면 시작합니다.',
   file: 'game',
   stage: 'game-stage',
   mount(stage, meter, driver) {
@@ -39,7 +39,7 @@ const showcase: Showcase = {
     const hint = element(
       'span',
       '',
-      '노란 빛을 모으고 붉은 불꽃은 피한다. 탭하면 시작한다.',
+      '노란 빛을 모으고 붉은 불꽃은 피합니다. 탭하면 시작합니다.',
     );
     hud.setAttribute('aria-live', 'polite');
     hud.append(score, lives, best);
@@ -52,8 +52,8 @@ const showcase: Showcase = {
       best.textContent = report.best > 0 ? `최고 ${report.best}점` : '';
       notice.hidden = report.phase === 'playing';
       if (report.phase === 'over') {
-        heading.textContent = `${report.score}점을 모았다`;
-        hint.textContent = '탭하면 다시 시작한다.';
+        heading.textContent = `${report.score}점을 모았습니다`;
+        hint.textContent = '탭하면 다시 시작합니다.';
       }
     };
     const onFrame = () => meter.frame();

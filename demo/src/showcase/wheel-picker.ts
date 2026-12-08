@@ -12,7 +12,7 @@ const showcase: Showcase = {
   order: 3,
   title: '휠 피커',
   summary:
-    '세로로 끌어 시각을 고르는 휠 피커다. 손을 떼면 그 순간의 속도로 멈출 자리를 계산하고, 감속하다가 항목 하나에 맞춰 선다. 움직이는 도중에 누르면 휠이 그 자리에서 멈춘다. 항목을 탭하면 휠이 그 항목까지 돈다.',
+    '세로로 끌어 시각을 고르는 휠 피커입니다. 손을 떼면 그 순간의 속도로 멈출 자리를 계산하고, 감속하다가 항목 하나에 맞춰 섭니다. 움직이는 도중에 누르면 휠이 그 자리에서 멈춥니다. 항목을 탭하면 휠이 그 항목까지 돕니다.',
   file: 'wheel-picker',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');

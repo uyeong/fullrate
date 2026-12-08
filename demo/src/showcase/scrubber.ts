@@ -14,7 +14,7 @@ const showcase: Showcase = {
   order: 4,
   title: '스크러버',
   summary:
-    '3분짜리 영상의 타임라인을 끌어 재생 위치를 옮긴다. 트랙을 누른 채 손가락을 위아래로 멀리 뺄수록, 같은 거리를 움직여도 재생 위치가 덜 움직인다. 그래서 한 장면을 정확히 고를 수 있다.',
+    '3분짜리 영상의 타임라인을 끌어 재생 위치를 옮깁니다. 트랙을 누른 채 손가락을 위아래로 멀리 뺄수록, 같은 거리를 움직여도 재생 위치가 덜 움직입니다. 그래서 한 장면을 정확히 고를 수 있습니다.',
   file: 'scrubber',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
@@ -32,7 +32,7 @@ const showcase: Showcase = {
     track.setAttribute('aria-valuemax', String(DURATION));
     hint.className = 'scrubber-hint';
     hint.textContent =
-      '트랙을 누른 채 손가락이 위아래로 멀어질수록 재생 위치가 더 세밀하게 움직인다.';
+      '트랙을 누른 채 손가락이 위아래로 멀어질수록 재생 위치가 더 세밀하게 움직입니다.';
     root.append(track, hint);
     stage.append(canvas, root);
     const update = () => {

@@ -384,13 +384,13 @@ const api: Page = {
     doc.className = 'doc';
     doc.innerHTML = `
       <h1>API</h1>
-      <p class="lead">설정 옵션, 메서드, 이벤트, 그리기 모듈이 받는 값을 정리한다. 쓰는 순서와 예제는 <a href="#/usage">사용법</a>에 있다.</p>
+      <p class="lead">설정 옵션, 메서드, 이벤트, 그리기 모듈이 받는 값을 정리합니다. 쓰는 순서와 예제는 <a href="#/usage">사용법</a>에 있습니다.</p>
       <nav class="doc-toc" aria-label="이 페이지의 목차"><ul>${TOC.map(([id, title]) => `<li><a href="#/api" data-anchor="${id}">${title}</a></li>`).join('')}</ul></nav>
       ${section(
         'config',
         '설정',
         p(
-          '`new Fullrate(config)`에 넘긴다. 주지 않은 값은 기본값을 쓴다. `driver`를 뺀 값은 실행 중에 `configure()`로 바꾼다. 고른 드라이버는 만든 뒤 `fullrate.driver`(`scroll` 또는 `pointer`)로 읽는다.',
+          '`new Fullrate(config)`에 넘깁니다. 주지 않은 값은 기본값을 씁니다. `driver`를 뺀 값은 실행 중에 `configure()`로 바꿉니다. 고른 드라이버는 만든 뒤 `fullrate.driver`(`scroll` 또는 `pointer`)로 읽습니다.',
         ) +
           SETTINGS +
           '<h3>그룹(<code>groups[name]</code>)</h3>' +
@@ -406,21 +406,21 @@ const api: Page = {
         'methods',
         'Fullrate 메서드',
         p(
-          '메서드는 선언하지 않은 것을 나중에 더하거나, 실행 중에 바꾸거나 없앨 때 쓴다. 받는 값은 설정의 같은 자리와 모양이 같다.',
+          '메서드는 선언하지 않은 것을 나중에 더하거나, 실행 중에 바꾸거나 없앨 때 씁니다. 받는 값은 설정의 같은 자리와 모양이 같습니다.',
         ) + FULLRATE,
       )}
       ${section(
         'group',
         '그룹 메서드',
         p(
-          '`fullrate.group(name)`과 `addGroup()`이 돌려준다. 그룹 하나는 손가락 하나만 받는다. 스크롤 영역(`ScrollSource`)은 `element`와 `onFrame(listener)`만 갖는다.',
+          '`fullrate.group(name)`과 `addGroup()`이 돌려줍니다. 그룹 하나는 손가락 하나만 받습니다. 스크롤 영역(`ScrollSource`)은 `element`와 `onFrame(listener)`만 갖습니다.',
         ) + CONTROLLER_GROUP,
       )}
       ${section(
         'frame',
         '프레임과 이벤트',
         p(
-          'fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 부르고, 손을 뗀 뒤에도 `idleMs` 동안 더 부른다. 끌고 난 뒤에는 요소에 click이 가지 않는다. 탭이면 click이 간다. 키보드로 일어난 click은 막지 않는다.',
+          'fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 부르고, 손을 뗀 뒤에도 `idleMs` 동안 더 부릅니다. 끌고 난 뒤에는 요소에 click이 가지 않습니다. 탭이면 click이 갑니다. 키보드로 일어난 click은 막지 않습니다.',
         ) +
           '<h3>Frame</h3>' +
           FRAME +
@@ -433,14 +433,14 @@ const api: Page = {
         'scroll',
         '스크롤 프레임',
         p(
-          '스크롤되는 동안 그룹과 같은 시계로 프레임마다 위치를 읽는다. 스크롤이 멈춘 뒤에도 `idleMs` 동안 더 알린다. 스크롤 영역에는 오버레이를 덮지 않으므로 네이티브 스크롤, 스냅, 관성이 그대로 남는다.',
+          '스크롤되는 동안 그룹과 같은 시계로 프레임마다 위치를 읽습니다. 스크롤이 멈춘 뒤에도 `idleMs` 동안 더 알립니다. 스크롤 영역에는 오버레이를 덮지 않으므로 네이티브 스크롤, 스냅, 관성이 그대로 남습니다.',
         ) + SCROLL_FRAME,
       )}
       ${section(
         'view',
         '그리기 모듈',
         p(
-          '그리기 모듈은 `defineView(spec)`로 만들고, 워커 파일에서 `serveView(view)`를 부른다. Apple의 WebKit에서는 워커에서, 그 밖에서는 메인 스레드에서 같은 코드가 돈다. 그리기 모듈이 받는 위치(`point`, `rect`, `layout`)는 모두 캔버스 기준이다.',
+          '그리기 모듈은 `defineView(spec)`로 만들고, 워커 파일에서 `serveView(view)`를 부릅니다. Apple의 WebKit에서는 워커에서, 그 밖에서는 메인 스레드에서 같은 코드가 돕니다. 그리기 모듈이 받는 위치(`point`, `rect`, `layout`)는 모두 캔버스 기준입니다.',
         ) +
           '<h3>ViewSpec</h3>' +
           SPEC +
@@ -449,7 +449,7 @@ const api: Page = {
           '<h3>ViewFrame(<code>frame</code>이 받는 값)</h3>' +
           VIEW_FRAME,
       )}
-      ${section('errors', '오류', p('잘못된 요청은 조용히 무시하지 않고 오류로 알린다.') + ERRORS)}
+      ${section('errors', '오류', p('잘못된 요청은 조용히 무시하지 않고 오류로 알립니다.') + ERRORS)}
     `;
     // 해시를 라우팅에 쓰므로, 목차는 해시를 바꾸지 않고 그 절로 스크롤한다.
     const onToc = (event: MouseEvent) => {
