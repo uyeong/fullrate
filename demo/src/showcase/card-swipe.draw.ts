@@ -9,6 +9,12 @@ interface CardSwipeData {
   // 늘어나면 맨 위 카드를 last 방향으로 날린다.
   index: number;
   last: { direction: 1 | -1; speed: number };
+  text: {
+    names: string[];
+    keep: string;
+    skip: string;
+    lock: { x: string; y: string; pending: string };
+  };
 }
 
 interface Flying {
@@ -35,15 +41,15 @@ interface CardState {
   lastAt: number;
 }
 
-const CARDS = [
-  { name: '노을', color: '#a64a2a' },
-  { name: '이끼', color: '#3f6b3a' },
-  { name: '바다', color: '#1f5f96' },
-  { name: '자두', color: '#7a2f55' },
-  { name: '모래', color: '#82632e' },
-  { name: '새벽', color: '#3a3f80' },
-  { name: '귤', color: '#9c5418' },
-  { name: '안개', color: '#526069' },
+const COLORS = [
+  '#a64a2a',
+  '#3f6b3a',
+  '#1f5f96',
+  '#7a2f55',
+  '#82632e',
+  '#3a3f80',
+  '#9c5418',
+  '#526069',
 ];
 const STIFFNESS = 420;
 const DAMPING = 30;
@@ -75,8 +81,10 @@ function drawCard(
   index: number,
   pose: { x: number; y: number; scale: number; lift: number; dim: number },
   stamp: number,
+  text: CardSwipeData['text'],
 ) {
-  const { name, color } = CARDS[index % CARDS.length]!;
+  const color = COLORS[index % COLORS.length]!;
+  const name = text.names[index % COLORS.length] ?? '';
   const cx = card.x + card.width / 2 + pose.x;
   const cy = card.y + card.height / 2 + pose.y;
   const tilt = Math.max(-1, Math.min(1, pose.x / card.width)) * MAX_TILT;
@@ -97,7 +105,7 @@ function drawCard(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillText(
-    `${(index % CARDS.length) + 1} / ${CARDS.length}`,
+    `${(index % COLORS.length) + 1} / ${COLORS.length}`,
     -card.width / 2 + 20,
     -card.height / 2 + 20,
   );
@@ -118,7 +126,7 @@ function drawCard(
     ctx.font = '800 18px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(keep ? '담기' : '넘기기', 0, 1);
+    ctx.fillText(keep ? text.keep : text.skip, 0, 1);
   }
   if (pose.dim > 0) {
     ctx.globalAlpha = 1;
@@ -141,15 +149,11 @@ function drawLock(
   size: ViewContext,
   card: Rect,
   lock: Lock | null,
+  text: CardSwipeData['text']['lock'],
 ) {
   const cx = card.x + card.width / 2;
   const cy = card.y + card.height / 2;
-  const label =
-    lock === 'x'
-      ? '가로로 잠금'
-      : lock === 'y'
-        ? '세로로 잠금'
-        : '방향 판정 중';
+  const label = lock === 'x' ? text.x : lock === 'y' ? text.y : text.pending;
   ctx.save();
   ctx.strokeStyle = palette.accent;
   ctx.lineWidth = 1.5;
@@ -273,7 +277,7 @@ const view = defineView<CardState, CardSwipeData>({
     const pull = settle(state, dt, threshold);
     ctx.clearRect(0, 0, size.width, size.height);
     if (state.pointer) {
-      drawLock(ctx, size, card, state.pointer.lock);
+      drawLock(ctx, size, card, state.pointer.lock, data.text.lock);
     }
     for (let k = 2; k >= 1; k -= 1) {
       const depth = Math.max(0, k + state.depth);
@@ -289,6 +293,7 @@ const view = defineView<CardState, CardSwipeData>({
           dim: Math.min(0.5, depth * 0.18),
         },
         0,
+        data.text,
       );
     }
     const topDepth = Math.max(0, state.depth + pull);
@@ -304,6 +309,7 @@ const view = defineView<CardState, CardSwipeData>({
         dim: Math.min(0.5, topDepth * 0.18),
       },
       state.x / threshold,
+      data.text,
     );
     for (const flying of state.flying) {
       drawCard(
@@ -312,6 +318,7 @@ const view = defineView<CardState, CardSwipeData>({
         flying.index,
         { x: flying.x, y: flying.y, scale: 1, lift: 0, dim: 0 },
         Math.sign(flying.x),
+        data.text,
       );
     }
     const settled =

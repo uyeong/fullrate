@@ -1,8 +1,9 @@
 import type { Mode } from './modes';
+import type { Fullrate } from 'fullrate';
 
 interface Meter {
   frame(): void;
-  driver(kind: string): void;
+  driver(kind: Fullrate['driver']): void;
 }
 
 interface Page {
@@ -10,7 +11,7 @@ interface Page {
   mount(root: HTMLElement): () => void;
 }
 
-type ShowcaseGroup = '끌기 UI' | '값 조절' | '그리기';
+type ShowcaseGroup = 'drag' | 'adjust' | 'draw';
 
 interface Showcase {
   group: ShowcaseGroup;

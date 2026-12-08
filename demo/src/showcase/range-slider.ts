@@ -1,6 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 import './range-slider.css';
 import {
   clamp,
@@ -12,12 +13,17 @@ import {
   valueOfOffset,
 } from './range-slider.rules';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
+import type { RangeData } from './range-slider.draw';
 import type { Thumb } from './range-slider.rules';
 
 const STEP = 1;
 const PAGE = 10;
-const LABELS: Record<Thumb, string> = { low: '최솟값', high: '최댓값' };
+const LABELS: Record<Thumb, string> = {
+  low: t('range-slider:labels.low'),
+  high: t('range-slider:labels.high'),
+};
 
 function mount(...[stage, meter, driver]: Parameters<Showcase['mount']>) {
   const canvas = document.createElement('canvas');
@@ -73,12 +79,13 @@ function mount(...[stage, meter, driver]: Parameters<Showcase['mount']>) {
         ? clamp(value, MIN, values.high)
         : clamp(value, values.low, MAX);
   };
-  const data = () => ({
+  const data = (): RangeData & FpsData => ({
     low: values.low,
     high: values.high,
     active,
     follow,
     focused,
+    fps: t('fps'),
   });
   const fullrate = new Fullrate({
     driver,
@@ -199,11 +206,10 @@ function mount(...[stage, meter, driver]: Parameters<Showcase['mount']>) {
 }
 
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 8,
-  title: '범위 슬라이더',
-  summary:
-    '손잡이 두 개로 최솟값과 최댓값을 고르고, 고른 구간을 화면 주사율로 그립니다.',
+  title: t('range-slider:title'),
+  summary: t('range-slider:summary'),
   file: 'range-slider',
   mount,
 };

@@ -1,0 +1,6 @@
+{
+  "title": "Color picker",
+  "summary": "A color picker built from two groups: a square for saturation and brightness, and a hue strip. It picks the color right where you press. While you drag, a loupe floats above the pointer and magnifies the spot you've picked. Each group takes its own pointer, so you can drag the square and the strip at the same time with two fingers.",
+  "square": "Saturation and brightness",
+  "hue": "Hue"
+}

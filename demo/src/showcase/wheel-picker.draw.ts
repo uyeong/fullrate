@@ -19,6 +19,7 @@ interface Motion {
 interface WheelPickerData {
   steps: number;
   at: number;
+  unit: string;
 }
 
 interface WheelState {
@@ -281,7 +282,11 @@ const view = defineView<WheelState, WheelPickerData>({
     ctx.font = '600 15px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('시', area.x + area.width / 2 + 26, area.y + area.height / 2);
+    ctx.fillText(
+      data?.unit ?? '',
+      area.x + area.width / 2 + 26,
+      area.y + area.height / 2,
+    );
     return Boolean(pointer) || !settled(state.motion, now);
   },
   resize(state, context) {

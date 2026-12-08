@@ -1,0 +1,24 @@
+{
+  "title": "Bottom sheet",
+  "summary": "The sheet moves with native scroll snap. fullrate reads the sheet's scroll position and draws the screen behind it receding as the sheet rises. The browser handles dragging, momentum, snapping, and bounce. Tap the handle to collapse or expand the sheet.",
+  "handle": "Expand or collapse sheet",
+  "heading": "Upcoming stops",
+  "stops": {
+    "cityHall": "Stop 1 City Hall",
+    "market": "Stop 2 Central Market",
+    "library": "Stop 3 Library",
+    "park": "Stop 4 Riverside Park",
+    "museum": "Stop 5 Art Museum",
+    "station": "Stop 6 Train Station"
+  },
+  "scene": {
+    "heading": "Explore",
+    "cards": {
+      "schedule": "Today's schedule",
+      "nearby": "Nearby stops",
+      "recent": "Recently viewed",
+      "saved": "Saved routes"
+    },
+    "caption": "Raise the sheet and this screen recedes"
+  }
+}

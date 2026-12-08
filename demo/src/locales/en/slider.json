@@ -1,0 +1,6 @@
+{
+  "title": "Slider",
+  "summary": "A horizontal slider for picking a value from 0 to 100. Tap the track and the value jumps to that spot; drag the thumb and it follows the pointer. Drag past either end and it stretches like a rubber band, then snaps back when you release. You can also change the value with the arrow keys.",
+  "value": "Value",
+  "hint": "Tap the track to jump to that value, or drag the thumb to follow the pointer. The arrow keys work too."
+}

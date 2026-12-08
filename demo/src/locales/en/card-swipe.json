@@ -1,0 +1,24 @@
+{
+  "title": "Card swipe",
+  "summary": "A stack of cards you swipe sideways. Drag a card horizontally and it follows with a slight tilt. Drag it far enough, or flick it and release, and it flies off to the side to reveal the next card. `axis: 'either'` locks to whichever axis moves more at the start, so if you drag vertically first, the card only lifts a little.",
+  "caption": "Kept {{kept}}, skipped {{skipped}}",
+  "cards": {
+    "sunset": "Sunset",
+    "moss": "Moss",
+    "ocean": "Ocean",
+    "plum": "Plum",
+    "sand": "Sand",
+    "dawn": "Dawn",
+    "tangerine": "Tangerine",
+    "fog": "Fog"
+  },
+  "stamp": {
+    "keep": "KEEP",
+    "skip": "SKIP"
+  },
+  "lock": {
+    "x": "Locked horizontal",
+    "y": "Locked vertical",
+    "pending": "Detecting direction"
+  }
+}

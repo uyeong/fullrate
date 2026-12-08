@@ -1,0 +1,6 @@
+{
+  "title": "Notch dial",
+  "summary": "Drag the round dial to turn it. While you drag, the dial tracks the pointer's angle exactly. Release it and the dial springs back to the nearest of 12 notches that divide one full turn. Spin it around several times and the notch count keeps adding up.",
+  "unit_one": "notch",
+  "unit_other": "notches"
+}

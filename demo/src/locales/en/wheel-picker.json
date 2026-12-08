@@ -1,0 +1,8 @@
+{
+  "title": "Wheel picker",
+  "summary": "A wheel picker for choosing an hour by dragging vertically. When you release, it works out where to stop from your speed at that moment, then slows down and settles on a single item. Tap while it's moving and the wheel stops right there. Tap an item and the wheel spins to it.",
+  "selected": "Selected time",
+  "hour": "Hour",
+  "unit": "h",
+  "readout": "{{hour}}:00"
+}

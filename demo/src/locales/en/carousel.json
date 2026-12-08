@@ -1,0 +1,13 @@
+{
+  "title": "Carousel",
+  "summary": "A carousel you swipe horizontally. While you drag, the slides follow the pointer; when you release, it reads your speed and advances at most one slide. At the first and last slides it resists like a rubber band. Tap a dot below to jump to that slide.",
+  "dot": "Slide {{index}}: {{label}}",
+  "track": "Slides",
+  "slides": {
+    "dawn": "Dawn",
+    "morning": "Morning",
+    "midday": "Midday",
+    "sunset": "Sunset",
+    "night": "Night"
+  }
+}

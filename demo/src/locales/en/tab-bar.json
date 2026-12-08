@@ -1,0 +1,10 @@
+{
+  "title": "Tab bar",
+  "summary": "A tab bar made by registering four tab buttons in a single group. Tap a tab to select it. Drag the selection indicator and it follows the pointer, then settles on the tab nearest to where you release. Flick it and release, and it moves one tab further in the direction you flicked.",
+  "labels": {
+    "home": "Home",
+    "search": "Search",
+    "alerts": "Alerts",
+    "profile": "Profile"
+  }
+}

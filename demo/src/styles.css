@@ -176,8 +176,10 @@ a {
 .topbar-end {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
 }
 
+.language-button,
 .search-button {
   display: inline-flex;
   align-items: center;
@@ -193,6 +195,11 @@ a {
   cursor: pointer;
 }
 
+.language-button {
+  padding: 0 12px;
+}
+
+.language-button:hover,
 .search-button:hover {
   color: var(--ink);
 }
@@ -577,6 +584,7 @@ pre code {
 }
 
 .hero .lead {
+  max-width: none;
   margin: 0 auto 28px;
   font-size: clamp(16px, 1.5vw, 18px);
   text-wrap: pretty;
@@ -1120,6 +1128,7 @@ pre code {
     display: none;
   }
 
+  .language-button,
   .search-button {
     height: 44px;
     min-width: 44px;

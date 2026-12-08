@@ -1,0 +1,187 @@
+{
+  "title": "API",
+  "lead": "설정 옵션, 메서드, 이벤트, 그리기 모듈이 받는 값을 정리합니다. 쓰는 순서와 예제는 <a href=\"#/usage\">사용법</a>을 참고합니다.",
+  "tocLabel": "이 페이지의 목차",
+  "sections": {
+    "config": "설정",
+    "methods": "Fullrate 메서드",
+    "group": "그룹 메서드",
+    "frame": "프레임과 이벤트",
+    "scroll": "스크롤 프레임",
+    "view": "그리기 모듈",
+    "errors": "오류"
+  },
+  "intro": {
+    "config": "설정은 `new Fullrate(config)`의 `config`로 넘깁니다. 값을 지정하지 않으면 기본값을 사용합니다. `driver`를 제외한 설정은 실행 중에도 `configure()`로 바꿀 수 있습니다. fullrate가 자동으로 설정한 드라이버는 `fullrate.driver`(`scroll` 또는 `pointer`)로 확인할 수 있습니다.",
+    "methods": "메서드는 처음에 선언하지 않은 것을 나중에 추가하거나, 실행 중에 바꾸거나 제거할 때 사용할 수 있습니다. 인자 타입은 설정 시의 타입과 같습니다.",
+    "group": "그룹은 `fullrate.group(name)`과 `addGroup()`의 반환값입니다. 그룹 하나는 포인터 하나의 입력만 받고, `pinch`를 켜면 두 번째 포인터를 핀치로 받습니다. 스크롤 영역(`ScrollSource`)에는 `element`와 `onFrame(listener)`만 있습니다.",
+    "frame": "fullrate는 누르는 동안 화면 주사율에 맞춰 `onFrame`을 호출하고, 손을 뗀 뒤에도 `idleMs` 동안 더 호출합니다. 끌고 난 뒤에는 요소가 `click`되지 않습니다. 탭일 때에만 `click`이 발생합니다. 키보드로 발생한 `click`은 막지 않습니다.",
+    "pinch": "핀치하는 동안에도 `pointer`는 첫 포인터를 따릅니다. 120Hz 기법은 스크롤 위치로 두 포인터 사이 거리를 알 수 없어서, 핀치를 터치 이벤트로 읽습니다. 그래서 iOS에서는 핀치가 1초에 60번 갱신됩니다.",
+    "scroll": "fullrate는 스크롤하는 동안 그룹과 같은 빠르기로 스크롤 위치를 읽어 `onFrame`을 호출합니다. 스크롤이 멈춘 뒤에도 `idleMs` 동안 더 호출합니다. fullrate는 스크롤을 가로채지 않으므로 네이티브 스크롤, 스냅, 관성이 그대로 동작합니다.",
+    "view": "그리기 모듈은 `defineView(spec)`로 만들고, 워커 파일에서는 `serveView(view)`를 호출합니다. fullrate는 같은 그리기 모듈을 Apple의 WebKit에서는 워커에서, 그 밖의 브라우저에서는 메인 스레드에서 실행합니다. 그리기 모듈이 받는 위치(`point`, `rect`, `layout`)는 모두 캔버스 기준입니다.",
+    "errors": "fullrate는 잘못된 요청을 무시하지 않고 오류를 던집니다."
+  },
+  "headings": {
+    "group": "그룹(`groups[name]`)",
+    "element": "요소(`elements`의 항목)",
+    "scroll": "스크롤 영역(`scrolls[name]`)",
+    "view": "그리기 설정(`view`)",
+    "events": "이벤트 종류",
+    "eventFields": "이벤트 필드",
+    "viewContext": "ViewContext(`setup`, `resize`가 받는 값)",
+    "viewFrame": "ViewFrame(`frame`이 받는 값)"
+  },
+  "head": {
+    "name": "이름",
+    "type": "타입",
+    "default": "기본값",
+    "description": "설명",
+    "method": "메서드",
+    "returns": "반환값",
+    "event": "이벤트",
+    "when": "발생 시점",
+    "extraFields": "추가 필드",
+    "field": "필드",
+    "function": "함수",
+    "called": "호출 시점",
+    "condition": "상황",
+    "error": "오류"
+  },
+  "value": {
+    "none": "없음",
+    "required": "필수",
+    "insertionOrder": "추가한 순서(0부터)",
+    "groupAxis": "그룹의 `axis`",
+    "function": "함수"
+  },
+  "settings": {
+    "driver": "입력과 그리기 방식. `auto`면 Apple의 WebKit에서는 `scroll`, 그 밖의 브라우저에서는 `pointer`를 선택. 실행 중에는 변경 불가",
+    "tapSlop": "탭으로 판정하는 최대 이동 거리(CSS 픽셀). `axis: either`에서는 축을 고정하는 기준 거리",
+    "idleMs": "손을 뗀 뒤에도 `onFrame`을 계속 호출하는 시간(ms)",
+    "displayHz": "목표 화면 주사율. `scroll` 드라이버가 입력을 읽는 간격의 기준",
+    "samplesPerFrame": "한 프레임에 입력을 읽는 횟수. `scroll` 드라이버 전용",
+    "leadMs": "화면 갱신(vsync)보다 먼저 입력을 읽는 여유 시간(ms). `scroll` 드라이버 전용",
+    "boost": "누르는 동안 화면 주사율을 120Hz로 유지할지 여부. `scroll` 드라이버 전용",
+    "historyCapacity": "속도 계산에 사용하는 입력 기록 수",
+    "historyVelocityWindowMs": "속도 계산에 사용하는 최근 입력의 시간 범위(ms)",
+    "groups": "이름별 그룹 설정",
+    "scrolls": "이름별 스크롤 영역 설정",
+    "view": "그리기 설정"
+  },
+  "group": {
+    "axis": "입력을 받을 축. `either`는 `tapSlop`을 처음 넘을 때 더 많이 움직인 축으로 고정",
+    "elements": "그룹에 추가할 요소 목록. 요소를 그대로 넣거나 `{ element, id, axis }`로 지정",
+    "pinch": "두 번째 포인터를 핀치로 받을지 여부. 켜면 `Frame.pinch`를 제공하고 브라우저의 화면 확대를 막음",
+    "onFrame": "프레임마다 호출될 함수"
+  },
+  "element": {
+    "element": "입력을 받을 요소. `canvas`, `img`, `input`은 사용 불가",
+    "id": "이벤트의 `id`로 제공. 그리기 모듈 `layout`의 키",
+    "axis": "이 요소만 다른 축으로 입력을 받을 때 지정"
+  },
+  "scroll": {
+    "element": "위치를 읽을 스크롤 영역",
+    "onFrame": "스크롤하는 동안 프레임마다 호출될 함수"
+  },
+  "view": {
+    "canvas": "그릴 캔버스",
+    "load": "메인 스레드에서 그릴 때 그리기 모듈을 가져오는 함수",
+    "worker": "워커에서 그릴 때 워커를 만드는 함수. 지정하지 않으면 항상 메인 스레드에서 그림",
+    "onMessage": "그리기 모듈이 `emit()`한 값을 받는 함수",
+    "data": "처음 그릴 때 그리기 모듈에 넘길 값. `post()`와 같은 타입"
+  },
+  "methods": {
+    "group": "이름으로 그룹 조회. 없으면 오류",
+    "addGroup": "그룹 추가. `config`는 `groups[name]`과 같은 형태. 이미 있는 이름이면 오류",
+    "removeGroup": "그룹 제거. 없는 이름이면 오류",
+    "scroll": "이름으로 스크롤 영역 조회. 없으면 오류",
+    "addScroll": "스크롤 영역 추가. `config`는 `scrolls[name]`과 같은 형태. 이미 있는 이름이면 오류",
+    "removeScroll": "스크롤 영역 제거. 없는 이름이면 오류",
+    "configure": "설정 변경. `driver`를 넣으면 `TypeError`. 판정 값은 다음 `pressed` 이벤트부터 적용",
+    "setView": "그리기 설정 지정 또는 변경. `null`이면 그리기 중단",
+    "post": "그리기 모듈에 앱 상태 전달. 보낼 때 복제. 그리기 설정이 없으면 오류",
+    "destroy": "그룹, 스크롤 영역, 그리기를 모두 정리"
+  },
+  "groupMethods": {
+    "add": "요소 추가. `entry`는 `elements`의 항목과 같은 형태. 이미 추가한 요소면 오류",
+    "remove": "요소 제거. 누르는 중이면 `cancelled` 발생. 그룹에 없는 요소면 오류",
+    "configure": "축 변경. 다음 `pressed` 이벤트부터 적용",
+    "onFrame": "프레임 리스너 추가. 반환값인 함수를 호출하면 해제"
+  },
+  "events": {
+    "pressed": "요소를 누를 때",
+    "moved": "포인터 위치가 바뀔 때마다 발생. 한 프레임에 여러 개 가능",
+    "movedFields": "`delta`: 직전 이벤트 이후 `offset`의 변화량",
+    "released": "손을 뗄 때",
+    "cancelled": "브라우저나 다른 제스처가 입력을 가져갈 때, 누르는 중에 요소를 제거할 때"
+  },
+  "eventFields": {
+    "kind": "이벤트 종류",
+    "id": "누른 요소의 `id`",
+    "point": "포인터의 위치(뷰포트 기준). 축 설정과 관계없이 제공",
+    "offset": "누른 뒤로 움직인 거리(CSS 픽셀). 오른쪽과 아래가 양수, 받지 않는 축은 0",
+    "at": "입력 시각(ms). `performance.now()` 기준",
+    "rect": "누를 때 측정한 요소 영역(뷰포트 기준)",
+    "velocity": "`released`, `cancelled`에서 제공. 속도(초당 CSS 픽셀)",
+    "lock": "`released`, `cancelled`에서 제공. `axis: either`에서 고정한 축",
+    "tap": "`released`에서 제공. `tapSlop` 안에서 손을 뗐는지 여부. 탭이면 요소에 `click` 발생",
+    "delta": "`moved`에서 제공. 모두 더하면 `offset`"
+  },
+  "frame": {
+    "now": "프레임 시각(ms). 같은 `Fullrate` 인스턴스의 그룹은 같은 값",
+    "events": "직전 프레임 이후 발생한 이벤트 목록. 모두 `at <= now`",
+    "pointer": "누르고 있는 요소의 `id`, `point`, `offset`, `velocity`, `lock`, `rect`. 누르고 있지 않으면 `null`",
+    "pinch": "`pinch`를 켠 그룹에 두 포인터가 닿아 있을 때의 핀치. 아니면 `null`"
+  },
+  "pinch": {
+    "id": "핀치마다 1씩 증가. 새 핀치의 시작을 알 때 사용",
+    "origin": "핀치를 시작할 때 두 포인터의 가운데(뷰포트 기준)",
+    "center": "지금 두 포인터의 가운데(뷰포트 기준)",
+    "scale": "지금 두 포인터 사이 거리를 시작할 때 거리로 나눈 값. 벌리면 1보다 큼"
+  },
+  "scrollFrame": {
+    "now": "프레임 시각(ms)",
+    "position": "`scrollLeft`와 `scrollTop`",
+    "velocity": "초당 CSS 픽셀",
+    "max": "스크롤할 수 있는 최대 위치"
+  },
+  "spec": {
+    "setup": {
+      "called": "처음 한 번",
+      "description": "상태 객체를 만들어 반환"
+    },
+    "frame": {
+      "called": "처음 한 번, 그 뒤 입력, `post()`, 캔버스 크기 변화가 있을 때",
+      "description": "`true`를 반환하면 다음 프레임에도 호출"
+    },
+    "resize": {
+      "called": "캔버스 크기가 바뀐 뒤",
+      "description": "선택. 호출 전에 캔버스 픽셀 크기를 이미 맞춤"
+    },
+    "destroy": {
+      "called": "`destroy()`나 `setView()`로 그리기를 멈출 때",
+      "description": "선택. 워커에서는 이 함수를 호출한 뒤 워커를 종료"
+    }
+  },
+  "context": {
+    "canvas": "메인 스레드에서는 원래 캔버스, 워커에서는 전달받은 `OffscreenCanvas`",
+    "size": "캔버스의 CSS 픽셀 크기. 실제 픽셀 크기는 이 값에 `dpr`을 곱한 값",
+    "dpr": "기기 픽셀 비율",
+    "emit": "메인 스레드의 `onMessage`로 값 전달"
+  },
+  "viewFrame": {
+    "now": "프레임 시각(ms). 워커에서도 메인 스레드와 같은 기준",
+    "frames": "그룹 이름별 `Frame`. 모든 그룹을 항상 포함. 입력이 없으면 `events`는 빈 배열, `pointer`는 마지막 값",
+    "layout": "그룹 이름과 요소 `id`별 요소 영역(캔버스 기준)",
+    "scrolls": "스크롤 영역 이름별 현재 위치",
+    "data": "마지막으로 `post()`한 값이나 `view.data`"
+  },
+  "errors": {
+    "range": "설정 값이 허용 범위를 벗어나거나 유한한 수가 아님(정해진 값이 아닌 `driver`, 0 이하의 `displayHz`, 음수 `tapSlop` 등)",
+    "configureDriver": "`configure()`에 `driver`를 지정",
+    "noChildren": "자식 요소를 그릴 수 없는 요소(`canvas`, `img`, `input` 등)를 그룹에 추가",
+    "duplicate": "같은 이름의 그룹이나 스크롤 영역을 다시 추가, 같은 요소를 다시 추가",
+    "missing": "없는 이름이나 요소를 조회하거나 제거",
+    "postWithoutView": "그리기 설정 없이 `post()`를 호출"
+  }
+}

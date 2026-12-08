@@ -1,25 +1,26 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 import { palette } from '../palette';
 
 import './drawing-canvas.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { DrawingData } from './drawing-canvas.draw';
 
 const COLORS = [
-  { label: '흰색', value: palette.ink },
-  { label: '초록', value: palette.accent },
-  { label: '파랑', value: palette.blue },
-  { label: '노랑', value: palette.amber },
+  { label: t('drawing-canvas:colors.white'), value: palette.ink },
+  { label: t('drawing-canvas:colors.green'), value: palette.accent },
+  { label: t('drawing-canvas:colors.blue'), value: palette.blue },
+  { label: t('drawing-canvas:colors.yellow'), value: palette.amber },
 ];
 const showcase: Showcase = {
-  group: '그리기',
+  group: 'draw',
   order: 1,
-  title: '드로잉 캔버스',
-  summary:
-    '터치나 마우스, 펜으로 캔버스에 선을 그립니다. 한 프레임 사이에 발생한 입력을 모두 이어 매끄러운 곡선으로 그립니다. 빠르게 그을수록 선이 가늘어집니다. 그린 선은 다음 획에도 남습니다. 아래 막대에서 펜 색을 바꾸거나 선을 모두 지웁니다.',
+  title: t('drawing-canvas:title'),
+  summary: t('drawing-canvas:summary'),
   file: 'drawing-canvas',
   mount(stage, meter, driver) {
     const pad = document.createElement('div');
@@ -29,15 +30,19 @@ const showcase: Showcase = {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'drawing-swatch';
-      button.setAttribute('aria-label', `${label} 펜`);
+      button.setAttribute(
+        'aria-label',
+        t('drawing-canvas:pen', { color: label }),
+      );
       button.style.setProperty('--swatch', value);
       button.addEventListener('click', () => pick(value));
       return button;
     });
     const clear = document.createElement('button');
-    const data: DrawingData = {
+    const data: DrawingData & FpsData = {
       color: COLORS[0]?.value ?? palette.ink,
       clears: 0,
+      fps: t('fps'),
     };
     const pick = (color: string) => {
       data.color = color;
@@ -50,7 +55,7 @@ const showcase: Showcase = {
     tools.className = 'drawing-tools';
     clear.type = 'button';
     clear.className = 'drawing-clear';
-    clear.textContent = '지우기';
+    clear.textContent = t('drawing-canvas:clear');
     clear.addEventListener('click', () => {
       data.clears += 1;
       fullrate.post({ ...data });

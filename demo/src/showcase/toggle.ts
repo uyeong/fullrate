@@ -1,38 +1,39 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 
 import './toggle.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { ToggleData } from './toggle.draw';
 import type { Frame } from 'fullrate';
 
 const ROWS = [
   {
-    title: '저전력 모드',
-    description: '화면 밝기와 백그라운드 작업을 줄여 배터리를 아낍니다.',
+    title: t('toggle:rows.lowPower.title'),
+    description: t('toggle:rows.lowPower.description'),
     checked: false,
   },
   {
-    title: '방해 금지',
-    description: '알림 소리와 진동을 잠시 멈춥니다.',
+    title: t('toggle:rows.doNotDisturb.title'),
+    description: t('toggle:rows.doNotDisturb.description'),
     checked: true,
   },
   {
-    title: '자동 밝기',
-    description: '주변 빛에 맞춰 화면 밝기를 바꿉니다.',
+    title: t('toggle:rows.autoBrightness.title'),
+    description: t('toggle:rows.autoBrightness.description'),
     checked: false,
   },
 ];
 // 손을 뗀 위치에 속도를 이만큼(초) 더해, 짧게 튕겨도 그 방향으로 넘어가게 한다.
 const THROW_S = 0.1;
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 7,
-  title: '토글 스위치',
-  summary:
-    '스위치 세 개를 그룹 하나에 등록해 만든 설정 목록입니다. 스위치를 탭하면 상태가 바뀝니다. 손잡이를 끌면 손잡이가 포인터를 따라가다가, 손을 뗀 자리에서 가까운 쪽이나 튕긴 쪽으로 넘어갑니다. 탭과 키보드 입력은 모두 `click`으로 상태를 바꿉니다.',
+  title: t('toggle:title'),
+  summary: t('toggle:summary'),
   file: 'toggle',
   stage: 'toggle-stage',
   mount(stage, meter, driver) {
@@ -60,11 +61,13 @@ const showcase: Showcase = {
       list.append(item);
       return button;
     });
-    const data: ToggleData = { checked: ROWS.map((row) => row.checked) };
+    const data: ToggleData & FpsData = {
+      checked: ROWS.map((row) => row.checked),
+      fps: t('fps'),
+    };
     list.className = 'toggle-list';
     hint.className = 'toggle-hint';
-    hint.textContent =
-      '탭하거나 손잡이를 끌어 바꿉니다. 키보드에서는 Tab으로 옮겨 Space나 Enter로 바꿉니다.';
+    hint.textContent = t('toggle:hint');
     stage.append(list, hint, canvas);
     const set = (index: number, checked: boolean) => {
       data.checked[index] = checked;

@@ -1,9 +1,11 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 import { clamp, dragValue, pressBase } from './slider.rules';
 import './slider.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { SliderData } from './slider.draw';
 import type { Frame } from 'fullrate';
@@ -19,11 +21,10 @@ const KEYS: Record<string, (value: number) => number> = {
   End: () => 100,
 };
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 1,
-  title: '슬라이더',
-  summary:
-    '0부터 100까지 값을 고르는 가로 슬라이더입니다. 트랙을 누르면 그 자리로 값이 옮겨 가고, 손잡이를 끌면 포인터를 따라갑니다. 끝을 넘어 끌면 고무줄처럼 늘어났다가 손을 떼면 제자리로 돌아옵니다. 방향키로도 값을 바꿀 수 있습니다.',
+  title: t('slider:title'),
+  summary: t('slider:summary'),
   file: 'slider',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
@@ -33,7 +34,7 @@ const showcase: Showcase = {
     const track = document.createElement('div');
     const scale = document.createElement('div');
     const hint = document.createElement('p');
-    const data: SliderData = { value: 40 };
+    const data: SliderData & FpsData = { value: 40, fps: t('fps') };
     let base = data.value;
     let before = data.value;
     panel.className = 'slider';
@@ -42,14 +43,13 @@ const showcase: Showcase = {
     track.className = 'slider-track';
     track.tabIndex = 0;
     track.setAttribute('role', 'slider');
-    track.setAttribute('aria-label', '값');
+    track.setAttribute('aria-label', t('slider:value'));
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', '100');
     scale.className = 'slider-scale';
     scale.innerHTML = '<span>0</span><span>50</span><span>100</span>';
     hint.className = 'slider-hint';
-    hint.textContent =
-      '트랙을 누르면 값이 그 자리로 가고, 손잡이를 끌면 포인터를 따라갑니다. 방향키로도 바꿀 수 있습니다.';
+    hint.textContent = t('slider:hint');
     rail.append(track, scale);
     panel.append(output, rail, hint);
     stage.append(canvas, panel);

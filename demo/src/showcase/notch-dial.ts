@@ -1,9 +1,11 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 import { nearestDetent, STEP } from './notch-dial.rules';
 import './notch-dial.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { NotchDialData } from './notch-dial.draw';
 import type { Frame, Point } from 'fullrate';
@@ -18,21 +20,22 @@ function unwrap(delta: number) {
 }
 
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 2,
-  title: '노치 다이얼',
-  summary:
-    '둥근 다이얼을 끌어서 돌립니다. 끄는 동안에는 다이얼이 포인터 각도를 그대로 따라갑니다. 손을 떼면 다이얼이 한 바퀴를 12칸으로 나눈 노치 가운데 가장 가까운 칸으로 돌아갑니다. 여러 바퀴를 돌면 그만큼 칸 수가 쌓입니다.',
+  title: t('notch-dial:title'),
+  summary: t('notch-dial:summary'),
   file: 'notch-dial',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const knob = document.createElement('div');
     const readout = document.createElement('div');
     const output = document.createElement('output');
-    const data: NotchDialData = {
+    const unit = document.createTextNode(t('notch-dial:unit', { count: 0 }));
+    const data: NotchDialData & FpsData = {
       angle: 0,
       held: false,
       spin: 0,
+      fps: t('fps'),
     };
     let center: Point = { x: 0, y: 0 };
     let radius = 1;
@@ -40,7 +43,7 @@ const showcase: Showcase = {
     knob.className = 'notch-dial-knob';
     readout.className = 'notch-dial-readout';
     output.textContent = '0';
-    readout.append(output, '칸');
+    readout.append(output, unit);
     stage.append(canvas, knob, readout);
     const follow = (point: Point) => {
       const angle = angleAt(point, center);
@@ -70,7 +73,9 @@ const showcase: Showcase = {
           data.angle = nearestDetent(data.angle) * STEP;
         }
       }
-      output.textContent = String(nearestDetent(data.angle));
+      const detent = nearestDetent(data.angle);
+      output.textContent = String(detent);
+      unit.data = t('notch-dial:unit', { count: detent });
       if (events.length > 0) {
         fullrate.post(data);
       }

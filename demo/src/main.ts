@@ -3,6 +3,7 @@ import { catalog, menu } from './catalog';
 import { createCommandPalette } from './command';
 import { createDrawer } from './drawer';
 import { highlight } from './highlight';
+import { NAMES, language, setLanguage, t } from './i18n';
 import { createMeter } from './meter';
 import { createModeSwitch, savedMode } from './modes';
 import { api } from './pages/api';
@@ -55,11 +56,11 @@ function copyButton(text: string) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'copy';
-  button.textContent = '복사';
+  button.textContent = t('code.copy');
   button.addEventListener('click', () => {
     void navigator.clipboard?.writeText(text).then(() => {
-      button.textContent = '복사했습니다';
-      setTimeout(() => (button.textContent = '복사'), 1500);
+      button.textContent = t('code.copied');
+      setTimeout(() => (button.textContent = t('code.copy')), 1500);
     });
   });
   return button;
@@ -84,10 +85,10 @@ function pager(path: string) {
     return anchor;
   };
   nav.className = 'pager';
-  nav.setAttribute('aria-label', '쇼케이스 이동');
+  nav.setAttribute('aria-label', t('pager.label'));
   nav.append(
-    link(order[index - 1], '이전', 'pager-prev'),
-    link(order[index + 1], '다음', 'pager-next'),
+    link(order[index - 1], t('pager.previous'), 'pager-prev'),
+    link(order[index + 1], t('pager.next'), 'pager-next'),
   );
   return nav;
 }
@@ -200,6 +201,35 @@ function route() {
   drawer?.close();
 }
 
+function translateShell() {
+  const other = language === 'en' ? 'ko' : 'en';
+  const switcher = document.querySelector('.language-button');
+  const search = t('search.button');
+  const field = t('search.placeholder');
+  document.querySelector('.topnav')?.setAttribute('aria-label', t('nav.main'));
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '.topnav a',
+  )) {
+    const section = link.dataset.section;
+    if (section === 'home' || section === 'usage' || section === 'showcase') {
+      link.textContent = t(`nav.${section}`);
+    }
+  }
+  nav?.setAttribute('aria-label', t('nav.demo'));
+  toggle?.setAttribute('aria-label', t('nav.openMenu'));
+  document.querySelector('.search-button span')?.replaceChildren(search);
+  document.querySelector('.palette')?.setAttribute('aria-label', search);
+  const input = document.querySelector('.palette-input');
+  input?.setAttribute('placeholder', field);
+  input?.setAttribute('aria-label', field);
+  if (switcher) {
+    switcher.textContent = NAMES[other];
+    switcher.setAttribute('lang', other);
+    switcher.addEventListener('click', () => setLanguage(other));
+  }
+}
+
+translateShell();
 nav?.append(renderMenu(menu));
 const drawer =
   nav && toggle && main

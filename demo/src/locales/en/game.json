@@ -1,0 +1,12 @@
+{
+  "title": "Game",
+  "summary": "Drag the circle to collect the drifting motes of light while dodging the red flames. The drawing module handles all of the game state and the screen, including the circle that follows the pointer and the motes. Tap to start.",
+  "score": "Score {{value}}",
+  "lives": "Lives {{hearts}}",
+  "best": "Best {{value}}",
+  "heading": "Catch the Light",
+  "hint": "Collect the yellow lights and dodge the red flames. Tap to start.",
+  "over_one": "You collected {{count}} point",
+  "over_other": "You collected {{count}} points",
+  "restart": "Tap to play again."
+}

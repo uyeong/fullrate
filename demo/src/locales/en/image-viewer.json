@@ -1,0 +1,5 @@
+{
+  "title": "Image viewer",
+  "summary": "Drag an image larger than the screen in any direction to look around. Release and it glides on with momentum; pull past an edge and it snaps back like a rubber band. Spread or pinch two fingers to zoom in or out around that spot. Double-tap to switch between 1x and 2x. On a trackpad, pinch to zoom.",
+  "hint": "Drag to look around; pinch or double-tap to zoom"
+}

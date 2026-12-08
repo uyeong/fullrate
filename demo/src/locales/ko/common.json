@@ -1,0 +1,52 @@
+{
+  "nav": {
+    "home": "홈",
+    "usage": "사용법",
+    "api": "API",
+    "showcase": "쇼케이스",
+    "main": "주요 메뉴",
+    "demo": "데모 메뉴",
+    "openMenu": "메뉴 열기",
+    "closeMenu": "메뉴 닫기"
+  },
+  "groups": {
+    "drag": "끌기 UI",
+    "adjust": "값 조절",
+    "draw": "그리기"
+  },
+  "search": {
+    "button": "쇼케이스 찾기",
+    "placeholder": "쇼케이스나 페이지 이름",
+    "pages": "페이지",
+    "open": "열기 ↵",
+    "empty": "맞는 쇼케이스가 없습니다"
+  },
+  "code": {
+    "copy": "복사",
+    "copied": "복사했습니다"
+  },
+  "pager": {
+    "label": "쇼케이스 이동",
+    "previous": "이전",
+    "next": "다음"
+  },
+  "modes": {
+    "label": "동작 방식",
+    "auto": "자동",
+    "scroll": "120Hz 기법",
+    "pointer": "표준 방식"
+  },
+  "meter": {
+    "auto": "자동: {{driver}}",
+    "running": {
+      "scroll": "120Hz 기법으로 동작 중",
+      "pointer": "표준 방식으로 동작 중"
+    },
+    "driver": "{{kind}} 드라이버",
+    "frames": "입력 프레임 {{value}}/s",
+    "framesTitle": "fullrate가 1초에 보낸 입력 프레임 수",
+    "rafs": "화면 갱신 {{value}}/s",
+    "rafsTitle": "브라우저가 1초에 화면을 갱신한 횟수(requestAnimationFrame)"
+  },
+  "fps": "그리기"
+}

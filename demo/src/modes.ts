@@ -1,20 +1,18 @@
 import { Fullrate } from 'fullrate';
 
+import { t } from './i18n';
+
 import type { ModesData } from './modes.draw';
 import type { Frame, FullrateConfig } from 'fullrate';
 
 type Mode = NonNullable<FullrateConfig['driver']>;
 
-const MODES: { mode: Mode; label: string }[] = [
-  { mode: 'auto', label: '자동' },
-  { mode: 'scroll', label: '120Hz 기법' },
-  { mode: 'pointer', label: '표준 방식' },
-];
+const MODES: Mode[] = ['auto', 'scroll', 'pointer'];
 const STORAGE_KEY = 'fullrate-demo-driver';
 
 function savedMode(): Mode {
   const saved = localStorage.getItem(STORAGE_KEY);
-  return MODES.some(({ mode }) => mode === saved) ? (saved as Mode) : 'auto';
+  return MODES.some((mode) => mode === saved) ? (saved as Mode) : 'auto';
 }
 
 // 손을 뗀 자리에 속도를 조금 더해, 빠르게 밀면 한 칸 더 가게 한다.
@@ -25,17 +23,17 @@ const THROW_S = 0.08;
 function createModeSwitch(onChange: (mode: Mode) => void) {
   const element = document.createElement('div');
   const canvas = document.createElement('canvas');
-  const buttons = MODES.map(({ mode, label }) => {
+  const buttons = MODES.map((mode) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = label;
+    button.textContent = t(`modes.${mode}`);
     button.dataset.mode = mode;
     return button;
   });
   let current = savedMode();
   const data: ModesData = {
     selected: current,
-    order: MODES.map(({ mode }) => mode),
+    order: MODES,
   };
   const highlight = (index: number) =>
     buttons.forEach((button, i) =>
@@ -45,7 +43,7 @@ function createModeSwitch(onChange: (mode: Mode) => void) {
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     }
-    highlight(MODES.findIndex((entry) => entry.mode === mode));
+    highlight(MODES.indexOf(mode));
   };
   // 버튼 폭이 서로 달라, 칸 수로 나누지 않고 버튼마다 가운데와의 거리를 잰다.
   const nearest = (center: number) => {
@@ -58,7 +56,7 @@ function createModeSwitch(onChange: (mode: Mode) => void) {
   const centerFrom = (offset: number) => {
     const rect =
       buttons[
-        MODES.findIndex(({ mode }) => mode === data.selected)
+        MODES.findIndex((mode) => mode === data.selected)
       ]?.getBoundingClientRect();
     return rect ? rect.left + rect.width / 2 + offset : 0;
   };
@@ -86,16 +84,16 @@ function createModeSwitch(onChange: (mode: Mode) => void) {
         continue;
       }
       const index = event.tap
-        ? MODES.findIndex(({ mode }) => mode === event.id)
+        ? MODES.findIndex((mode) => mode === event.id)
         : nearest(centerFrom(event.offset.x + event.velocity.x * THROW_S));
-      choose(MODES[index]?.mode ?? current);
+      choose(MODES[index] ?? current);
     }
   };
   const label = document.createElement('span');
   const group = document.createElement('div');
   label.className = 'modes-label';
   label.id = `modes-label-${Math.random().toString(36).slice(2)}`;
-  label.textContent = '동작 방식';
+  label.textContent = t('modes.label');
   canvas.setAttribute('aria-hidden', 'true');
   group.className = 'modes';
   group.setAttribute('role', 'group');
@@ -109,7 +107,7 @@ function createModeSwitch(onChange: (mode: Mode) => void) {
         axis: 'x',
         elements: buttons.map((button, i) => ({
           element: button,
-          id: MODES[i]?.mode,
+          id: MODES[i],
         })),
         onFrame,
       },

@@ -1,44 +1,67 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { DURATION, ZONES, clock, zoneOf } from './scrubber.rules';
+import { t } from '../i18n';
+import { DURATION, FPS, ZONES, clock, zoneOf } from './scrubber.rules';
 import './scrubber.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { ScrubberData } from './scrubber.draw';
 import type { Frame } from 'fullrate';
 
 const KEY_STEP = 1;
+const CHAPTERS = [
+  t('scrubber:chapters.dawn'),
+  t('scrubber:chapters.morning'),
+  t('scrubber:chapters.midday'),
+  t('scrubber:chapters.sunset'),
+  t('scrubber:chapters.night'),
+  t('scrubber:chapters.starryNight'),
+];
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 4,
-  title: '스크러버',
-  summary:
-    '3분짜리 영상의 타임라인을 끌어 재생 위치를 옮깁니다. 트랙을 누른 채 포인터를 위아래로 멀리 옮길수록, 같은 거리를 움직여도 재생 위치가 덜 움직입니다. 그래서 한 장면을 정확히 고를 수 있습니다.',
+  title: t('scrubber:title'),
+  summary: t('scrubber:summary'),
   file: 'scrubber',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const root = document.createElement('div');
     const track = document.createElement('div');
     const hint = document.createElement('p');
-    const data: ScrubberData = { time: 42, zone: 0 };
+    const data: ScrubberData & FpsData = {
+      time: 42,
+      zone: 0,
+      chapters: CHAPTERS.map((name, index) =>
+        t('scrubber:chapter', { number: index + 1, name }),
+      ),
+      zones: [
+        t('scrubber:zones.normal'),
+        t('scrubber:zones.fine'),
+        t('scrubber:zones.finer'),
+        t('scrubber:zones.finest'),
+      ],
+      frame: '',
+      fps: t('fps'),
+    };
     let lastOffsetX = 0;
     root.className = 'scrubber';
     track.className = 'scrubber-track';
     track.tabIndex = 0;
     track.setAttribute('role', 'slider');
-    track.setAttribute('aria-label', '재생 위치');
+    track.setAttribute('aria-label', t('scrubber:position'));
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', String(DURATION));
     hint.className = 'scrubber-hint';
-    hint.textContent =
-      '트랙을 누른 채 포인터가 위아래로 멀어질수록 재생 위치가 더 세밀하게 움직입니다.';
+    hint.textContent = t('scrubber:hint');
     root.append(track, hint);
     stage.append(canvas, root);
     const update = () => {
       data.time = Math.max(0, Math.min(DURATION, data.time));
       track.setAttribute('aria-valuenow', String(Math.floor(data.time)));
       track.setAttribute('aria-valuetext', clock(data.time));
+      data.frame = t('scrubber:frame', { value: Math.floor(data.time * FPS) });
       fullrate.post(data);
     };
     const onFrame = ({ events }: Frame) => {

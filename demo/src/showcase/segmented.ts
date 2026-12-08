@@ -1,22 +1,28 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 
 import './segmented.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { SegmentedData } from './segmented.draw';
 import type { Frame } from 'fullrate';
 
-const LABELS = ['일간', '주간', '월간', '연간'];
+const LABELS = [
+  t('segmented:labels.daily'),
+  t('segmented:labels.weekly'),
+  t('segmented:labels.monthly'),
+  t('segmented:labels.yearly'),
+];
 // 손을 뗀 자리에 속도를 조금 더해, 빠르게 밀면 한 칸 더 가게 한다.
 const THROW_S = 0.06;
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 6,
-  title: '세그먼트',
-  summary:
-    '막대 전체를 요소 하나로 그룹에 등록해 만든 세그먼트 컨트롤입니다. 누른 자리의 칸을 고릅니다. 끄는 동안에는 유리 렌즈가 포인터를 따라 늘어나다가, 손을 떼면 고른 칸으로 돌아갑니다.',
+  title: t('segmented:title'),
+  summary: t('segmented:summary'),
   file: 'segmented',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
@@ -28,13 +34,17 @@ const showcase: Showcase = {
       option.textContent = label;
       return option;
     });
-    const data: SegmentedData = { labels: LABELS, selected: 0 };
+    const data: SegmentedData & FpsData = {
+      labels: LABELS,
+      selected: 0,
+      fps: t('fps'),
+    };
     readout.className = 'segmented-readout';
     readout.setAttribute('aria-hidden', 'true');
     bar.className = 'segmented';
     bar.tabIndex = 0;
     bar.setAttribute('role', 'radiogroup');
-    bar.setAttribute('aria-label', '기간');
+    bar.setAttribute('aria-label', t('segmented:period'));
     bar.append(...options);
     stage.append(canvas, readout, bar);
     const select = (index: number) => {
@@ -42,7 +52,9 @@ const showcase: Showcase = {
       options.forEach((option, i) =>
         option.setAttribute('aria-checked', String(i === data.selected)),
       );
-      readout.textContent = `${LABELS[data.selected]} 보기`;
+      readout.textContent = t('segmented:readout', {
+        period: LABELS[data.selected],
+      });
       fullrate.post(data);
     };
     const onFrame = ({ events }: Frame) => {

@@ -1,0 +1,12 @@
+{
+  "title": "Segmented control",
+  "summary": "A segmented control made by registering the whole bar in a group as a single element. Tap a segment to select it. While you drag, a glass lens stretches to follow the pointer, then settles back onto the selected segment when you release.",
+  "period": "Period",
+  "readout": "{{period}} view",
+  "labels": {
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "yearly": "Yearly"
+  }
+}

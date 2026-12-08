@@ -1,0 +1,187 @@
+{
+  "title": "API",
+  "lead": "A reference for configuration options, methods, events, and the values passed to drawing modules. For setup steps and examples, see <a href=\"#/usage\">Usage</a>.",
+  "tocLabel": "On this page",
+  "sections": {
+    "config": "Configuration",
+    "methods": "Fullrate methods",
+    "group": "Group methods",
+    "frame": "Frames and events",
+    "scroll": "Scroll frames",
+    "view": "Drawing module",
+    "errors": "Errors"
+  },
+  "intro": {
+    "config": "Pass configuration as `config` in `new Fullrate(config)`. Omitted values fall back to their defaults. Every setting except `driver` can also be changed at runtime with `configure()`. To see which driver fullrate picked, read `fullrate.driver` (`scroll` or `pointer`).",
+    "methods": "Use these methods to add anything you didn't declare up front, or to change or remove things at runtime. Arguments take the same types as the corresponding configuration.",
+    "group": "A group is returned by `fullrate.group(name)` and `addGroup()`. Each group tracks a single pointer; with `pinch` enabled, a second pointer is tracked as a pinch. A scroll area (`ScrollSource`) has only `element` and `onFrame(listener)`.",
+    "frame": "While an element is pressed, `onFrame` is called at the display refresh rate, and it keeps being called for `idleMs` after release. An element doesn't receive a `click` after a drag; `click` fires only on a tap. Keyboard-triggered `click` events are not blocked.",
+    "pinch": "During a pinch, `pointer` keeps following the first pointer. The 120Hz technique can't infer the distance between two pointers from the scroll position, so it reads pinches from touch events instead. As a result, pinches update 60 times per second on iOS.",
+    "scroll": "While a scroll area scrolls, its position is read at the same rate as groups and `onFrame` is called. Calls continue for `idleMs` after scrolling stops. fullrate doesn't intercept scrolling, so native scrolling, snapping, and momentum work as usual.",
+    "view": "Create a drawing module with `defineView(spec)`, and call `serveView(view)` in the worker file. fullrate runs the same drawing module in a worker on Apple's WebKit and on the main thread in other browsers. All positions the drawing module receives (`point`, `rect`, `layout`) are relative to the canvas.",
+    "errors": "fullrate throws on invalid requests instead of silently ignoring them."
+  },
+  "headings": {
+    "group": "Group (`groups[name]`)",
+    "element": "Element (an item in `elements`)",
+    "scroll": "Scroll area (`scrolls[name]`)",
+    "view": "Drawing settings (`view`)",
+    "events": "Event types",
+    "eventFields": "Event fields",
+    "viewContext": "ViewContext (passed to `setup` and `resize`)",
+    "viewFrame": "ViewFrame (passed to `frame`)"
+  },
+  "head": {
+    "name": "Name",
+    "type": "Type",
+    "default": "Default",
+    "description": "Description",
+    "method": "Method",
+    "returns": "Returns",
+    "event": "Event",
+    "when": "When",
+    "extraFields": "Extra fields",
+    "field": "Field",
+    "function": "Function",
+    "called": "Called",
+    "condition": "Condition",
+    "error": "Error"
+  },
+  "value": {
+    "none": "None",
+    "required": "Required",
+    "insertionOrder": "Insertion order (from 0)",
+    "groupAxis": "The group's `axis`",
+    "function": "Function"
+  },
+  "settings": {
+    "driver": "How input is read and drawn. With `auto`, fullrate picks `scroll` on Apple's WebKit and `pointer` in other browsers. Can't be changed at runtime.",
+    "tapSlop": "Maximum movement, in CSS pixels, that still counts as a tap. With `axis: either`, also the distance at which the axis locks.",
+    "idleMs": "How long, in ms, `onFrame` keeps being called after release.",
+    "displayHz": "Target display refresh rate. The `scroll` driver times its input reads from this value.",
+    "samplesPerFrame": "Number of input reads per frame. `scroll` driver only.",
+    "leadMs": "How far ahead of the display refresh (vsync), in ms, input is read. `scroll` driver only.",
+    "boost": "Whether to hold the display at 120Hz while pressed. `scroll` driver only.",
+    "historyCapacity": "Number of input samples kept for velocity calculation.",
+    "historyVelocityWindowMs": "Time span, in ms, of recent input used for velocity calculation.",
+    "groups": "Group configuration, keyed by name.",
+    "scrolls": "Scroll area configuration, keyed by name.",
+    "view": "Drawing settings."
+  },
+  "group": {
+    "axis": "Axis that accepts input. `either` locks to whichever axis moved more when `tapSlop` is first exceeded.",
+    "elements": "Elements to add to the group. Pass an element as is, or as `{ element, id, axis }`.",
+    "pinch": "Whether to track a second pointer as a pinch. When enabled, `Frame.pinch` is provided and browser page zoom is blocked.",
+    "onFrame": "Called every frame."
+  },
+  "element": {
+    "element": "Element that receives input. `canvas`, `img`, and `input` aren't allowed.",
+    "id": "Provided as the event's `id`, and used as the key in the drawing module's `layout`.",
+    "axis": "Set this to give this element a different input axis from its group."
+  },
+  "scroll": {
+    "element": "Scroll area whose position is read.",
+    "onFrame": "Called every frame while scrolling."
+  },
+  "view": {
+    "canvas": "Canvas to draw on.",
+    "load": "Loads the drawing module when drawing on the main thread.",
+    "worker": "Creates the worker when drawing in a worker. If omitted, drawing always happens on the main thread.",
+    "onMessage": "Receives values the drawing module sends with `emit()`.",
+    "data": "Value passed to the drawing module for the first draw. Same type as `post()`."
+  },
+  "methods": {
+    "group": "Returns the group with the given name. Throws if it doesn't exist.",
+    "addGroup": "Adds a group. `config` has the same shape as `groups[name]`. Throws if the name is already taken.",
+    "removeGroup": "Removes a group. Throws if the name doesn't exist.",
+    "scroll": "Returns the scroll area with the given name. Throws if it doesn't exist.",
+    "addScroll": "Adds a scroll area. `config` has the same shape as `scrolls[name]`. Throws if the name is already taken.",
+    "removeScroll": "Removes a scroll area. Throws if the name doesn't exist.",
+    "configure": "Changes settings. Throws a `TypeError` if `driver` is included. Gesture thresholds take effect from the next `pressed` event.",
+    "setView": "Sets or replaces the drawing settings. Pass `null` to stop drawing.",
+    "post": "Sends app state to the drawing module. The value is copied when sent. Throws if no drawing settings are set.",
+    "destroy": "Tears down all groups, scroll areas, and drawing."
+  },
+  "groupMethods": {
+    "add": "Adds an element. `entry` has the same shape as an item in `elements`. Throws if the element has already been added.",
+    "remove": "Removes an element. Fires `cancelled` if the element is being pressed. Throws if the element isn't in the group.",
+    "configure": "Changes the axis. Takes effect from the next `pressed` event.",
+    "onFrame": "Adds a frame listener. Call the returned function to remove it."
+  },
+  "events": {
+    "pressed": "When an element is pressed.",
+    "moved": "Whenever the pointer position changes. A single frame can contain several.",
+    "movedFields": "`delta`: change in `offset` since the previous event",
+    "released": "When the pointer is released.",
+    "cancelled": "When the browser or another gesture takes over the input, or when the element is removed while pressed."
+  },
+  "eventFields": {
+    "kind": "Event type.",
+    "id": "`id` of the pressed element.",
+    "point": "Pointer position, relative to the viewport. Provided regardless of the axis setting.",
+    "offset": "Distance moved since the press, in CSS pixels. Right and down are positive; axes that don't accept input stay at 0.",
+    "at": "Input time in ms, on the `performance.now()` clock.",
+    "rect": "Element bounds measured at press time, relative to the viewport.",
+    "velocity": "Provided on `released` and `cancelled`. Velocity in CSS pixels per second.",
+    "lock": "Provided on `released` and `cancelled`. The axis locked under `axis: either`.",
+    "tap": "Provided on `released`. Whether the pointer was released within `tapSlop`. On a tap, the element receives a `click`.",
+    "delta": "Provided on `moved`. All deltas sum to `offset`."
+  },
+  "frame": {
+    "now": "Frame time in ms. Identical for all groups of the same `Fullrate` instance.",
+    "events": "Events that occurred since the previous frame. Every event satisfies `at <= now`.",
+    "pointer": "`id`, `point`, `offset`, `velocity`, `lock`, and `rect` of the pressed element. `null` when nothing is pressed.",
+    "pinch": "The current pinch, when two pointers are down on a group with `pinch` enabled. Otherwise `null`."
+  },
+  "pinch": {
+    "id": "Increments by 1 with each pinch. Use it to detect the start of a new pinch.",
+    "origin": "Midpoint of the two pointers when the pinch started, relative to the viewport.",
+    "center": "Current midpoint of the two pointers, relative to the viewport.",
+    "scale": "Current distance between the two pointers divided by the starting distance. Greater than 1 when spreading apart."
+  },
+  "scrollFrame": {
+    "now": "Frame time in ms.",
+    "position": "`scrollLeft` and `scrollTop`.",
+    "velocity": "In CSS pixels per second.",
+    "max": "Maximum scroll position."
+  },
+  "spec": {
+    "setup": {
+      "called": "Once, at the start.",
+      "description": "Creates and returns the state object."
+    },
+    "frame": {
+      "called": "Once at the start, then on input, `post()`, or a canvas resize.",
+      "description": "Return `true` to be called again on the next frame."
+    },
+    "resize": {
+      "called": "After the canvas is resized.",
+      "description": "Optional. The canvas pixel size is already updated when this is called."
+    },
+    "destroy": {
+      "called": "When drawing stops through `destroy()` or `setView()`.",
+      "description": "Optional. In a worker, the worker is terminated after this returns."
+    }
+  },
+  "context": {
+    "canvas": "The original canvas on the main thread, or the transferred `OffscreenCanvas` in a worker.",
+    "size": "Canvas size in CSS pixels. The actual pixel size is this value multiplied by `dpr`.",
+    "dpr": "Device pixel ratio.",
+    "emit": "Sends a value to `onMessage` on the main thread."
+  },
+  "viewFrame": {
+    "now": "Frame time in ms. Uses the same clock as the main thread, even in a worker.",
+    "frames": "`Frame` for each group, keyed by group name. Always includes every group. Without input, `events` is an empty array and `pointer` keeps its last value.",
+    "layout": "Element bounds relative to the canvas, keyed by group name and element `id`.",
+    "scrolls": "Current position of each scroll area, keyed by name.",
+    "data": "The value last sent with `post()`, or `view.data`."
+  },
+  "errors": {
+    "range": "A setting is out of range or not a finite number (an unknown `driver`, a `displayHz` of 0 or less, a negative `tapSlop`, and so on)",
+    "configureDriver": "`driver` is passed to `configure()`",
+    "noChildren": "An element that can't render children (`canvas`, `img`, `input`, and so on) is added to a group",
+    "duplicate": "A group or scroll area is added again under an existing name, or the same element is added twice",
+    "missing": "A name or element that doesn't exist is looked up or removed",
+    "postWithoutView": "`post()` is called without drawing settings"
+  }
+}

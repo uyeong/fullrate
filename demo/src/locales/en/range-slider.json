@@ -1,0 +1,8 @@
+{
+  "title": "Range slider",
+  "summary": "Pick a minimum and a maximum with two thumbs, and the selected range is drawn at your display's refresh rate.",
+  "labels": {
+    "low": "Minimum",
+    "high": "Maximum"
+  }
+}

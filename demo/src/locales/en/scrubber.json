@@ -1,0 +1,22 @@
+{
+  "title": "Scrubber",
+  "summary": "Drag along the timeline of a three-minute video to move the playhead. Keep holding the track and move the pointer further up or down, and the same movement shifts the playhead less. That lets you land on exactly the scene you want.",
+  "position": "Playback position",
+  "hint": "Hold the track and move the pointer further up or down to scrub more finely.",
+  "chapter": "Ch. {{number}}: {{name}}",
+  "frame": "Frame {{value}}",
+  "chapters": {
+    "dawn": "Dawn",
+    "morning": "Morning",
+    "midday": "Midday",
+    "sunset": "Sunset",
+    "night": "Night",
+    "starryNight": "Starry night"
+  },
+  "zones": {
+    "normal": "1x Normal",
+    "fine": "1/2x Fine",
+    "finer": "1/4x Finer",
+    "finest": "1/8x Finest"
+  }
+}

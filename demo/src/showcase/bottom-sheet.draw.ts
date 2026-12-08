@@ -4,12 +4,13 @@ import { palette } from '../palette';
 
 import type { ViewContext } from 'fullrate';
 
-const CARDS = [
-  { title: '오늘의 일정', tint: '#2e2420' },
-  { title: '가까운 정류장', tint: '#1f2733' },
-  { title: '최근 본 장소', tint: '#1d2b22' },
-  { title: '저장한 경로', tint: '#2a2233' },
-];
+interface BottomSheetData {
+  heading: string;
+  cards: string[];
+  caption: string;
+}
+
+const TINTS = ['#2e2420', '#1f2733', '#1d2b22', '#2a2233'];
 const FONT = 'Pretendard, -apple-system, system-ui, sans-serif';
 
 function contextOf({ canvas, dpr }: ViewContext) {
@@ -18,15 +19,20 @@ function contextOf({ canvas, dpr }: ViewContext) {
   return ctx;
 }
 
-function scene(ctx: CanvasRenderingContext2D, width: number, height: number) {
+function scene(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  text: BottomSheetData | undefined,
+) {
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = palette.ink;
   ctx.font = `800 22px ${FONT}`;
   ctx.textBaseline = 'top';
-  ctx.fillText('둘러보기', 24, 28);
+  ctx.fillText(text?.heading ?? '', 24, 28);
   const cardWidth = width - 48;
-  CARDS.forEach(({ title, tint }, i) => {
+  TINTS.forEach((tint, i) => {
     const y = 76 + i * 92;
     ctx.fillStyle = tint;
     ctx.beginPath();
@@ -34,18 +40,21 @@ function scene(ctx: CanvasRenderingContext2D, width: number, height: number) {
     ctx.fill();
     ctx.fillStyle = palette.ink;
     ctx.font = `700 15px ${FONT}`;
-    ctx.fillText(title, 44, y + 20);
+    ctx.fillText(text?.cards[i] ?? '', 44, y + 20);
     ctx.fillStyle = palette.muted;
     ctx.font = `500 13px ${FONT}`;
-    ctx.fillText('시트를 올리면 이 화면이 뒤로 물러납니다', 44, y + 44);
+    ctx.fillText(text?.caption ?? '', 44, y + 44);
   });
 }
 
-const view = defineView({
+const view = defineView<
+  { ctx: CanvasRenderingContext2D; size: ViewContext },
+  BottomSheetData
+>({
   setup(context) {
     return { ctx: contextOf(context), size: context };
   },
-  frame(state, { scrolls }) {
+  frame(state, { scrolls, data }) {
     const { ctx, size } = state;
     const sheet = scrolls.sheet;
     const progress =
@@ -64,7 +73,7 @@ const view = defineView({
     ctx.beginPath();
     ctx.roundRect(0, 0, size.width, size.height, 18 * t);
     ctx.clip();
-    scene(ctx, size.width, size.height);
+    scene(ctx, size.width, size.height, data);
     ctx.fillStyle = `rgba(0, 0, 0, ${0.4 * t})`;
     ctx.fillRect(0, 0, size.width, size.height);
     ctx.restore();
@@ -77,3 +86,4 @@ const view = defineView({
 });
 
 export { view };
+export type { BottomSheetData };

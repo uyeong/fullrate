@@ -1,21 +1,7 @@
+import { t } from './i18n';
 import { savedMode } from './modes';
 
 import type { Meter } from './types';
-
-const DRIVER_LABEL: Record<string, string> = {
-  scroll: '120Hz 기법',
-  pointer: '표준 방식',
-};
-
-// 받침이 있으면 '으로', 없거나 ㄹ 받침이면 '로'를 붙인다.
-function particleOf(word: string) {
-  const code = (word.at(-1) ?? '').charCodeAt(0) - 0xac00;
-  if (code < 0 || code > 11171) {
-    return '로';
-  }
-  const final = code % 28;
-  return final === 0 || final === 8 ? '로' : '으로';
-}
 
 function createMeter(root: HTMLElement): Meter & { destroy(): void } {
   const view = document.createElement('div');
@@ -30,17 +16,17 @@ function createMeter(root: HTMLElement): Meter & { destroy(): void } {
     raf = requestAnimationFrame(loop);
   };
   const timer = setInterval(() => {
-    framesLabel.textContent = `입력 프레임 ${frames}/s`;
-    rafLabel.textContent = `화면 갱신 ${rafs}/s`;
+    framesLabel.textContent = t('meter.frames', { value: frames });
+    rafLabel.textContent = t('meter.rafs', { value: rafs });
     frames = 0;
     rafs = 0;
   }, 1000);
   view.className = 'meter';
   driverLabel.className = 'meter-driver';
-  framesLabel.textContent = '입력 프레임 0/s';
-  rafLabel.textContent = '화면 갱신 0/s';
-  framesLabel.title = 'fullrate가 1초에 보낸 입력 프레임 수';
-  rafLabel.title = '브라우저가 1초에 화면을 갱신한 횟수(requestAnimationFrame)';
+  framesLabel.textContent = t('meter.frames', { value: 0 });
+  rafLabel.textContent = t('meter.rafs', { value: 0 });
+  framesLabel.title = t('meter.framesTitle');
+  rafLabel.title = t('meter.rafsTitle');
   view.append(driverLabel, framesLabel, rafLabel);
   root.append(view);
   raf = requestAnimationFrame(loop);
@@ -49,12 +35,11 @@ function createMeter(root: HTMLElement): Meter & { destroy(): void } {
       frames += 1;
     },
     driver(kind) {
-      const label = DRIVER_LABEL[kind] ?? kind;
       driverLabel.textContent =
         savedMode() === 'auto'
-          ? `자동: ${label}`
-          : `${label}${particleOf(label)} 동작 중`;
-      driverLabel.title = `${kind} 드라이버`;
+          ? t('meter.auto', { driver: t(`modes.${kind}`) })
+          : t(`meter.running.${kind}`);
+      driverLabel.title = t('meter.driver', { kind });
     },
     destroy() {
       cancelAnimationFrame(raf);

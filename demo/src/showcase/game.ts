@@ -1,6 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 
 import './game.css';
 
@@ -20,40 +21,42 @@ function element<K extends keyof HTMLElementTagNameMap>(
 
 // 게임 상태는 그리기 모듈(워커일 수 있다)에 있다. 메인 스레드는 그리기 모듈이 emit()한 점수를 받아 글자만 바꾼다.
 const showcase: Showcase = {
-  group: '그리기',
+  group: 'draw',
   order: 2,
-  title: '게임',
-  summary:
-    '원을 끌어 떠다니는 빛 알갱이를 모으고 붉은 불꽃을 피합니다. 게임 상태와 화면은 모두 그리기 모듈이 맡습니다. 포인터를 따라가는 원과 알갱이도 캔버스에 그립니다. 탭하면 시작합니다.',
+  title: t('game:title'),
+  summary: t('game:summary'),
   file: 'game',
   stage: 'game-stage',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const pad = element('div', 'game-pad');
     const hud = element('div', 'game-hud');
-    const score = element('span', 'game-score', '0점');
-    const lives = element('span', 'game-lives', '목숨 ●●●');
+    const score = element('span', 'game-score', t('game:score', { value: 0 }));
+    const lives = element(
+      'span',
+      'game-lives',
+      t('game:lives', { hearts: '●●●' }),
+    );
     const best = element('span', 'game-best');
     const notice = element('div', 'game-notice');
-    const heading = element('strong', '', '빛 모으기');
-    const hint = element(
-      'span',
-      '',
-      '노란 빛을 모으고 붉은 불꽃은 피합니다. 탭하면 시작합니다.',
-    );
+    const heading = element('strong', '', t('game:heading'));
+    const hint = element('span', '', t('game:hint'));
     hud.setAttribute('aria-live', 'polite');
     hud.append(score, lives, best);
     notice.append(heading, hint);
     stage.append(canvas, pad, hud, notice);
     const onMessage = (message: unknown) => {
       const report = message as GameReport;
-      score.textContent = `${report.score}점`;
-      lives.textContent = `목숨 ${'●'.repeat(Math.max(0, report.lives))}${'○'.repeat(Math.max(0, 3 - report.lives))}`;
-      best.textContent = report.best > 0 ? `최고 ${report.best}점` : '';
+      score.textContent = t('game:score', { value: report.score });
+      lives.textContent = t('game:lives', {
+        hearts: `${'●'.repeat(Math.max(0, report.lives))}${'○'.repeat(Math.max(0, 3 - report.lives))}`,
+      });
+      best.textContent =
+        report.best > 0 ? t('game:best', { value: report.best }) : '';
       notice.hidden = report.phase === 'playing';
       if (report.phase === 'over') {
-        heading.textContent = `${report.score}점을 모았습니다`;
-        hint.textContent = '탭하면 다시 시작합니다.';
+        heading.textContent = t('game:over', { count: report.score });
+        hint.textContent = t('game:restart');
       }
     };
     const onFrame = () => meter.frame();
@@ -62,6 +65,7 @@ const showcase: Showcase = {
       groups: { pad: { axis: 'both', elements: [pad], onFrame } },
       view: {
         canvas,
+        data: { fps: t('fps') },
         load: async () => withFps((await import('./game.draw')).view),
         worker: () =>
           new Worker(new URL('../workers/game.worker.ts', import.meta.url), {

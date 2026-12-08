@@ -1,0 +1,52 @@
+{
+  "nav": {
+    "home": "Home",
+    "usage": "Usage",
+    "api": "API",
+    "showcase": "Showcase",
+    "main": "Main menu",
+    "demo": "Demo menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "groups": {
+    "drag": "Drag UI",
+    "adjust": "Value controls",
+    "draw": "Drawing"
+  },
+  "search": {
+    "button": "Find a showcase",
+    "placeholder": "Showcase or page name",
+    "pages": "Pages",
+    "open": "Open ↵",
+    "empty": "No matching showcases"
+  },
+  "code": {
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "pager": {
+    "label": "Showcase navigation",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "modes": {
+    "label": "Mode",
+    "auto": "Auto",
+    "scroll": "120Hz technique",
+    "pointer": "Standard"
+  },
+  "meter": {
+    "auto": "Auto: {{driver}}",
+    "running": {
+      "scroll": "Using the 120Hz technique",
+      "pointer": "Using the standard approach"
+    },
+    "driver": "{{kind}} driver",
+    "frames": "Input frames {{value}}/s",
+    "framesTitle": "Input frames fullrate delivered per second",
+    "rafs": "Screen updates {{value}}/s",
+    "rafsTitle": "Screen updates the browser made per second (requestAnimationFrame)"
+  },
+  "fps": "Draws"
+}

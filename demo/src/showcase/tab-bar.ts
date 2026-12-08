@@ -1,20 +1,26 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 
 import './tab-bar.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { TabBarData } from './tab-bar.draw';
 import type { Frame } from 'fullrate';
 
-const LABELS = ['홈', '검색', '알림', '내 정보'];
+const LABELS = [
+  t('tab-bar:labels.home'),
+  t('tab-bar:labels.search'),
+  t('tab-bar:labels.alerts'),
+  t('tab-bar:labels.profile'),
+];
 const showcase: Showcase = {
-  group: '끌기 UI',
+  group: 'drag',
   order: 1,
-  title: '탭 바',
-  summary:
-    '탭 버튼 네 개를 그룹 하나에 등록해 만든 탭 바입니다. 탭을 누르면 그 탭을 선택합니다. 선택 표시를 끌면 포인터를 따라오다가, 손을 뗀 자리에서 가장 가까운 탭에 멈춥니다. 빠르게 밀고 손을 떼면 밀던 방향으로 탭 하나를 더 넘어갑니다.',
+  title: t('tab-bar:title'),
+  summary: t('tab-bar:summary'),
   file: 'tab-bar',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
@@ -25,7 +31,11 @@ const showcase: Showcase = {
       button.textContent = label;
       return button;
     });
-    const data: TabBarData = { labels: LABELS, selected: 0 };
+    const data: TabBarData & FpsData = {
+      labels: LABELS,
+      selected: 0,
+      fps: t('fps'),
+    };
     let tabWidth = 1;
     bar.className = 'tab-bar';
     bar.append(...buttons);

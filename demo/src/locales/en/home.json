@@ -1,0 +1,38 @@
+{
+  "title": "Home",
+  "headline": "Your touch, at <em>120Hz</em>",
+  "lead": "iOS Safari renders JavaScript-driven motion only 60 times a second.<br class=\"wide-break\"> fullrate helps you draw UI that follows the pointer at the full refresh rate, even on 120Hz displays.<br class=\"wide-break\"> In other browsers, it follows the standard approach to stay compatible.",
+  "actions": {
+    "start": "Get started",
+    "showcase": "View showcases"
+  },
+  "legend": {
+    "standard": "Standard approach (rAF and DOM)"
+  },
+  "windowTitle": "Follow the pointer",
+  "hint": {
+    "scroll": "Drag here. On a 120Hz display, the green dot reaches the pointer before the gray ring does.",
+    "pointer": "This browser draws at the refresh rate even with the standard approach, so both dots move together. You can see the difference on an iPhone."
+  },
+  "qr": {
+    "caption": "Scan with your iPhone camera to open this page",
+    "label": "Open on iPhone: {{url}}"
+  },
+  "features": {
+    "input": {
+      "key": "Input",
+      "title": "Input at the full refresh rate",
+      "body": "Get the position and velocity of a dragging pointer every time the screen updates. fullrate also tells taps apart from drags."
+    },
+    "draw": {
+      "key": "Draw",
+      "title": "Every frame you draw reaches the screen",
+      "body": "Draw to a canvas, and the screen updates up to 120 times a second, even on an iPhone with a 120Hz display."
+    },
+    "compat": {
+      "key": "Compatibility",
+      "title": "One codebase for every browser",
+      "body": "No need to split your code by browser. fullrate picks the approach that fits the environment."
+    }
+  }
+}

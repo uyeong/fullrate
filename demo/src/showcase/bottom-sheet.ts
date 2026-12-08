@@ -1,10 +1,13 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 
 import './bottom-sheet.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
+import type { BottomSheetData } from './bottom-sheet.draw';
 
 const PEEK = 96;
 // 그린 횟수 배지가 이 틈에 보인다.
@@ -13,19 +16,18 @@ const GAP = 48;
 // 스크롤 영역도 같은 만큼 길게 만들어, 스크롤할 수 있는 거리는 그대로 둔다.
 const OVERSCROLL = 240;
 const STOPS = [
-  '정류장 1 시청 앞',
-  '정류장 2 중앙 시장',
-  '정류장 3 도서관',
-  '정류장 4 강변 공원',
-  '정류장 5 미술관',
-  '정류장 6 기차역',
+  t('bottom-sheet:stops.cityHall'),
+  t('bottom-sheet:stops.market'),
+  t('bottom-sheet:stops.library'),
+  t('bottom-sheet:stops.park'),
+  t('bottom-sheet:stops.museum'),
+  t('bottom-sheet:stops.station'),
 ];
 const showcase: Showcase = {
-  group: '끌기 UI',
+  group: 'drag',
   order: 2,
-  title: '바텀 시트',
-  summary:
-    '시트는 네이티브 scroll snap으로 움직입니다. fullrate는 시트 스크롤 위치를 읽어, 시트를 따라 뒤 화면이 물러나는 효과를 그립니다. 끌기, 관성, 스냅, 바운스는 브라우저가 처리합니다. 손잡이를 누르면 시트가 접히거나 펼쳐집니다.',
+  title: t('bottom-sheet:title'),
+  summary: t('bottom-sheet:summary'),
   file: 'bottom-sheet',
   stage: 'bottom-sheet-stage',
   mount(stage, meter, driver) {
@@ -37,6 +39,17 @@ const showcase: Showcase = {
     const handle = document.createElement('button');
     const title = document.createElement('h2');
     const list = document.createElement('ol');
+    const data: BottomSheetData & FpsData = {
+      heading: t('bottom-sheet:scene.heading'),
+      cards: [
+        t('bottom-sheet:scene.cards.schedule'),
+        t('bottom-sheet:scene.cards.nearby'),
+        t('bottom-sheet:scene.cards.recent'),
+        t('bottom-sheet:scene.cards.saved'),
+      ],
+      caption: t('bottom-sheet:scene.caption'),
+      fps: t('fps'),
+    };
     const markers = [PEEK, 0, 0].map(() => {
       const marker = document.createElement('i');
       marker.className = 'bottom-sheet-marker';
@@ -48,8 +61,8 @@ const showcase: Showcase = {
     sheet.className = 'bottom-sheet';
     handle.className = 'bottom-sheet-handle';
     handle.type = 'button';
-    handle.setAttribute('aria-label', '시트 펼치기와 접기');
-    title.textContent = '이번 정류장';
+    handle.setAttribute('aria-label', t('bottom-sheet:handle'));
+    title.textContent = t('bottom-sheet:heading');
     list.append(
       ...STOPS.map((stop) => {
         const item = document.createElement('li');
@@ -86,6 +99,7 @@ const showcase: Showcase = {
       scrolls: { sheet: { element: scroller, onFrame: () => meter.frame() } },
       view: {
         canvas,
+        data,
         load: async () =>
           withFps((await import('./bottom-sheet.draw')).view, {
             corner: 'top-right',

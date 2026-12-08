@@ -1,0 +1,19 @@
+{
+  "title": "Toggle switch",
+  "summary": "A settings list made by registering three switches in a single group. Tap a switch to flip it. Drag the knob and it follows the pointer, then lands on whichever side is closer to where you release, or the side you flicked it toward. Taps and keyboard input both change the state through `click`.",
+  "hint": "Tap or drag the knob to switch. With a keyboard, press Tab to move between switches and Space or Enter to flip one.",
+  "rows": {
+    "lowPower": {
+      "title": "Low Power Mode",
+      "description": "Saves battery by dimming the screen and limiting background activity."
+    },
+    "doNotDisturb": {
+      "title": "Do Not Disturb",
+      "description": "Silences notification sounds and vibrations for a while."
+    },
+    "autoBrightness": {
+      "title": "Auto-Brightness",
+      "description": "Adjusts screen brightness to match the light around you."
+    }
+  }
+}

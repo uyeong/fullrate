@@ -1,36 +1,42 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 import { COUNT, INITIAL, label } from './wheel-picker.rules';
 import './wheel-picker.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { WheelPickerData } from './wheel-picker.draw';
 
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 3,
-  title: '휠 피커',
-  summary:
-    '세로로 끌어 시각을 고르는 휠 피커입니다. 손을 떼면 그 순간의 속도로 멈출 자리를 계산하고, 감속하다가 항목 하나에 맞춰 섭니다. 움직이는 도중에 누르면 휠이 그 자리에서 멈춥니다. 항목을 탭하면 휠이 그 항목까지 돕니다.',
+  title: t('wheel-picker:title'),
+  summary: t('wheel-picker:summary'),
   file: 'wheel-picker',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
     const readout = document.createElement('p');
     const value = document.createElement('strong');
     const wheel = document.createElement('div');
-    const data: WheelPickerData = { steps: 0, at: 0 };
+    const data: WheelPickerData & FpsData = {
+      steps: 0,
+      at: 0,
+      unit: t('wheel-picker:unit'),
+      fps: t('fps'),
+    };
     readout.className = 'wheel-picker-readout';
-    readout.append('선택한 시각', value);
+    readout.append(t('wheel-picker:selected'), value);
     wheel.className = 'wheel-picker';
     wheel.tabIndex = 0;
     wheel.setAttribute('role', 'slider');
-    wheel.setAttribute('aria-label', '시');
+    wheel.setAttribute('aria-label', t('wheel-picker:hour'));
     wheel.setAttribute('aria-valuemin', '0');
     wheel.setAttribute('aria-valuemax', String(COUNT - 1));
     stage.append(canvas, readout, wheel);
     const show = (index: number) => {
-      value.textContent = `${label(index)}시`;
+      value.textContent = t('wheel-picker:readout', { hour: label(index) });
       wheel.setAttribute('aria-valuenow', String(index));
     };
     // 키를 누른 시각을 함께 보내, 그리기 모듈이 그 시각의 위치에서 다음 항목으로 가게 한다.
@@ -58,6 +64,7 @@ const showcase: Showcase = {
             { type: 'module' },
           ),
         onMessage: (index) => show(index as number),
+        data,
       },
     });
     meter.driver(fullrate.driver);

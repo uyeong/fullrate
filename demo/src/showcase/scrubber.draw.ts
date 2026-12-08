@@ -1,7 +1,7 @@
 import { defineView } from 'fullrate';
 
 import { alpha, palette } from '../palette';
-import { DURATION, ZONE_EDGES, ZONES, clock } from './scrubber.rules';
+import { DURATION, ZONE_EDGES, clock } from './scrubber.rules';
 
 import type { Point, Rect, ViewContext } from 'fullrate';
 
@@ -10,16 +10,19 @@ interface ScrubberData {
   time: number;
   // ZONES의 인덱스
   zone: number;
+  chapters: string[];
+  // ZONES마다 배지에 쓸 글자. 첫 낱말은 안내선에도 쓴다.
+  zones: string[];
+  frame: string;
 }
 
-const FPS = 30;
 const CHAPTERS = [
-  { name: '새벽', top: [38, 44, 92], bottom: [214, 128, 150] },
-  { name: '아침', top: [118, 178, 236], bottom: [252, 214, 168] },
-  { name: '한낮', top: [74, 152, 232], bottom: [190, 226, 246] },
-  { name: '노을', top: [92, 70, 140], bottom: [255, 138, 76] },
-  { name: '밤', top: [16, 20, 48], bottom: [52, 60, 112] },
-  { name: '별밤', top: [6, 8, 24], bottom: [30, 26, 70] },
+  { top: [38, 44, 92], bottom: [214, 128, 150] },
+  { top: [118, 178, 236], bottom: [252, 214, 168] },
+  { top: [74, 152, 232], bottom: [190, 226, 246] },
+  { top: [92, 70, 140], bottom: [255, 138, 76] },
+  { top: [16, 20, 48], bottom: [52, 60, 112] },
+  { top: [6, 8, 24], bottom: [30, 26, 70] },
 ];
 const CHAPTER_SECONDS = DURATION / CHAPTERS.length;
 const ACCENT_SOFT = alpha(palette.accent, 0.08);
@@ -52,7 +55,6 @@ function skyOf(time: number) {
   return {
     top: mix(current.top, next.top, blend),
     bottom: mix(current.bottom, next.bottom, blend),
-    name: current.name,
     index,
   };
 }
@@ -82,7 +84,8 @@ function hill(
   ctx.fill();
 }
 
-function drawThumb(ctx: Ctx, rect: Rect, time: number) {
+function drawThumb(ctx: Ctx, rect: Rect, data: ScrubberData) {
+  const { time } = data;
   const sky = skyOf(time);
   const night = sky.index >= 4;
   const gradient = ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.height);
@@ -113,7 +116,7 @@ function drawThumb(ctx: Ctx, rect: Rect, time: number) {
   hill(ctx, rect, 0.68, 8, time * 0.08, 'rgb(22 22 26 / 0.22)');
   hill(ctx, rect, 0.8, 7, time * 0.2 + 2, 'rgb(22 22 26 / 0.4)');
   hill(ctx, rect, 0.92, 5, time * 0.45 + 4, 'rgb(22 22 26 / 0.7)');
-  const chapter = `${sky.index + 1}장 ${sky.name}`;
+  const chapter = data.chapters[sky.index] ?? '';
   ctx.font = '600 11px system-ui, sans-serif';
   const badge = ctx.measureText(chapter).width + 14;
   ctx.fillStyle = 'rgb(0 0 0 / 0.35)';
@@ -127,11 +130,7 @@ function drawThumb(ctx: Ctx, rect: Rect, time: number) {
   ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgb(255 255 255 / 0.85)';
-  ctx.fillText(
-    `프레임 ${Math.floor(time * FPS)}`,
-    rect.x + rect.width - 8,
-    rect.y + rect.height - 10,
-  );
+  ctx.fillText(data.frame, rect.x + rect.width - 8, rect.y + rect.height - 10);
   ctx.restore();
 }
 
@@ -139,9 +138,10 @@ function drawGuides(
   ctx: Ctx,
   size: ViewContext,
   track: Rect,
-  zone: number,
+  data: ScrubberData,
   alpha: number,
 ) {
+  const { zone } = data;
   const center = track.y + track.height / 2;
   const half = track.height / 2;
   const bands = [0, ...ZONE_EDGES, Math.max(size.height, 400)];
@@ -169,7 +169,7 @@ function drawGuides(
       ctx.stroke();
       ctx.fillStyle = i + 1 === zone ? palette.accent : palette.muted;
       ctx.fillText(
-        ZONES[i + 1].label.split(' ')[0],
+        (data.zones[i + 1] ?? '').split(' ')[0] ?? '',
         size.width - 12,
         sign < 0 ? y - 4 : y + 16,
       );
@@ -269,7 +269,7 @@ function drawBubble(
   drawThumb(
     ctx,
     { x: left + 8, y: top + 8, width: BUBBLE_WIDTH - 16, height: THUMB_HEIGHT },
-    time,
+    data,
   );
   const row = top + THUMB_HEIGHT + 27;
   ctx.textBaseline = 'middle';
@@ -277,7 +277,7 @@ function drawBubble(
   ctx.fillStyle = palette.ink;
   ctx.font = '700 18px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(clock(time), left + 12, row);
-  const label = ZONES[zone].label;
+  const label = data.zones[zone] ?? '';
   ctx.font = '700 11px system-ui, sans-serif';
   const pill = ctx.measureText(label).width + 16;
   ctx.fillStyle = zone > 0 ? palette.accent : palette.line;
@@ -312,7 +312,7 @@ const view = defineView<
       state.alpha = target;
     }
     ctx.clearRect(0, 0, size.width, size.height);
-    drawGuides(ctx, size, track, data.zone, state.alpha);
+    drawGuides(ctx, size, track, data, state.alpha);
     const head = drawTrack(ctx, track, data.time, state.alpha);
     if (finger) {
       drawFinger(ctx, finger, head, track.y + track.height / 2);

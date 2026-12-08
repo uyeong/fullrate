@@ -9,6 +9,11 @@ interface FpsState<State> {
   stamps: number[];
 }
 
+// 워커는 언어 설정을 읽지 못하므로, 배지의 글자는 메인 스레드가 data로 보낸다.
+interface FpsData {
+  fps: string;
+}
+
 interface FpsOptions {
   corner?: 'bottom-left' | 'top-right';
 }
@@ -22,18 +27,18 @@ const FONT = '600 12px Pretendard, -apple-system, system-ui, sans-serif';
 function withFps<State, Data>(
   view: ViewSpec<State, Data>,
   { corner = 'bottom-left' }: FpsOptions = {},
-): ViewSpec<FpsState<State>, Data> {
-  const badge = ({ ctx, size, stamps }: FpsState<State>) => {
+): ViewSpec<FpsState<State>, Data & FpsData> {
+  const badge = ({ ctx, size, stamps }: FpsState<State>, name: string) => {
     if (!ctx) {
       return;
     }
-    const label = `그리기 ${stamps.length}/s`;
+    const label = `${name} ${stamps.length}/s`;
     ctx.save();
     ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     ctx.font = FONT;
     // 배지는 가장 넓은 숫자에 맞춘 불투명한 상자다. 지우지 않고 덧그리는 캔버스에서도 이전 숫자를 그대로 덮고,
     // 지울 때처럼 그림에 네모난 구멍을 내지 않는다.
-    const width = Math.ceil(ctx.measureText('그리기 000/s').width) + 20;
+    const width = Math.ceil(ctx.measureText(`${name} 000/s`).width) + 20;
     const top = corner === 'top-right';
     const x = top ? size.width - 12 - width : 12;
     const y = top ? 12 : size.height - 12 - 24;
@@ -62,7 +67,7 @@ function withFps<State, Data>(
       while ((state.stamps[0] ?? frame.now) <= frame.now - WINDOW_MS) {
         state.stamps.shift();
       }
-      badge(state);
+      badge(state, frame.data?.fps ?? '');
       return result;
     },
     resize(state: FpsState<State>, context) {
@@ -73,3 +78,4 @@ function withFps<State, Data>(
 }
 
 export { withFps };
+export type { FpsData };

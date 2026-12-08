@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 interface DrawerOptions {
   nav: HTMLElement;
   toggle: HTMLButtonElement;
@@ -30,7 +32,10 @@ function createDrawer({ nav, toggle, page, narrow }: DrawerOptions) {
   const behavior = (): ScrollBehavior => (motion.matches ? 'auto' : 'smooth');
   const sync = () => {
     toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+    toggle.setAttribute(
+      'aria-label',
+      t(open ? 'nav.closeMenu' : 'nav.openMenu'),
+    );
     page.toggleAttribute('inert', open);
     nav.toggleAttribute('inert', narrow.matches && !open);
     // 서랍이 열린 동안 뒤 화면이 스크롤되지 않게 한다. overscroll-behavior는 스크롤할 내용이 없는 세로 축에서는

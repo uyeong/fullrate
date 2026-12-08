@@ -1,0 +1,12 @@
+{
+  "title": "Drawing canvas",
+  "summary": "Draw lines on the canvas with touch, mouse, or pen. Every input that arrives within a frame is joined into a smooth curve. The faster you draw, the thinner the line. Your lines stay on the canvas from one stroke to the next. Use the bar below to change the pen color or clear everything.",
+  "pen": "{{color}} pen",
+  "clear": "Clear",
+  "colors": {
+    "white": "White",
+    "green": "Green",
+    "blue": "Blue",
+    "yellow": "Yellow"
+  }
+}

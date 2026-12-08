@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 import type { MenuItem } from './types';
 
 interface Entry {
@@ -7,12 +9,12 @@ interface Entry {
 }
 
 // 쇼케이스는 그 아래 갈래(끌기 UI 등)로 다시 나뉘므로, 항목의 갈래는 가장 가까운 상위 메뉴 이름으로 정한다.
-function flatten(items: MenuItem[], group = '페이지'): Entry[] {
+function flatten(items: MenuItem[], group = t('search.pages')): Entry[] {
   return items.flatMap((item) => {
     if (item.children) {
       return flatten(
         item.children,
-        item.title === '쇼케이스' ? group : item.title,
+        item.title === t('nav.showcase') ? group : item.title,
       );
     }
     return item.path === undefined
@@ -64,7 +66,7 @@ function createCommandPalette(menu: MenuItem[]) {
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', String(index === active));
       label.textContent = entry.title;
-      hint.textContent = index === active ? '열기 ↵' : '';
+      hint.textContent = index === active ? t('search.open') : '';
       item.append(label, hint);
       item.addEventListener('click', () => go(entry));
       item.addEventListener('pointermove', () => {
@@ -78,7 +80,7 @@ function createCommandPalette(menu: MenuItem[]) {
     if (matches.length === 0) {
       const empty = document.createElement('li');
       empty.className = 'palette-empty';
-      empty.textContent = '맞는 쇼케이스가 없습니다';
+      empty.textContent = t('search.empty');
       list.append(empty);
     }
     input?.setAttribute('aria-activedescendant', `palette-item-${active}`);

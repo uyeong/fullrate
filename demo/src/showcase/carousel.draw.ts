@@ -7,6 +7,7 @@ import type { Rect, ViewContext } from 'fullrate';
 interface CarouselData {
   page: number;
   count: number;
+  labels: string[];
 }
 
 interface CarouselState {
@@ -36,6 +37,7 @@ function drawSlide(
   index: number,
   left: number,
   track: Rect,
+  label: string,
 ) {
   const slide = SLIDES[index % SLIDES.length];
   const gradient = ctx.createLinearGradient(
@@ -54,7 +56,7 @@ function drawSlide(
   ctx.font = '700 15px system-ui, sans-serif';
   ctx.fillText(`${index + 1} / ${SLIDES.length}`, left + 24, track.y + 40);
   ctx.font = '800 44px system-ui, sans-serif';
-  ctx.fillText(slide.label, left + 24, track.y + track.height - 32);
+  ctx.fillText(label, left + 24, track.y + track.height - 32);
 }
 
 const view = defineView<CarouselState, CarouselData>({
@@ -75,7 +77,7 @@ const view = defineView<CarouselState, CarouselData>({
       return false;
     }
     const track = slideOf(area);
-    const { page, count } = data;
+    const { page, count, labels } = data;
     const spacing = track.width + GAP;
     const target = page * spacing;
     const frame = frames.carousel;
@@ -109,7 +111,7 @@ const view = defineView<CarouselState, CarouselData>({
     for (let i = 0; i < count; i += 1) {
       const left = track.x + i * spacing - state.x;
       if (left + track.width > 0 && left < size.width) {
-        drawSlide(ctx, i, left, track);
+        drawSlide(ctx, i, left, track, labels[i] ?? '');
       }
     }
     ctx.restore();

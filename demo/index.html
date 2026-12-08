@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -18,7 +18,7 @@
           <button
             class="menu-toggle"
             type="button"
-            aria-label="메뉴 열기"
+            aria-label="Open menu"
             aria-expanded="false"
             aria-controls="menu"
           >
@@ -26,13 +26,14 @@
           </button>
           <a class="brand" href="#/"><i class="brand-mark"></i>fullrate</a>
         </div>
-        <nav class="topnav" aria-label="주요 메뉴">
-          <a href="#/" data-section="home">홈</a>
-          <a href="#/usage" data-section="usage">사용법</a>
+        <nav class="topnav" aria-label="Main menu">
+          <a href="#/" data-section="home">Home</a>
+          <a href="#/usage" data-section="usage">Usage</a>
           <a href="#/api" data-section="api">API</a>
-          <a href="#/showcase/tab-bar" data-section="showcase">쇼케이스</a>
+          <a href="#/showcase/tab-bar" data-section="showcase">Showcase</a>
         </nav>
         <div class="topbar-end">
+          <button class="language-button" type="button"></button>
           <button class="search-button" type="button" aria-haspopup="dialog">
             <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
               <circle
@@ -50,15 +51,15 @@
                 stroke-linecap="round"
               />
             </svg>
-            <span>쇼케이스 찾기</span>
+            <span>Find a showcase</span>
             <kbd>⌘K</kbd>
           </button>
         </div>
       </header>
-      <nav class="menu" id="menu" aria-label="데모 메뉴"></nav>
+      <nav class="menu" id="menu" aria-label="Demo menu"></nav>
       <main class="page" tabindex="-1"></main>
     </div>
-    <dialog class="palette" aria-label="쇼케이스 찾기">
+    <dialog class="palette" aria-label="Find a showcase">
       <div class="palette-search">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           <circle
@@ -79,8 +80,8 @@
         <input
           class="palette-input"
           type="text"
-          placeholder="쇼케이스나 페이지 이름"
-          aria-label="쇼케이스나 페이지 이름"
+          placeholder="Showcase or page name"
+          aria-label="Showcase or page name"
           aria-controls="palette-list"
           autocomplete="off"
         />

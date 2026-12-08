@@ -1,9 +1,11 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { t } from '../i18n';
 
 import './color-picker.css';
 
+import type { FpsData } from '../fps';
 import type { Showcase } from '../types';
 import type { Area, ColorPickerData } from './color-picker.draw';
 import type { Frame, Point, Rect } from 'fullrate';
@@ -34,11 +36,10 @@ function element(className: string) {
 
 // 그룹마다 손가락을 하나씩 받으므로, 그룹을 둘로 나눠야 두 손가락으로 사각형과 띠를 함께 끌 수 있다.
 const showcase: Showcase = {
-  group: '값 조절',
+  group: 'adjust',
   order: 5,
-  title: '색 선택기',
-  summary:
-    '채도와 명도를 고르는 사각형과 색상 띠를 그룹 두 개로 나눠 만든 색 선택기입니다. 누른 자리의 색을 바로 고릅니다. 끄는 동안에는 포인터 위에 돋보기가 떠서 고른 자리를 크게 보여 줍니다. 두 그룹이 포인터를 하나씩 따로 받으므로, 두 손가락으로 사각형과 띠를 함께 끌 수도 있습니다.',
+  title: t('color-picker:title'),
+  summary: t('color-picker:summary'),
   file: 'color-picker',
   mount(stage, meter, driver) {
     const canvas = document.createElement('canvas');
@@ -49,13 +50,14 @@ const showcase: Showcase = {
     const swatch = element('color-picker-swatch');
     const hexLabel = document.createElement('output');
     const rgbLabel = document.createElement('span');
-    const data: ColorPickerData = {
+    const data: ColorPickerData & FpsData = {
       swatch: EMPTY,
       h: 157,
       s: 0.88,
       v: 0.76,
       hex: '',
       active: { square: false, hue: false },
+      fps: t('fps'),
     };
     const picks: Record<Area, (local: Point, rect: Rect) => void> = {
       square(local, rect) {
@@ -68,8 +70,8 @@ const showcase: Showcase = {
     };
     hexLabel.className = 'color-picker-hex';
     rgbLabel.className = 'color-picker-rgb';
-    square.setAttribute('aria-label', '채도와 명도');
-    hue.setAttribute('aria-label', '색상');
+    square.setAttribute('aria-label', t('color-picker:square'));
+    hue.setAttribute('aria-label', t('color-picker:hue'));
     readout.append(swatch, hexLabel, rgbLabel);
     panel.append(square, hue, readout);
     stage.append(canvas, panel);

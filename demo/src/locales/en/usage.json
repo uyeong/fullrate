@@ -1,0 +1,42 @@
+{
+  "title": "Usage",
+  "lead": "Welcome to fullrate. This library helps you build UI that follows the pointer as smoothly as a native app, even on an iPhone with a 120Hz display. Just declare it. The rest is simple.",
+  "declare": {
+    "heading": "Declare",
+    "body": "Declare the elements to drag by grouping them. One group handles both UI with an element per button, like a tab bar, and UI with a single element, like a bottom sheet. A group takes only one pointer; turn on <code>pinch</code> and it takes a second pointer as a pinch."
+  },
+  "frames": {
+    "heading": "Frames and events",
+    "body": "While the pointer is down, fullrate calls <code>onFrame</code> at the display's refresh rate, and keeps calling it for <code>idleMs</code> after release. <code>onFrame</code> receives the events that occurred since the previous call (<code>events</code>) and the state of the element being pressed (<code>pointer</code>).",
+    "table": {
+      "event": "Event",
+      "meaning": "Meaning",
+      "extra": "Additional values",
+      "pressed": "Pressed",
+      "moved": "Fires whenever the pointer position changes",
+      "movedExtra": "<code>delta</code>: distance moved since the previous event",
+      "released": "Released",
+      "cancelled": "The browser or another gesture took over the input"
+    },
+    "note": "Every event provides <code>id</code>, <code>point</code> (position relative to the viewport), <code>offset</code> (distance moved since the press), <code>at</code> (when it occurred), and <code>rect</code> (the element's position and size at the time of the press). The frame's <code>pointer</code> provides the same <code>rect</code>. After a drag, the element doesn't receive a <code>click</code>; it fires only on a tap."
+  },
+  "methods": {
+    "heading": "Change at runtime",
+    "body": "Methods take values in the same shape as the initial declaration. For example, the <code>config</code> of <code>addGroup(name, config)</code> is the same value you use for <code>groups[name]</code>. Values used for recognition, such as the axis and slop, take effect from the next <code>pressed</code> event.",
+    "code": "fullrate.addGroup('sheet', { axis: 'y', elements: [sheetEl], onFrame });\nfullrate.group('tabs').add({ element: newTabEl, id: 'new' });\nfullrate.group('tabs').remove(newTabEl);\nfullrate.group('tabs').configure({ axis: 'both' }); // from the next pressed event\nfullrate.configure({ tapSlop: 20 });\nfullrate.removeGroup('sheet');\nfullrate.destroy();"
+  },
+  "draw": {
+    "heading": "Draw",
+    "body": "To draw to a canvas, declare a <code>view</code> as well. The drawing module runs on a worker's <code>OffscreenCanvas</code> on Apple's WebKit, and on the main thread elsewhere. The same code runs in both places. The app creates the worker file itself so the bundler can find it.",
+    "layout": "All positions the drawing module receives are relative to the canvas. <code>layout</code> holds the areas of the group's elements, so the app doesn't have to measure element positions and send them. The drawing module sends values to the main thread with <code>emit()</code>, and the main thread receives them with <code>onMessage</code>.",
+    "code": "// main.ts\nconst fullrate = new Fullrate({\n  groups: { tabs: { axis: 'x', elements: tabEls } },\n  view: {\n    canvas,\n    load: async () => (await import('./draw')).view,\n    worker: () =>\n      new Worker(new URL('./draw.worker.ts', import.meta.url), { type: 'module' }),\n    onMessage: (message) => showScore(message), // value the drawing module emitted\n    data: { selected: 0 }, // value passed on the first draw\n  },\n});\nfullrate.post({ selected: 2 }); // send a new value; it is copied when sent\n\n// draw.ts\nexport const view = defineView({\n  setup: ({ canvas, width, height, dpr, emit }) => ({ ctx: canvas.getContext('2d'), emit }),\n  frame: (state, { now, frames, layout, data }) => {\n    const tabs = frames.tabs; // look up by group name; every group is always present\n    const home = layout.tabs.home; // the element's area (relative to the canvas)\n    // ...draw\n    return animating; // if true, called again on the next frame even without input\n  },\n  resize: (state, { width, height, dpr }) => {},\n  // Optional. Called when Fullrate is destroyed or the drawing target changes\n  destroy: (state) => {},\n});\n\n// draw.worker.ts\nimport { serveView } from 'fullrate';\nimport { view } from './draw';\nserveView(view);"
+  },
+  "reference": {
+    "heading": "Settings and methods",
+    "body": "For every configuration option and default, method, and event field, see the <a href=\"#/api\">API</a>."
+  },
+  "support": {
+    "heading": "Supported environments",
+    "body": "The 120Hz technique supports iOS 16.4 and later. The standard approach supports the latest desktop browsers, iOS 16.0 and later, and Android 9.0 and later. On iOS 16.0–16.3, only input is read at 120Hz; without <code>transferControlToOffscreen</code>, drawing runs on the main thread at 60FPS."
+  }
+}
