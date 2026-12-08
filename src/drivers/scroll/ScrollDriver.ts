@@ -112,6 +112,13 @@ function readScroll(overlay: HTMLElement, dpr: number): ScrollReading {
   };
 }
 
+// 끝난 손가락은 changedTouches에만 있다. touches는 아직 닿아 있는 손가락이다.
+function endedTouch(event: TouchEvent, identifier: number) {
+  return Array.from(event.changedTouches).find(
+    (touch) => touch.identifier === identifier,
+  );
+}
+
 function touchOf(event: TouchEvent, identifier: number) {
   const touches = [
     ...Array.from(event.changedTouches),
@@ -144,10 +151,12 @@ class ScrollDriver implements Driver {
       throw new Error('init() must be called first.');
     }
     const loop = this.#loop;
+    const points = new Map<number, Point>();
     return createGroup({
       config: this.#config,
       clock: this.#clock,
-      listen: (element, axis, sink) => listen(loop, element, axis, sink),
+      listen: (element, axis, sink) =>
+        listen(loop, element, axis, sink, points),
       group,
     });
   }
@@ -163,11 +172,12 @@ function listen(
   element: HTMLElement,
   axis: Axis,
   sink: InputSink,
+  points: Map<number, Point>,
 ) {
   if (!(navigator.maxTouchPoints > 0)) {
     return both(
       listenPointer(element, element, axis, sink),
-      listenPinch(element, sink),
+      listenPinch(element, sink, points),
     );
   }
   return both(
@@ -295,7 +305,7 @@ function listenTouch(
     loop.startReading(read);
   };
   const onEnd = (event: TouchEvent) => {
-    if (!tracking || !touchOf(event, tracking.identifier)) {
+    if (!tracking || !endedTouch(event, tracking.identifier)) {
       return;
     }
     follow(event);
@@ -305,7 +315,7 @@ function listenTouch(
     finish();
   };
   const onCancel = (event: TouchEvent) => {
-    if (!tracking || !touchOf(event, tracking.identifier)) {
+    if (!tracking || !endedTouch(event, tracking.identifier)) {
       return;
     }
     sink.cancel(performance.now());

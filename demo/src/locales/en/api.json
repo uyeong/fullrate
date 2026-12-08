@@ -124,7 +124,7 @@
     "rect": "Element bounds measured at press time, relative to the viewport.",
     "velocity": "Provided on `released` and `cancelled`. Velocity in CSS pixels per second.",
     "lock": "Provided on `released` and `cancelled`. The axis locked under `axis: either`.",
-    "tap": "Provided on `released`. Whether the pointer was released within `tapSlop` without a second pointer touching. On a tap, the element receives a `click`.",
+    "tap": "Provided on `released`. Whether the pointer was released within `tapSlop` without a second pointer touching any element of the group. On a tap, the element receives a `click`.",
     "delta": "Provided on `moved`. All deltas sum to `offset`."
   },
   "frame": {

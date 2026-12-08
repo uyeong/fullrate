@@ -149,8 +149,12 @@ function listenPointer(
 }
 
 // 그룹은 포인터 하나만 받으므로, 핀치는 요소에 닿은 포인터를 따로 모아 잰다.
-function listenPinch(target: HTMLElement, sink: InputSink) {
-  const points = new Map<number, Point>();
+// 한 그룹의 요소들이 points를 함께 쓰면, 두 번째 포인터가 그룹의 다른 요소에 닿아도 두 포인터로 센다.
+function listenPinch(
+  target: HTMLElement,
+  sink: InputSink,
+  points = new Map<number, Point>(),
+) {
   const report = () => {
     const [a, b] = [...points.values()];
     sink.pinch(a && b ? [a, b] : null);

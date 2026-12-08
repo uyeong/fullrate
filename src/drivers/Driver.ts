@@ -71,7 +71,7 @@ interface EventBase {
 /**
  * `moved` fires whenever the pointer position changes, queued in time order. A frame can contain several, and none fire while the pointer is still.
  * `velocity` is in CSS pixels per second. It is close to 0 if the pointer stops before release.
- * `tap` tells whether the pointer was released within `tapSlop` without a second pointer touching. After a drag, the element doesn't receive a `click`; it fires only on a tap.
+ * `tap` tells whether the pointer was released within `tapSlop` without a second pointer touching any element of the group. After a drag, the element doesn't receive a `click`; it fires only on a tap.
  * Only pointer `click` events within 300ms after a drag are blocked. Keyboard-triggered `click` events (`detail` 0) are not.
  * If the release position differs from the last `moved`, a `moved` fires first, so the `offset` of `released` equals the last `moved`.
  * `cancelled` means the browser or another gesture took over the input. It carries the values up to that point.

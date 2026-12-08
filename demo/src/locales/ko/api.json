@@ -124,7 +124,7 @@
     "rect": "누를 때 측정한 요소 영역(뷰포트 기준)",
     "velocity": "`released`, `cancelled`에서 제공. 속도(초당 CSS 픽셀)",
     "lock": "`released`, `cancelled`에서 제공. `axis: either`에서 고정한 축",
-    "tap": "`released`에서 제공. 두 번째 포인터가 닿지 않고 `tapSlop` 안에서 손을 뗐는지 여부. 탭이면 요소에 `click` 발생",
+    "tap": "`released`에서 제공. 그룹의 어느 요소에도 두 번째 포인터가 닿지 않고 `tapSlop` 안에서 손을 뗐는지 여부. 탭이면 요소에 `click` 발생",
     "delta": "`moved`에서 제공. 모두 더하면 `offset`"
   },
   "frame": {

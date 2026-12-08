@@ -686,6 +686,41 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       advance(FRAME_MS);
       expect(find('released')?.tap).toBe(false);
     });
+    it('두 번째 포인터가 같은 그룹의 다른 요소에 닿아도, 첫 누르기는 탭으로 보지 않는다', () => {
+      const home = element();
+      const search = element();
+      const { onFrame, find } = recorder();
+      new Fullrate({ groups: { tabs: { elements: [home, search], onFrame } } });
+      press(home, 100, 50);
+      advance(FRAME_MS);
+      second('down', search, { x: 100, y: 50 }, { x: 300, y: 50 });
+      advance(FRAME_MS);
+      second('up', search, { x: 100, y: 50 }, { x: 300, y: 50 });
+      advance(FRAME_MS);
+      release(home, 100, 50);
+      advance(FRAME_MS);
+      expect(find('released')?.tap).toBe(false);
+    });
+    it('두 번째 포인터를 떼도 첫 포인터는 누른 채로 남아, 이어 끌면 moved를 알린다', () => {
+      const photo = element();
+      const { onFrame, events } = recorder();
+      new Fullrate({
+        groups: { photo: { pinch: true, elements: [photo], onFrame } },
+      });
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      second('up', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      move(photo, 100, 140);
+      advance(FRAME_MS);
+      expect(events().map((event) => event.kind)).not.toContain('released');
+      expect(events().at(-1)).toMatchObject({
+        kind: 'moved',
+        offset: { x: 0, y: 40 },
+      });
+    });
     it('pinch를 켜지 않은 그룹은 두 번째 포인터를 무시하고 pinch가 늘 null이다', () => {
       const photo = element();
       const { onFrame, frames } = recorder();

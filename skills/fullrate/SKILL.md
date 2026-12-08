@@ -247,7 +247,7 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 - When `pinch.id` changes, the drawing module treats it as a new pinch and remembers the image coordinate at `origin` and the scale at that moment. From then on, multiply that scale by `scale` and draw so the remembered image coordinate stays under `center`.
 - Do not drag with `pointer.offset` while pinching, because the second pointer makes the first pointer's distance jump. If a pointer remains after the pinch ends, take the current position minus `pointer.offset` as the new reference point and continue dragging.
 - On release, bring the scale back within the allowed range. Letting users zoom slightly past the range feels like a rubber band.
-- A press that a second pointer touched is never a tap, with or without `pinch`, so it does not conflict with double-tap zoom.
+- A press during which a second pointer touched any element of the group is never a tap, with or without `pinch`, so it does not conflict with double-tap zoom.
 - The 120Hz technique cannot know the distance between two pointers from scroll positions, so it reads touch events instead. As a result, pinch updates 60 times per second on iOS.
 - Trackpad pinches arrive not as pointer input but as `wheel` events with `ctrlKey` set. The app receives and prevents these events, multiplies the scale into a running total, and sends that total with `post()`. Because `post()` keeps only the latest value, sending each step loses steps that arrive in the same frame.
 
