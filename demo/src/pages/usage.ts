@@ -100,7 +100,7 @@ const usage: Page = {
       ${block(METHODS)}
 
       <h2>그리기</h2>
-      <p>캔버스에 그릴 때는 <code>view</code>를 함께 선언합니다. 그리기 모듈은 Apple의 WebKit에서는 워커의 OffscreenCanvas에서, 그 밖에서는 메인 스레드에서 돕니다. 두 곳에서 같은 코드가 돕니다. 워커 파일은 번들러가 찾을 수 있게 앱이 직접 만듭니다.</p>
+      <p>캔버스에 그릴 때는 <code>view</code>를 함께 선언합니다. 그리기 모듈은 Apple의 WebKit에서는 워커의 <code>OffscreenCanvas</code>에서, 그 밖에서는 메인 스레드에서 돕니다. 두 곳에서 같은 코드가 돕니다. 워커 파일은 번들러가 찾을 수 있게 앱이 직접 만듭니다.</p>
       <p>그리기 모듈이 받는 위치는 모두 캔버스 기준입니다. <code>layout</code>은 그룹 요소의 영역을 담습니다. 그래서 앱이 요소 위치를 직접 재어 보내지 않아도 됩니다. 그리기 모듈은 <code>emit()</code>으로 메인 스레드에 값을 보내고, 메인 스레드는 <code>onMessage</code>로 받습니다.</p>
       ${block(VIEW)}
 
