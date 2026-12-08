@@ -159,7 +159,7 @@ const home: Page = {
     const stage = element(
       'div',
       'stage race',
-      `<div class="race-label"><span><i class="legend-ring"></i>기본 방식(rAF와 DOM)</span><span><i class="legend-dot"></i>fullrate</span></div>`,
+      `<div class="race-label"><span><i class="legend-ring"></i>표준 방식(rAF와 DOM)</span><span><i class="legend-dot"></i>fullrate</span></div>`,
     );
     const demoWindow = element(
       'div',
