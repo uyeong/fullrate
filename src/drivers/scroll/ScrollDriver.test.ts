@@ -4,8 +4,10 @@ import { Fullrate } from '../../index';
 import {
   FakeChannel,
   fakeScrolling,
+  fakeTouchScreen,
   overlayOf,
   restoreScrolling,
+  restoreTouchScreen,
   scrollBy,
   touch,
 } from '../../testing/webkit';
@@ -30,6 +32,14 @@ function element() {
   return el;
 }
 
+// 요소 안의 버튼을 만든다. jsdom에는 elementFromPoint가 없으므로, 그 자리에 이 버튼이 있다고 알려 준다.
+function underOverlay(el: HTMLElement) {
+  const button = document.createElement('button');
+  el.prepend(button);
+  document.elementFromPoint = () => button;
+  return button;
+}
+
 function advance(ms: number) {
   vi.advanceTimersByTime(ms);
 }
@@ -52,19 +62,32 @@ function setup(config: FullrateConfig = {}, axis: 'x' | 'y' | 'both' = 'x') {
   });
   const events = (): FullrateEvent[] => frames.flatMap((frame) => frame.events);
   const last = () => events().at(-1);
-  return { fullrate, el, overlay: overlayOf(el), frames, events, last };
+  // 터치가 없는 기기에는 오버레이가 없으므로, 오버레이는 꺼낼 때 찾는다.
+  return {
+    fullrate,
+    el,
+    get overlay() {
+      return overlayOf(el);
+    },
+    frames,
+    events,
+    last,
+  };
 }
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: [...FAKED] });
   vi.stubGlobal('MessageChannel', FakeChannel);
   fakeScrolling();
+  fakeTouchScreen();
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   restoreScrolling();
+  restoreTouchScreen();
+  Reflect.deleteProperty(document, 'elementFromPoint');
   document.body.replaceChildren();
 });
 
@@ -196,8 +219,9 @@ describe('scroll 드라이버: 프레임과 읽기 횟수', () => {
 describe('scroll 드라이버: click과 접근성', () => {
   it('탭이면 오버레이 아래 요소에 click을 넘긴다', () => {
     const { el, overlay } = setup();
+    const button = underOverlay(el);
     const onClick = vi.fn();
-    el.addEventListener('click', onClick);
+    button.addEventListener('click', onClick);
     touch('touchstart', overlay, 100, 50);
     touch('touchend', overlay, 100, 50);
     overlay.click();
@@ -262,5 +286,83 @@ describe('scroll 드라이버: 화면 주사율 유지(boost)', () => {
     advance(FRAME_MS);
     fullrate.destroy();
     expect(pacers()).toHaveLength(0);
+  });
+});
+
+describe('scroll 드라이버: 마우스와 펜', () => {
+  const mouse = (type: string, target: HTMLElement, x: number, y: number) =>
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 7,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: x,
+        clientY: y,
+      }),
+    );
+  it('터치가 없는 기기(macOS Safari)에서는 오버레이 없이 요소에서 마우스 입력을 받는다', () => {
+    restoreTouchScreen();
+    const { el, events } = setup();
+    expect(el.querySelector('[data-fullrate-overlay]')).toBeNull();
+    mouse('pointerdown', el, 100, 50);
+    advance(FRAME_MS);
+    mouse('pointermove', el, 130, 50);
+    advance(FRAME_MS);
+    mouse('pointerup', el, 130, 50);
+    advance(FRAME_MS);
+    expect(events().map((event) => event.kind)).toEqual([
+      'pressed',
+      'moved',
+      'released',
+    ]);
+    expect(events().at(-1)?.offset).toEqual({ x: 30, y: 0 });
+  });
+  it('터치가 없는 기기에서 마우스로 끈 뒤의 click은 요소에 가지 않는다', () => {
+    restoreTouchScreen();
+    const { el } = setup();
+    const onClick = vi.fn();
+    el.addEventListener('click', onClick);
+    mouse('pointerdown', el, 100, 50);
+    advance(FRAME_MS);
+    mouse('pointermove', el, 160, 50);
+    mouse('pointerup', el, 160, 50);
+    el.click();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+  it('터치 화면 기기에서도 오버레이에 온 마우스와 펜 입력을 받는다', () => {
+    const { overlay, events } = setup();
+    mouse('pointerdown', overlay, 100, 50);
+    advance(FRAME_MS);
+    mouse('pointermove', overlay, 130, 50);
+    advance(FRAME_MS);
+    expect(events().at(-1)).toMatchObject({
+      kind: 'moved',
+      offset: { x: 30, y: 0 },
+    });
+  });
+  it('터치의 포인터 이벤트는 터치 이벤트로 받으므로 따로 받지 않는다', () => {
+    const { overlay, events } = setup();
+    overlay.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerType: 'touch',
+        clientX: 100,
+        clientY: 50,
+      }),
+    );
+    advance(FRAME_MS);
+    expect(events()).toEqual([]);
+  });
+  it('터치 화면 기기에서 마우스로 탭하면 오버레이 아래 요소에 click을 넘긴다', () => {
+    const { el, overlay } = setup();
+    const button = underOverlay(el);
+    const onClick = vi.fn();
+    button.addEventListener('click', onClick);
+    mouse('pointerdown', overlay, 100, 50);
+    mouse('pointerup', overlay, 100, 50);
+    overlay.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

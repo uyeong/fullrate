@@ -4,7 +4,9 @@ import { Fullrate } from './index';
 import {
   FakeChannel,
   fakeScrolling,
+  fakeTouchScreen,
   restoreScrolling,
+  restoreTouchScreen,
   scrollBy,
   touch,
 } from './testing/webkit';
@@ -185,10 +187,12 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       vi.stubGlobal('GestureEvent', class {});
       vi.stubGlobal('MessageChannel', FakeChannel);
       fakeScrolling();
+      fakeTouchScreen();
     }
   });
   afterEach(() => {
     restoreScrolling();
+    restoreTouchScreen();
   });
 
   describe('탭 바: 버튼마다 요소를 넣은 그룹', () => {

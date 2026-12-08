@@ -3,6 +3,7 @@ import { FrameClock } from '../../core/clock';
 import { createGroup } from '../../core/group';
 import { calibrate, offsetOf, UNCALIBRATED } from '../../core/tracking';
 import { nextReadAt } from '../../core/vsync';
+import { listenPointer } from '../shared/pointerInput';
 
 import type { ResolvedConfig } from '../../config/config';
 import type { InputSink } from '../../core/group';
@@ -142,7 +143,20 @@ class ScrollDriver implements Driver {
   }
 }
 
+// 터치가 없는 기기(macOS Safari)에는 스크롤 오버레이가 할 일이 없다. 오버레이를 두면 트랙패드 스크롤만 가로채므로, 요소에서 포인터 이벤트를 받는다.
 function listen(
+  loop: ReadLoop,
+  element: HTMLElement,
+  axis: Axis,
+  sink: InputSink,
+) {
+  if (!(navigator.maxTouchPoints > 0)) {
+    return listenPointer(element, element, axis, sink);
+  }
+  return listenTouch(loop, element, axis, sink);
+}
+
+function listenTouch(
   loop: ReadLoop,
   element: HTMLElement,
   axis: Axis,
@@ -258,6 +272,15 @@ function listen(
   overlay.addEventListener('touchcancel', onCancel, { passive: true });
   overlay.addEventListener('scroll', onScroll, { passive: true });
   overlay.addEventListener('click', onClick, true);
+  // 터치 화면 기기에 붙인 마우스와 펜(iPad 트랙패드 등)은 오버레이에서 포인터 이벤트로 받는다.
+  // 오버레이의 스크롤은 터치에 필요하므로 touch-action은 건드리지 않는다. 리스너는 오버레이와 함께 사라진다.
+  listenPointer(overlay, element, axis, sink, {
+    accepts: (event) => event.pointerType !== 'touch',
+    touchAction: false,
+    onRelease: (tap, point) => {
+      pendingClick = tap ? point : false;
+    },
+  });
   return () => {
     loop.stopReading(read);
     overlay.remove();

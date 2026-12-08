@@ -46,6 +46,18 @@ function restoreScrolling() {
   }
 }
 
+// jsdom의 navigator.maxTouchPoints는 0이다. 터치 화면 기기(iPhone, iPad)로 보이게 바꾼다.
+function fakeTouchScreen(points = 5) {
+  Object.defineProperty(navigator, 'maxTouchPoints', {
+    configurable: true,
+    value: points,
+  });
+}
+
+function restoreTouchScreen() {
+  Reflect.deleteProperty(navigator, 'maxTouchPoints');
+}
+
 // MessageChannel은 가짜 타이머가 바꾸지 못한다. 같은 일을 setTimeout(0)으로 하는 가짜로 바꾼다.
 class FakeChannel {
   readonly port1 = { onmessage: null as (() => void) | null, close() {} };
@@ -89,8 +101,10 @@ function scrollBy(overlay: HTMLElement, dx: number, dy: number) {
 export {
   FakeChannel,
   fakeScrolling,
+  fakeTouchScreen,
   overlayOf,
   restoreScrolling,
+  restoreTouchScreen,
   scrollBy,
   touch,
 };

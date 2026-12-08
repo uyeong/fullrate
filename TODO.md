@@ -63,16 +63,17 @@
 - [x] 터치 슬롭과 끝단 바운스 보정: offset을 `PointerDriver`와 같은 값으로 맞춤
 - [x] 탭이면 원래 요소에 click 전달
 - [x] 명세 테스트: 소수 단위 offset, 터치 슬롭과 끝단 바운스 보정, README 설정표의 `displayHz`, `samplesPerFrame`, `leadMs`, `boost`
-- [ ] macOS Safari의 마우스와 트랙패드 입력: 지금은 터치만 받음. 통합 단계에서 `PointerDriver`의 포인터 입력을 함께 쓰는 방법 결정
+- [x] macOS Safari의 마우스와 트랙패드 입력: 터치가 없는 기기는 오버레이 없이 요소에서 포인터 입력을 받음. 터치 화면 기기의 마우스와 펜은 오버레이에서 받음. 포인터 입력은 `src/drivers/shared`로 옮겨 함께 씀
 - [x] 워커 `OffscreenCanvas` 그리기, Safari 16.4 미만은 메인 스레드로 대체
 - [x] `scroll` 드라이버 명세 테스트: 가짜 스크롤로 파사드에서 검증(`ScrollDriver.test.ts`). 읽기 시각 계산은 `src/core/vsync.test.ts`로 직접 테스트
 - [x] 파사드 테스트(`Fullrate.test.ts`)를 `scroll` 드라이버로도 실행(3. 통합)
 - [ ] ProMotion 화면의 iPhone에서 읽기 횟수와 그리기 횟수 확인
+- [ ] 기기 확인: macOS Safari에서 마우스 입력과 120Hz 프레임, iPad 트랙패드 입력
 
 ## 3. 통합 (현재 에이전트)
 
 - [x] 두 드라이버 대조: 같은 입력에 같은 이벤트를 내는지 확인
-- [ ] 두 드라이버에 겹친 코드를 `src/core`로 이동
+- [x] 두 드라이버에 겹친 코드를 `src/core`로 이동(DOM 코드인 포인터 입력은 `src/drivers/shared`로)
 - [x] `Fullrate.test.ts`를 두 드라이버에 모두 실행(가능한 범위)
 - [ ] 명세 커버리지 100% 확인: `Driver.ts` 주석과 README 설정표의 약속마다 테스트가 있는지 대조
 - [ ] 코드 커버리지 70% 확인
