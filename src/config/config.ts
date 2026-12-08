@@ -77,7 +77,7 @@ function shown(value: unknown): string {
   if (typeof Element !== 'undefined' && value instanceof Element) {
     return `<${value.tagName.toLowerCase()}>`;
   }
-  // 요소를 담은 목록은 JSON으로 보이면 {"0":{}}처럼 알아보기 어려우므로, 종류와 길이만 보여 준다.
+  // 요소를 담은 목록을 JSON으로 바꾸면 {"0":{}}처럼 보여 알아보기 어렵다. 그래서 종류와 길이만 보여 준다.
   if (
     typeof value === 'object' &&
     value !== null &&

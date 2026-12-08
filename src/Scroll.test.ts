@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Fullrate } from './index';
+import { destroyCreated, Fullrate } from './testing/fullrate';
 import { FakeChannel, fakeScrolling, restoreScrolling } from './testing/webkit';
 
 import type { DriverKind, ScrollFrame } from './index';
@@ -51,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  destroyCreated();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   restoreScrolling();

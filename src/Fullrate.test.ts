@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Fullrate } from './index';
+import { destroyCreated, Fullrate } from './testing/fullrate';
 import {
   FakeChannel,
   fakeScrolling,
@@ -194,6 +194,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  destroyCreated();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   held.clear();

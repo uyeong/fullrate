@@ -188,7 +188,7 @@
     "destroyed": "없앤 `Fullrate`, 또는 뺀 그룹이나 스크롤 영역의 메서드를 호출함",
     "notCloneable": "`post()`, `view.data`, `emit()`에 구조화 복제할 수 없는 값(함수, DOM 요소 등)을 넘김",
     "notBoolean": "`boost`나 `pinch`가 boolean이 아니거나, `elements`가 배열이 아님(`NodeList`는 `Array.from()`으로 바꿈)",
-    "notObject": "설정 전체, `groups`, `scrolls`, `history`, 그룹이나 스크롤 영역의 설정, `configure()`의 인자, `view`가 `null` 같은 객체가 아닌 값(`view: null`은 `setView(null)`처럼 그리지 않는다는 뜻)",
+    "notObject": "설정 전체, `groups`, `scrolls`, `history`, 그룹이나 스크롤 영역의 설정, `configure()`의 인자, `view`가 `null` 같은 객체가 아닌 값(단, `view: null`은 `setView(null)`처럼 그리지 않는다는 뜻으로 받음)",
     "notFunction": "`onFrame`, `view.load`, `view.worker`, `view.onMessage`가 함수가 아님",
     "badId": "요소의 `id`가 문자열이나 유한한 수가 아니거나, 그룹이나 스크롤 영역 이름이 문자열이 아님"
   }

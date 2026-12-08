@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defineView, Fullrate, serveView } from '../index';
+import { defineView, serveView } from '../index';
+import { destroyCreated, Fullrate } from '../testing/fullrate';
 import { fakeScrolling, restoreScrolling } from '../testing/webkit';
 
 import type { ViewConfig, ViewContext, ViewFrame, ViewSpec } from '../index';
@@ -187,6 +188,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  destroyCreated();
   observers.length = 0;
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -863,7 +865,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
     expect(create).toThrow(TypeError);
     expect(create).toThrow(message);
   });
-  it('setView에 null이 아닌 객체가 아닌 값을 넘기면 TypeError로 알리고, 그리던 대상은 그대로 그린다', async () => {
+  it('setView에 null 말고 객체가 아닌 값을 넘기면 TypeError로 알리고, 그리던 대상은 그대로 그린다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const fullrate = new Fullrate({
       view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
@@ -1037,7 +1039,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
       'load가 frame이 없는 객체를 돌려주면',
       () => Promise.resolve({ setup: () => null }),
     ],
-  ])('%s load가 잘못됐다고 콘솔 오류로 알린다', async (_, load) => {
+  ])('%s 무엇이 잘못됐는지 콘솔 오류로 알린다', async (_, load) => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     new Fullrate({ view: { canvas: canvas(), load: load as never } });
     await advance(FRAME_MS);

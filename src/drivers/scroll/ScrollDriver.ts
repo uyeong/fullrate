@@ -140,7 +140,7 @@ class ScrollDriver implements Driver {
   #config: ResolvedConfig | null = null;
   #loop: ReadLoop | null = null;
   #clock: FrameClock | null = null;
-  // 이 드라이버의 요소를 누르고 있는 손가락이다. 다른 그룹에 하나씩 둔 두 손가락의 확대 제스처도 막는 데 쓴다.
+  // 이 드라이버의 요소를 누르고 있는 손가락이다. 이 손가락이 있으면 다른 그룹에 하나씩 둔 두 손가락의 확대 제스처도 막는다.
   readonly #touching = new Set<number>();
   readonly #onGesture = (event: Event) => {
     if (this.#touching.size > 0) {
@@ -159,7 +159,7 @@ class ScrollDriver implements Driver {
     this.#config = config;
     this.#loop = new ReadLoop(config, nextReadAt);
     this.#clock = new FrameClock(this.#loop);
-    // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다. 손가락이 서로 다른 요소에 있으면 제스처는 요소 밖에서 시작한다.
+    // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다. 손가락이 서로 다른 요소에 있으면 제스처 이벤트가 요소로 오지 않을 수 있어 문서에서 듣는다.
     document.addEventListener('gesturestart', this.#onGesture);
     document.addEventListener('gesturechange', this.#onGesture);
   }
@@ -210,7 +210,7 @@ function listen(
 }
 
 // pointer 드라이버가 touch-action으로 막는 것과 같게, pinch 설정과 상관없이 막는다.
-// 다른 요소의 손가락까지 세어 touchmove를 막으면 그 요소의 스크롤도 멈추므로, 그때는 제스처 이벤트만 막는다.
+// touchmove를 막으면 이 요소의 스크롤도 멈춘다. 그래서 다른 요소의 손가락까지 세어 touchmove를 막지 않고, 그 경우는 제스처 이벤트만 막는다.
 function blockZoom(element: HTMLElement, touching: Set<number>) {
   const owned = new Set<number>();
   const onStart = (event: TouchEvent) => {
@@ -343,8 +343,8 @@ function listenTouch(
     tracking.x = calibrate(tracking.x, tracking.touch.x, delta.x, edge.x);
     tracking.y = calibrate(tracking.y, tracking.touch.y, delta.y, edge.y);
   };
-  // iOS는 요소를 감싼 페이지가 스크롤을 가져가도 touchcancel을 보내지 않는다. 그래서 손가락이 움직인 뒤에 감싼 영역이 스크롤되면,
-  // pointer 드라이버가 받는 pointercancel처럼 취소한다. 손가락이 움직이기 전의 스크롤은 누르기 전 관성의 끝일 수 있어 넘긴다.
+  // 헤드리스 Chrome의 터치 흉내에서는 요소를 감싼 페이지가 스크롤을 가져가도 touchcancel이 오지 않았다. 그래서 손가락이 움직인 뒤에
+  // 감싼 영역이 스크롤되면, pointer 드라이버가 받는 pointercancel처럼 취소한다. 손가락이 움직이기 전의 스크롤은 누르기 전 관성의 끝일 수 있어 넘긴다.
   const onPageScroll = (event: Event) => {
     const { target } = event;
     const encloses =
