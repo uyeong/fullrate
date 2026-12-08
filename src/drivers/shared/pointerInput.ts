@@ -208,12 +208,13 @@ function listenPinch(
   };
 }
 
-function both(first: () => void, second: () => void) {
+function all(...cleanups: (() => void)[]) {
   return () => {
-    first();
-    second();
+    for (const cleanup of cleanups) {
+      cleanup();
+    }
   };
 }
 
-export { both, listenPinch, listenPointer };
+export { all, listenPinch, listenPointer };
 export type { PointerInputOptions };

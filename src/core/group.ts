@@ -111,28 +111,32 @@ function isList(value: unknown) {
   );
 }
 
-function entryOf(entry: ElementEntry, where: string) {
+function entryOf(entry: ElementEntry, where: string): ElementConfig {
   const given: unknown = entry;
   if (isList(given)) {
     throw new TypeError(
       `Add elements to ${where} one element at a time: ${shown(given)}`,
     );
   }
-  const element =
-    typeof given === 'object' && given !== null && !(given instanceof Element)
-      ? (given as ElementConfig).element
-      : given;
-  assertInstance(element, HTMLElement, 'an element', where);
-  if (!(given instanceof HTMLElement)) {
-    warnUnknown(
-      given as object,
-      ['element', 'id', 'axis'],
-      `an element of ${where}`,
+  if (typeof given !== 'object' || given === null || given instanceof Element) {
+    assertInstance(given, HTMLElement, 'an element', where);
+    return { element: given as HTMLElement };
+  }
+  const config = given as ElementConfig;
+  assertInstance(config.element, HTMLElement, 'an element', where);
+  warnUnknown(config, ['element', 'id', 'axis'], `an element of ${where}`);
+  return config;
+}
+
+function assertId(id: unknown, where: string) {
+  if (
+    typeof id !== 'string' &&
+    (typeof id !== 'number' || !Number.isFinite(id))
+  ) {
+    throw new TypeError(
+      `id of ${where} must be a string or a finite number: ${shown(id)}`,
     );
   }
-  return given instanceof HTMLElement
-    ? { element: given }
-    : (given as ElementConfig);
 }
 
 const AXES: readonly Axis[] = ['x', 'y', 'both', 'either'];
@@ -271,9 +275,11 @@ function createGroup({
     stale.clear();
     return ended;
   };
-  const sinkFor = (member: () => Member): InputSink => ({
+  // 멤버를 만들 때 싱크도 함께 만들므로, 싱크는 멤버를 요소로 찾는다.
+  const sinkFor = (element: HTMLElement): InputSink => ({
     press(press) {
-      if (active) {
+      const member = members.get(element);
+      if (active || !member) {
         return false;
       }
       const history = new SampleHistory(
@@ -282,8 +288,8 @@ function createGroup({
       );
       history.push(press);
       active = {
-        member: member(),
-        axis: axisOf(member()),
+        member,
+        axis: axisOf(member),
         slop: config.tapSlop,
         origin: press,
         point: { x: press.x, y: press.y },
@@ -305,14 +311,14 @@ function createGroup({
       return true;
     },
     move(sample) {
-      if (active?.member !== member()) {
+      if (active?.member.element !== element) {
         return;
       }
       follow(active, sample);
       queue.push(moved(active, sample.at));
     },
     release(sample) {
-      if (active?.member !== member()) {
+      if (active?.member.element !== element) {
         return null;
       }
       if (sample.x !== active.point.x || sample.y !== active.point.y) {
@@ -324,7 +330,7 @@ function createGroup({
       return { tap };
     },
     cancel(at) {
-      if (active?.member !== member()) {
+      if (active?.member.element !== element) {
         return;
       }
       queue.push({ kind: 'cancelled', ...end(active, at) });
@@ -360,14 +366,7 @@ function createGroup({
       assertAlive();
       const { element, id = added, axis } = entryOf(entry, where);
       checkedAxis(axis);
-      if (
-        typeof id !== 'string' &&
-        (typeof id !== 'number' || !Number.isFinite(id))
-      ) {
-        throw new TypeError(
-          `id of ${where} must be a string or a finite number: ${shown(id)}`,
-        );
-      }
+      assertId(id, where);
       if (members.has(element)) {
         throw new Error('Element is already in the group.');
       }
@@ -399,7 +398,7 @@ function createGroup({
         element,
         id,
         axis,
-        sink: sinkFor(() => member),
+        sink: sinkFor(element),
         unlisten: () => {},
       };
       added += 1;

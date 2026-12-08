@@ -68,8 +68,9 @@ class Fullrate<Data = unknown, Message = unknown> {
     }
     this.driver = chooseDriver(readEnvironment(), this.#config.driver);
     this.#impl =
-      this.driver === 'scroll' ? new ScrollDriver() : new PointerDriver();
-    this.#impl.init(this.#config);
+      this.driver === 'scroll'
+        ? new ScrollDriver(this.#config)
+        : new PointerDriver(this.#config);
     try {
       for (const [name, group] of Object.entries(groups)) {
         this.addGroup(name, group);

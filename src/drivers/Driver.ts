@@ -1,4 +1,4 @@
-import type { DriverKind, ResolvedConfig } from '../config/config';
+import type { DriverKind } from '../config/config';
 import type { FrameClock } from '../core/clock';
 
 /** `'either'` locks to whichever axis moved more when the pointer first moves past `tapSlop`. The page doesn't scroll on the element on either axis; for UI inside a vertically scrolling page, use `'x'`. */
@@ -243,12 +243,11 @@ interface GroupHandle extends ControllerGroup {
 }
 
 // 사용자 코드는 Fullrate를 거쳐서만 쓴다.
-// init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 쓸 때마다 읽는다.
+// 생성자가 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 쓸 때마다 읽는다.
 interface Driver {
   readonly kind: DriverKind;
-  // 그룹과 그리기가 함께 쓴다. init 뒤에 읽는다.
+  // 그룹과 그리기가 함께 쓴다.
   readonly clock: FrameClock;
-  init(config: ResolvedConfig): void;
   group(config: GroupConfig, name: string): GroupHandle;
   destroy(): void;
 }

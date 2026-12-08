@@ -291,7 +291,6 @@ class ViewHost {
   readonly #canvas: HTMLCanvasElement;
   readonly #watched = new Map<string, Watched>();
   readonly #scrolls = new Map<string, WatchedScroll>();
-  readonly #observers: ResizeObserver[] = [];
   readonly #onMessage: ((message: unknown) => void) | undefined;
   #renderer: Renderer | null = null;
   #data: unknown;
@@ -302,6 +301,7 @@ class ViewHost {
   #queued = false;
   #destroyed = false;
   #unsubscribe: (() => void) | null = null;
+  #canvasObserver: ResizeObserver | null = null;
   #layoutObserver: ResizeObserver | null = null;
   #observed = new Set<Element>();
 
@@ -405,9 +405,8 @@ class ViewHost {
 
   destroy() {
     this.#destroyed = true;
-    for (const observer of this.#observers) {
-      observer.disconnect();
-    }
+    this.#canvasObserver?.disconnect();
+    this.#layoutObserver?.disconnect();
     window.removeEventListener('scroll', this.#stale, { capture: true });
     window.removeEventListener('resize', this.#invalidate);
     for (const { stop } of [
@@ -444,7 +443,7 @@ class ViewHost {
     if (typeof ResizeObserver !== 'function') {
       return;
     }
-    const observer = new ResizeObserver(() => {
+    this.#canvasObserver = new ResizeObserver(() => {
       const size = measure(canvas);
       this.#measured = false;
       if (!this.#renderer || sameSize(size, this.#renderer.size)) {
@@ -454,8 +453,7 @@ class ViewHost {
       this.#request();
     });
     this.#layoutObserver = new ResizeObserver(this.#invalidate);
-    observer.observe(canvas);
-    this.#observers.push(observer, this.#layoutObserver);
+    this.#canvasObserver.observe(canvas);
   }
 
   #measure() {
@@ -530,12 +528,11 @@ class ViewHost {
     if (this.#destroyed) {
       return;
     }
-    if (value && !this.#unsubscribe) {
-      this.#unsubscribe = this.#clock.subscribe(() => this.#request());
-    }
     if (!value) {
       this.#unsubscribe?.();
       this.#unsubscribe = null;
+    } else if (!this.#unsubscribe) {
+      this.#unsubscribe = this.#clock.subscribe(() => this.#request());
     }
   }
 }

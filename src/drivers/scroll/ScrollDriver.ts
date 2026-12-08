@@ -3,7 +3,7 @@ import { FrameClock } from '../../core/clock';
 import { createGroup } from '../../core/group';
 import { calibrate, offsetOf, UNCALIBRATED } from '../../core/tracking';
 import { nextReadAt } from '../../core/vsync';
-import { both, listenPinch, listenPointer } from '../shared/pointerInput';
+import { all, listenPinch, listenPointer } from '../shared/pointerInput';
 
 import type { ResolvedConfig } from '../../config/config';
 import type { InputSink } from '../../core/group';
@@ -137,9 +137,9 @@ function touchOf(event: TouchEvent, identifier: number) {
 
 class ScrollDriver implements Driver {
   readonly kind = 'scroll';
-  #config: ResolvedConfig | null = null;
-  #loop: ReadLoop | null = null;
-  #clock: FrameClock | null = null;
+  readonly clock: FrameClock;
+  readonly #config: ResolvedConfig;
+  readonly #loop: ReadLoop;
   // 이 드라이버의 요소를 누르고 있는 손가락이다. 이 손가락이 있으면 다른 그룹에 하나씩 둔 두 손가락의 확대 제스처도 막는다.
   readonly #touching = new Set<number>();
   readonly #onGesture = (event: Event) => {
@@ -148,32 +148,22 @@ class ScrollDriver implements Driver {
     }
   };
 
-  get clock() {
-    if (!this.#clock) {
-      throw new Error('init() must be called first.');
-    }
-    return this.#clock;
-  }
-
-  init(config: ResolvedConfig) {
+  constructor(config: ResolvedConfig) {
     this.#config = config;
     this.#loop = new ReadLoop(config, nextReadAt);
-    this.#clock = new FrameClock(this.#loop);
+    this.clock = new FrameClock(this.#loop);
     // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다. 손가락이 서로 다른 요소에 있으면 제스처 이벤트가 요소로 오지 않을 수 있어 문서에서 듣는다.
     document.addEventListener('gesturestart', this.#onGesture);
     document.addEventListener('gesturechange', this.#onGesture);
   }
 
   group(group: GroupConfig, name: string): GroupHandle {
-    if (!this.#config || !this.#loop || !this.#clock) {
-      throw new Error('init() must be called first.');
-    }
     const loop = this.#loop;
     const touching = this.#touching;
     const points = new Map<number, Point>();
     return createGroup({
       config: this.#config,
-      clock: this.#clock,
+      clock: this.clock,
       listen: (element, axis, sink) =>
         listen(loop, element, axis, sink, points, touching),
       group,
@@ -182,7 +172,7 @@ class ScrollDriver implements Driver {
   }
 
   destroy() {
-    this.#loop?.destroy();
+    this.#loop.destroy();
     document.removeEventListener('gesturestart', this.#onGesture);
     document.removeEventListener('gesturechange', this.#onGesture);
   }
@@ -198,37 +188,57 @@ function listen(
   touching: Set<number>,
 ) {
   if (!(navigator.maxTouchPoints > 0)) {
-    return both(
+    return all(
       listenPointer(element, element, axis, sink),
       listenPinch(element, sink, points),
     );
   }
-  return both(
-    both(listenTouch(loop, element, axis, sink), blockZoom(element, touching)),
-    listenTouchPinch(element, sink, points),
+  return all(
+    listenTouch(loop, element, axis, sink),
+    listenFingers(element, sink, points, touching),
   );
 }
 
-// pointer 드라이버가 touch-action으로 막는 것과 같게, pinch 설정과 상관없이 막는다.
-// touchmove를 막으면 이 요소의 스크롤도 멈춘다. 그래서 다른 요소의 손가락까지 세어 touchmove를 막지 않고, 그 경우는 제스처 이벤트만 막는다.
-function blockZoom(element: HTMLElement, touching: Set<number>) {
+// 스크롤 위치로는 두 손가락 사이 거리를 알 수 없어, 핀치는 터치 이벤트로 잰다. iOS는 터치 이벤트를 1초에 60번 보낸다.
+// 확대는 pinch 설정과 상관없이 막는다. touchmove를 막으면 이 요소의 스크롤도 멈추므로 이 요소의 손가락만 세고,
+// 여러 요소에 걸친 확대는 드라이버가 문서의 제스처 이벤트로 막는다. points는 그룹이, touching은 드라이버가 함께 쓴다.
+function listenFingers(
+  element: HTMLElement,
+  sink: InputSink,
+  points: Map<number, Point>,
+  touching: Set<number>,
+) {
   const owned = new Set<number>();
+  const report = () => {
+    const [a, b] = [...points.values()];
+    sink.pinch(a && b ? [a, b] : null);
+  };
   const onStart = (event: TouchEvent) => {
     for (const touch of touchesOn(element, event.changedTouches)) {
       owned.add(touch.identifier);
       touching.add(touch.identifier);
+      points.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
     }
+    report();
   };
   const onMove = (event: TouchEvent) => {
     if (touchesOn(element, event.touches).length > 1) {
       event.preventDefault();
     }
+    for (const touch of Array.from(event.touches)) {
+      if (points.has(touch.identifier)) {
+        points.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+      }
+    }
+    report();
   };
   const onEnd = (event: TouchEvent) => {
     for (const touch of Array.from(event.changedTouches)) {
       owned.delete(touch.identifier);
       touching.delete(touch.identifier);
+      points.delete(touch.identifier);
     }
+    report();
   };
   element.addEventListener('touchstart', onStart, { passive: true });
   element.addEventListener('touchmove', onMove, { passive: false });
@@ -241,61 +251,9 @@ function blockZoom(element: HTMLElement, touching: Set<number>) {
     element.removeEventListener('touchcancel', onEnd);
     for (const id of owned) {
       touching.delete(id);
-    }
-  };
-}
-
-// 스크롤 위치로는 두 손가락 사이의 거리를 알 수 없으므로, 핀치는 터치 이벤트로 읽는다. iOS는 터치 이벤트를 1초에 60번 보낸다.
-// 오버레이의 이벤트가 요소로 올라오므로 요소에서 듣는다. points는 그룹의 요소들이 함께 쓴다.
-function listenTouchPinch(
-  element: HTMLElement,
-  sink: InputSink,
-  points: Map<number, Point>,
-) {
-  const owned = new Set<number>();
-  const report = () => {
-    const [a, b] = [...points.values()];
-    sink.pinch(a && b ? [a, b] : null);
-  };
-  const onStart = (event: TouchEvent) => {
-    for (const touch of touchesOn(element, event.changedTouches)) {
-      owned.add(touch.identifier);
-      points.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
-    }
-    report();
-  };
-  const onMove = (event: TouchEvent) => {
-    for (const touch of Array.from(event.touches)) {
-      if (points.has(touch.identifier)) {
-        points.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
-      }
-    }
-    report();
-  };
-  const onEnd = (event: TouchEvent) => {
-    for (const touch of Array.from(event.changedTouches)) {
-      owned.delete(touch.identifier);
-      points.delete(touch.identifier);
-    }
-    report();
-  };
-  const listeners = [
-    ['touchstart', onStart],
-    ['touchmove', onMove],
-    ['touchend', onEnd],
-    ['touchcancel', onEnd],
-  ] as const;
-  for (const [type, listener] of listeners) {
-    element.addEventListener(type, listener, { passive: true });
-  }
-  return () => {
-    for (const [type, listener] of listeners) {
-      element.removeEventListener(type, listener);
+      points.delete(id);
     }
     if (owned.size > 0) {
-      for (const id of owned) {
-        points.delete(id);
-      }
       report();
     }
   };
@@ -309,6 +267,7 @@ function listenTouch(
 ) {
   const dpr = window.devicePixelRatio || 1;
   const overlay = createOverlay(axis, dpr);
+  const { overflowX, overflowY } = overlay.style;
   const position = element.style.position;
   const isolation = element.style.isolation;
   let tracking: Tracking | null = null;
@@ -356,9 +315,7 @@ function listenTouch(
     if (tracking.touch.x === 0 && tracking.touch.y === 0) {
       return;
     }
-    sink.cancel(performance.now());
-    pendingClick = false;
-    finish();
+    abort();
   };
   const finish = () => {
     tracking = null;
@@ -368,9 +325,14 @@ function listenTouch(
     overlay.style.overflow = 'hidden';
     requestAnimationFrame(() => {
       center(overlay, dpr);
-      overlay.style.overflowX = axis !== 'y' ? 'scroll' : 'hidden';
-      overlay.style.overflowY = axis !== 'x' ? 'scroll' : 'hidden';
+      overlay.style.overflowX = overflowX;
+      overlay.style.overflowY = overflowY;
     });
+  };
+  const abort = () => {
+    sink.cancel(performance.now());
+    pendingClick = false;
+    finish();
   };
   const onStart = (event: TouchEvent) => {
     const touch = event.changedTouches[0];
@@ -413,12 +375,9 @@ function listenTouch(
     finish();
   };
   const onCancel = (event: TouchEvent) => {
-    if (!tracking || !endedTouch(event, tracking.identifier)) {
-      return;
+    if (tracking && endedTouch(event, tracking.identifier)) {
+      abort();
     }
-    sink.cancel(performance.now());
-    pendingClick = false;
-    finish();
   };
   const onClick = (event: MouseEvent) => {
     const target = pendingClick;

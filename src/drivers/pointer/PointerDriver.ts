@@ -1,6 +1,6 @@
 import { FrameClock } from '../../core/clock';
 import { createGroup } from '../../core/group';
-import { both, listenPinch, listenPointer } from '../shared/pointerInput';
+import { all, listenPinch, listenPointer } from '../shared/pointerInput';
 
 import type { ResolvedConfig } from '../../config/config';
 import type { Driver, GroupConfig, GroupHandle, Point } from '../Driver';
@@ -16,27 +16,20 @@ const scheduler = {
 
 class PointerDriver implements Driver {
   readonly kind = 'pointer';
-  #config: ResolvedConfig | null = null;
-  readonly #clock = new FrameClock(scheduler);
+  readonly clock = new FrameClock(scheduler);
+  readonly #config: ResolvedConfig;
 
-  get clock() {
-    return this.#clock;
-  }
-
-  init(config: ResolvedConfig) {
+  constructor(config: ResolvedConfig) {
     this.#config = config;
   }
 
   group(group: GroupConfig, name: string): GroupHandle {
-    if (!this.#config) {
-      throw new Error('init() must be called first.');
-    }
     const points = new Map<number, Point>();
     return createGroup({
       config: this.#config,
-      clock: this.#clock,
+      clock: this.clock,
       listen: (element, axis, sink) =>
-        both(
+        all(
           listenPointer(element, element, axis, sink),
           listenPinch(element, sink, points),
         ),
