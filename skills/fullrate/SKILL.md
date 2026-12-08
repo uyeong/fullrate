@@ -7,7 +7,7 @@ description: iOS Safari와 WKWebView처럼 렌더링을 60FPS로 묶는 Apple의
 
 fullrate는 손가락 입력과 캔버스 그리기를 기기의 화면 주사율 그대로 처리하는 모듈이다. Apple의 WebKit은 rAF와 렌더링 업데이트를 1초에 60번으로 묶는다. fullrate는 이 환경에서 투명한 스크롤 영역으로 입력을 1초에 최대 120번 읽고, 워커의 `OffscreenCanvas`로 그린다. 다른 브라우저에서는 포인터 이벤트와 rAF를 그대로 쓴다. 코드는 환경과 상관없이 하나다.
 
-이 문서의 경로는 설치한 패키지(`node_modules/fullrate`) 기준이다. 공개 API의 약속은 [타입 선언](../../dist/types/index.d.ts)의 주석에, 설정표는 [README](../../README.md)에 있다. README가 가리키는 `src`, `demo`, 테스트 파일은 저장소에만 있고 패키지에는 없다.
+이 문서의 경로는 설치한 패키지(`node_modules/fullrate`) 기준이다. 공개 API의 약속은 [타입 선언](../../dist/types/index.d.ts)의 주석에 있고, 설정과 메서드는 이 문서의 [API 요약](#api-요약)에 모았다. [README](../../README.md)가 가리키는 `CLAUDE.md`, `TODO.md`, 데모는 저장소에만 있고 패키지에는 없다.
 
 ## 언제 쓰는가
 
@@ -134,6 +134,7 @@ serveView(view);
 - `frames`는 그룹 이름을 키로 모든 그룹을 늘 담는다. 입력이 없는 프레임에는 `events`가 비고 `pointer`는 마지막 값이다.
 - `layout[group][id]`는 그룹 요소의 영역이다. 요소 크기가 바뀌거나, 화면이 스크롤되거나, 누를 때 다시 잰다. 그래서 요소 위치를 직접 재어 `post()`하지 않는다.
 - 그리기 모듈이 받는 위치(`point`, `rect`, `layout`)는 모두 캔버스 기준이다. 캔버스를 무대 전체에 겹쳐 두면 계산이 단순하다.
+- 그리기 모듈은 만들자마자 한 번 그린다. `onFrame` 안에서 `post()`한 값은 같은 프레임의 그리기에 함께 들어간다.
 - 시각은 `ViewFrame.now`를 쓴다. 워커의 `performance.now()`는 기준이 메인 스레드와 다르다.
 - `post()`와 `view.data`는 그리기 모듈의 `Data` 타입으로 검사한다. 보낼 때 복제하므로 구조화 복제할 수 있는 값만 보낸다.
 - 그리기 모듈에서 메인 스레드로 값을 보낼 때는 `setup`이 받은 `emit()`을 쓰고, 메인 스레드는 `view.onMessage`로 받는다.
@@ -157,6 +158,52 @@ serveView(view);
 - 판정에 필요한 크기는 이벤트의 `rect`로 계산한다. 그리기 모듈과 같은 식을 써야 하면 그 식을 별도 파일(예: `tabs.rules.ts`)에 두고 두 쪽이 가져온다. 메인 스레드 파일이 그리기 모듈을 직접 가져오면, 따로 가져와야 할 그리기 모듈이 메인 번들에 들어간다.
 - 두 쪽의 좌표 기준은 다르다. 메인 스레드는 `event.point`와 `event.rect`(뷰포트 기준)를, 그리기 모듈은 `pointer.point`와 `layout`(캔버스 기준)을 쓴다. 그래서 함께 쓰는 식은 영역과 위치를 같은 기준으로 받게 만든다. `offset`과 `delta`는 거리라서 기준과 상관없다.
 - 움직임이 결과를 정하는 UI(휠 피커처럼 관성으로 멈춘 자리가 값이 되는 UI)는 움직임과 판정을 모두 그리기 모듈에 두고, 정해진 값만 `emit()`한다. 메인 스레드는 그 값으로 글자와 `aria-valuenow`만 바꾼다.
+
+## API 요약
+
+전체 타입은 [타입 선언](../../dist/types/index.d.ts)에 있다. 패키지가 내보내는 값은 `Fullrate`, `defineView`, `serveView` 셋이고, 나머지는 타입이다.
+
+### 설정(`new Fullrate(config)`)
+
+| 이름              | 기본값                                   | 뜻                                                                                          |
+| ----------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `driver`          | `'auto'`                                 | `'scroll'`(Apple의 WebKit) 또는 `'pointer'`. 실행 중 변경 불가. 고른 값은 `fullrate.driver` |
+| `tapSlop`         | `10`                                     | 탭으로 보는 거리(CSS 픽셀). `axis: 'either'`의 축 잠금 거리                                 |
+| `idleMs`          | `400`                                    | 손을 뗀 뒤 프레임을 더 보내는 시간(ms)                                                      |
+| `displayHz`       | `120`                                    | 목표 주사율(`scroll` 드라이버의 읽기 간격)                                                  |
+| `samplesPerFrame` | `2`                                      | 한 프레임에 읽는 횟수(`scroll` 드라이버)                                                    |
+| `leadMs`          | `1`                                      | vsync보다 먼저 읽는 여유(ms, `scroll` 드라이버)                                             |
+| `boost`           | `true`                                   | 누르는 동안 주사율을 120Hz로 유지하는 숨긴 스크롤(`scroll` 드라이버)                        |
+| `history`         | `{ capacity: 32, velocityWindowMs: 80 }` | 속도 계산의 샘플 수와 시간 범위                                                             |
+| `groups`          | `{}`                                     | 이름마다 `{ axis, elements, onFrame }`. `axis` 기본값 `'both'`                              |
+| `scrolls`         | `{}`                                     | 이름마다 `{ element, onFrame }`                                                             |
+| `view`            | 없음                                     | `{ canvas, load, worker?, onMessage?, data? }`                                              |
+
+`elements`의 항목은 요소 그대로 또는 `{ element, id?, axis? }`다. `id`를 주지 않으면 넣은 순서(0부터)를 쓴다.
+
+### 메서드
+
+| 메서드                                                                | 하는 일                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------- |
+| `group(name)`                                                         | 그룹 찾기. 돌려받은 그룹으로 아래 그룹 메서드를 부른다  |
+| `addGroup(name, groupConfig)`                                         | 그룹 더하기. `groupConfig`는 `groups[name]`과 같은 모양 |
+| `removeGroup(name)`                                                   | 그룹 없애기                                             |
+| `scroll(name)`, `addScroll(name, scrollConfig)`, `removeScroll(name)` | 스크롤 영역 찾기, 더하기, 없애기                        |
+| `configure(settings)`                                                 | 설정 바꾸기. 판정 값은 다음 누르기부터                  |
+| `setView(viewConfig \| null)`                                         | 그리기 대상 정하기, 바꾸기, 끄기                        |
+| `post(data)`                                                          | 그리기 모듈에 앱 상태 보내기. 보낼 때 복제              |
+| `destroy()`                                                           | 모두 정리. 화면을 떠날 때 부른다                        |
+| 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`         |
+| 그룹의 `configure({ axis })`                                          | 축 바꾸기. 다음 누르기부터                              |
+| 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 돌려받은 함수로 그만 받기                |
+
+### 오류
+
+잘못된 요청은 조용히 무시하지 않고 오류를 던진다.
+
+- `RangeError`: 설정 값이 범위를 벗어남(0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, 음수 `tapSlop`, `leadMs`)
+- `TypeError`: `configure()`에 `driver`를 넣음, 자식을 그리지 않는 요소를 그룹에 넣음
+- `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 부름
 
 ## 사용처별 구현
 
