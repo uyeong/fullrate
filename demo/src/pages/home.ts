@@ -116,19 +116,19 @@ function race(stage: HTMLElement, driver: Mode, onFrame: () => void) {
 
 const FEATURES = [
   [
-    'input',
-    '손가락을 120Hz로 따라간다',
-    '끄는 동안 위치와 움직인 거리, 속도를 화면이 바뀔 때마다 받는다. 탭과 끌기는 fullrate가 가려 주고, 끌고 난 뒤 따라오는 click도 막는다.',
+    '입력',
+    '입력을 화면 주사율로 받는다',
+    '끄는 손가락의 위치와 속도를 화면이 바뀔 때마다 받는다. 탭인지 끌기인지도 fullrate가 구분해 준다.',
   ],
   [
-    'canvas',
-    '그린 것도 120FPS로 보인다',
-    '움직이는 부분을 캔버스에 그리면 120Hz 화면의 iPhone에서도 1초에 최대 120번 화면에 나온다. 손을 뗀 뒤의 관성과 스프링도 같은 빠르기로 그린다.',
+    '그리기',
+    '그리기도 화면 주사율로 보인다',
+    '캔버스에 그리면 120Hz 화면의 iPhone에서도 1초에 120번까지 화면이 바뀐다.',
   ],
   [
-    'any browser',
-    '코드는 하나로 쓴다',
-    '브라우저마다 분기하지 않는다. 같은 코드가 Safari에서는 120Hz 기법으로, 다른 브라우저에서는 표준 방식으로 돈다.',
+    '호환',
+    '브라우저마다 따로 쓰지 않는다',
+    '브라우저마다 코드를 나누지 않아도 된다. 어떤 방식으로 돌지는 fullrate가 환경을 보고 고른다.',
   ],
 ];
 
@@ -153,7 +153,7 @@ const home: Page = {
       'section',
       'hero',
       `<h1>손끝을 <em>120Hz</em>로</h1>
-      <p class="lead">iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다. fullrate는 120Hz 화면에서 손가락 위치를 1초에 최대 120번 읽고, 같은 빠르기로 그린다. 다른 브라우저에서는 표준 방식을 그대로 쓴다.</p>
+      <p class="lead">iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다. fullrate는 120Hz 화면에서도 손가락을 따라가는 UI를 화면 주사율 그대로 그릴 수 있도록 도와준다. 다른 브라우저에서는 표준 방식을 따라 호환성을 지킨다.</p>
       <div class="actions"><a class="button primary" href="#/usage">시작하기 <span aria-hidden="true">→</span></a><a class="button" href="#/showcase/tab-bar">쇼케이스 보기</a></div>`,
     );
     const stage = element(
