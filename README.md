@@ -130,7 +130,7 @@ fullrate.configure({ tapSlop: 20 });
 
 패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. 이 스킬을 받은 에이전트는 사용처에 맞는 구현 방법과 함정을 참고해 코드를 쓴다.
 
-스킬은 [skills](https://github.com/vercel-labs/skills) CLI로 프로젝트에 연결한다. 이 명령은 Node.js 22.20 이상에서 동작한다.
+스킬은 에이전트 스킬 설치 도구인 `skills` CLI로 프로젝트에 연결한다. 이 CLI는 npm 패키지에 든 스킬을 찾아 여러 에이전트(Claude Code, Cursor, Codex 등)의 스킬 폴더에 연결해 주며, Node.js 22.20 이상에서 동작한다.
 
 ```bash
 npx skills sync
