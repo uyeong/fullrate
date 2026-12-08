@@ -134,6 +134,12 @@ fullrate.configure({ tapSlop: 20 });
 
 iOS 16.0~16.3에서는 입력만 120Hz로 읽고, `transferControlToOffscreen`이 없어 그리기는 메인 스레드에서 60FPS로 한다.
 
+## 설계
+
+사용자 코드는 `Fullrate` 하나만 쓴다. `Fullrate`는 만들 때 환경을 판별해 드라이버 하나를 고른다. Apple의 WebKit에서는 스크롤 영역으로 입력을 읽는 드라이버를, 그 밖의 브라우저에서는 포인터 이벤트를 쓰는 드라이버를 고른다. 두 드라이버는 같은 인터페이스를 구현하므로, 환경이 달라도 사용자 코드는 바뀌지 않는다. 하나의 진입점 뒤에서 구현을 갈아 끼우는 파사드(facade)와 전략(strategy) 패턴의 구조다.
+
+탭 판정, 속도 계산, 읽기 시각 계산처럼 두 드라이버가 함께 쓰는 규칙은 DOM과 떼어 순수 함수로 둔다. 그래서 규칙은 브라우저 없이 테스트하고, 드라이버는 DOM과 타이머를 규칙에 잇는 일만 맡는다.
+
 ## 개발
 
 ```bash
@@ -155,4 +161,3 @@ Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.
   - [스크롤 위치를 120Hz로 읽는 원리](https://codepen.io/uyeong/full/XJRGRRv)
   - [canvas를 120FPS로 내보내는 원리](https://codepen.io/uyeong/full/PwmLRZy)
   - 탭 바 단계별 데모: [구조](https://codepen.io/uyeong/full/emWXMgz), [컨트롤러](https://codepen.io/uyeong/full/wBdOmdZ), [상태 기계](https://codepen.io/uyeong/full/WbjmzjV), [셰이더](https://codepen.io/uyeong/full/pvPYLwJ)
-- union-player: 환경마다 구현을 고르는 구조의 참고 사례
