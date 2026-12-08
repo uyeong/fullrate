@@ -18,7 +18,6 @@ interface ZoomAnimation {
   start: number;
 }
 
-// 트랙패드의 핀치는 포인터 입력이 아니라 ctrl을 누른 wheel 이벤트라서, 메인 스레드가 받아 보낸다.
 interface WheelZoom {
   seq: number;
   center: Point;

@@ -10,7 +10,6 @@ interface FpsState<State> {
 }
 
 interface FpsOptions {
-  // 바텀 시트처럼 캔버스 아래쪽을 DOM이 덮는 쇼케이스는 top-right를 쓴다.
   corner?: 'bottom-left' | 'top-right';
 }
 

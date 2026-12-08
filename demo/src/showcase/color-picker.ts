@@ -73,8 +73,7 @@ const showcase: Showcase = {
     readout.append(swatch, hexLabel, rgbLabel);
     panel.append(square, hue, readout);
     stage.append(canvas, panel);
-    // 사각형과 띠의 영역은 그리기 모듈이 layout으로 받는다. 견본은 그룹 요소가 아니어서 layout에 없으므로 직접 잰다.
-    // 견본을 그룹에 넣으면 견본을 누를 때도 색을 고르므로 그룹에 넣지 않는다.
+    // 견본은 그룹 요소가 아니어서 layout에 없으므로 직접 잰다. 그룹에 넣으면 견본을 눌러도 색을 고르게 된다.
     const measure = () => {
       const origin = canvas.getBoundingClientRect();
       const rect = swatch.getBoundingClientRect();

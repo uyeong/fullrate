@@ -27,7 +27,6 @@ const ROWS = [
 ];
 // 손을 뗀 위치에 속도를 이만큼(초) 더해, 짧게 튕겨도 그 방향으로 넘어가게 한다.
 const THROW_S = 0.1;
-// 상태는 click으로만 바꾸므로 탭과 키보드(Space, Enter)가 같은 길을 지나고, 끌기만 손을 뗄 때 직접 정한다.
 const showcase: Showcase = {
   group: '값 조절',
   order: 7,

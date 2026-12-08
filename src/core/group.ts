@@ -34,7 +34,7 @@ interface InputSink {
   // 탭이었는지 돌려준다. 드라이버는 탭이 아니면 뒤따르는 click을 막는다.
   release(sample: Sample): { tap: boolean } | null;
   cancel(at: number): void;
-  // 두 포인터의 위치다. 두 포인터가 닿아 있지 않으면 null이다.
+  // 두 포인터가 닿아 있지 않으면 null이다.
   pinch(pair: [Point, Point] | null): void;
 }
 

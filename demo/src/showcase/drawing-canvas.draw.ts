@@ -26,8 +26,6 @@ interface DrawingState {
   size: ViewContext;
   strokes: Stroke[];
   current: Stroke | null;
-  // 이벤트의 point는 뷰포트 기준이라 이 값을 빼서 캔버스 좌표로 바꾼다.
-  origin: Point;
   lastAt: number;
   speed: number;
   clears: number;
@@ -116,15 +114,14 @@ function press(state: DrawingState, event: FullrateEvent, color: string) {
   if (event.kind !== 'pressed') {
     return;
   }
-  state.origin = { x: event.rect.x, y: event.rect.y };
   state.lastAt = event.at;
   state.speed = 0;
   state.current = {
     color,
     points: [
       {
-        x: event.point.x - state.origin.x,
-        y: event.point.y - state.origin.y,
+        x: event.point.x - event.rect.x,
+        y: event.point.y - event.rect.y,
         width: MAX_WIDTH,
       },
     ],
@@ -138,8 +135,8 @@ function move(state: DrawingState, event: FullrateEvent) {
   if (!stroke || !last) {
     return;
   }
-  const x = event.point.x - state.origin.x;
-  const y = event.point.y - state.origin.y;
+  const x = event.point.x - event.rect.x;
+  const y = event.point.y - event.rect.y;
   const dt = event.at - state.lastAt;
   if (dt > 0) {
     const instant = Math.hypot(x - last.x, y - last.y) / dt;
@@ -165,7 +162,6 @@ const view = defineView<DrawingState, DrawingData>({
       size: context,
       strokes: [],
       current: null,
-      origin: { x: 0, y: 0 },
       lastAt: 0,
       speed: 0,
       clears: 0,

@@ -24,9 +24,7 @@ interface FullrateSettings {
 
 // Data는 그리기 모듈이 받는 data의 타입이다. view의 load에서 추론하고, post()도 같은 타입만 받는다.
 interface FullrateConfig<Data = unknown> extends FullrateSettings {
-  // 이름마다 그룹 하나를 선언한다.
   groups?: Record<string, GroupConfig>;
-  // 이름마다 읽을 스크롤 영역 하나를 선언한다.
   scrolls?: Record<string, ScrollConfig>;
   view?: ViewConfig<Data>;
 }
