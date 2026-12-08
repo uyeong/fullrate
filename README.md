@@ -81,6 +81,7 @@ const fullrate = new Fullrate({
   },
 });
 fullrate.post({ selected: 2 }); // 앱 상태를 바꿔 그리기 모듈에 보낸다. 보낼 때 복제한다
+// post()와 view.data의 타입은 load가 돌려주는 그리기 모듈의 Data 타입으로 검사한다
 
 // draw.ts
 export const view = defineView({

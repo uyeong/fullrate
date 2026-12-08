@@ -488,7 +488,7 @@ describe('그리기: 입력 프레임', () => {
       view: {
         canvas: canvas(),
         load: () =>
-          new Promise((resolve) =>
+          new Promise<typeof view>((resolve) =>
             setTimeout(() => resolve(view), FRAME_MS * 4),
           ),
       },
@@ -713,6 +713,22 @@ describe('그리기: 경로 고르기와 메서드', () => {
   });
   it('그리기 대상이 없는데 post하면 오류로 알린다', () => {
     expect(() => new Fullrate().post({})).toThrow(Error);
+  });
+  it('post와 view.data는 그리기 모듈의 Data 타입으로 검사한다', () => {
+    const view = defineView<null, { selected: number }>({
+      setup: () => null,
+      frame: () => false,
+    });
+    const load = () => Promise.resolve(view);
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), load, data: { selected: 0 } },
+    });
+    fullrate.post({ selected: 1 });
+    // @ts-expect-error 그리기 모듈의 Data와 다른 값은 보낼 수 없다.
+    fullrate.post({ selected: '1' });
+    // @ts-expect-error 선언한 data도 같은 타입이어야 한다.
+    new Fullrate({ view: { canvas: canvas(), load, data: { picked: 0 } } });
+    expect(fullrate.driver).toBe('pointer');
   });
   it('setView는 선언과 같은 모양의 설정을 받는다', () => {
     const config: ViewConfig = {

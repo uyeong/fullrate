@@ -25,7 +25,7 @@ import type { ViewConfig } from './view/ViewHost';
 
 // 사용자 코드가 쓰는 파사드다. 만들 때 환경을 보고 드라이버를 하나 고르고, 이후에는 그 드라이버에 맡긴다.
 // 필요한 것은 모두 만들 때 선언하고, 메서드는 나중에 더하거나 실행 중에 바꿀 때 쓴다.
-class Fullrate {
+class Fullrate<Data = unknown> {
   readonly driver: DriverKind;
   // 드라이버와 그룹이 같은 객체를 읽는다. configure()는 이 객체를 그 자리에서 고친다.
   readonly #config: ResolvedConfig;
@@ -39,7 +39,7 @@ class Fullrate {
     scrolls = {},
     view,
     ...settings
-  }: FullrateConfig = {}) {
+  }: FullrateConfig<Data> = {}) {
     this.#config = resolveConfig(settings);
     this.driver = chooseDriver(readEnvironment(), this.#config.driver);
     this.#impl =
@@ -121,7 +121,7 @@ class Fullrate {
   }
 
   // 그리기 대상을 정하거나 바꾼다. null이면 그만 그린다.
-  setView(view: ViewConfig | null) {
+  setView(view: ViewConfig<Data> | null) {
     this.#view?.destroy();
     this.#view = null;
     if (!view) {
@@ -140,7 +140,7 @@ class Fullrate {
   }
 
   // 그리기 모듈에 앱 상태를 보낸다. 워커로도 보내므로 구조화 복제할 수 있는 값이어야 한다.
-  post(data: unknown) {
+  post(data: Data) {
     if (!this.#view) {
       throw new Error(
         '그리기 대상이 없다. view 설정이나 setView()로 먼저 정한다.',

@@ -31,7 +31,8 @@ interface ViewConfig<Data = unknown> {
   // 그리기 모듈이 context.emit()으로 보낸 값을 받는다.
   onMessage?: (message: unknown) => void;
   // 처음 그릴 때 넘길 data다. post()와 같은 값이고, 선언할 때 복제한다.
-  data?: Data;
+  // 타입은 load가 돌려주는 그리기 모듈에서 정하고, 이 값은 그 타입에 맞는지만 검사한다.
+  data?: NoInfer<Data>;
 }
 
 interface Renderer {
