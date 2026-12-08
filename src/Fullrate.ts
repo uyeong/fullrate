@@ -46,6 +46,7 @@ class Fullrate<Data = unknown, Message = unknown> {
   #view: ViewHost | null = null;
   #destroyed = false;
 
+  /** Creates the groups, scroll areas, and drawing declared in `config`. Throws if any of them is invalid, after cleaning up what it already created. */
   constructor({
     groups = {},
     scrolls = {},
@@ -146,7 +147,7 @@ class Fullrate<Data = unknown, Message = unknown> {
   }
 
   /**
-   * Changes settings. Settings whose value is `undefined` are left unchanged. Throws a `TypeError` if `driver` is given.
+   * Changes settings. Settings whose value is `undefined` are left unchanged. Throws a `TypeError` if `driver` is given, and a `RangeError` for out-of-range values.
    * Gesture thresholds such as `tapSlop` take effect from the next `pressed` event.
    */
   configure(settings: Omit<FullrateSettings, 'driver'>) {

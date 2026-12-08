@@ -1,7 +1,7 @@
 import type { DriverKind, ResolvedConfig } from '../config/config';
 import type { FrameClock } from '../core/clock';
 
-/** `'either'` locks to whichever axis moved more when the pointer first moves past `tapSlop`. */
+/** `'either'` locks to whichever axis moved more when the pointer first moves past `tapSlop`. The page doesn't scroll on the element on either axis; for UI inside a vertically scrolling page, use `'x'`. */
 type Axis = 'x' | 'y' | 'both' | 'either';
 /** The axis locked under `axis: 'either'`. */
 type Lock = 'x' | 'y';
@@ -10,15 +10,21 @@ type ControllerId = string | number;
 
 /** A position or distance in CSS pixels. */
 interface Point {
+  /** Horizontal value. Right is positive. */
   x: number;
+  /** Vertical value. Down is positive. */
   y: number;
 }
 
 /** Element position and size in CSS pixels, relative to the viewport. A plain object, so it can be sent to a worker as is. */
 interface Rect {
+  /** Left edge. */
   x: number;
+  /** Top edge. */
   y: number;
+  /** Width in CSS pixels. */
   width: number;
+  /** Height in CSS pixels. */
   height: number;
 }
 
@@ -61,10 +67,15 @@ interface GroupConfig extends GroupSettings {
  * - rect: Element bounds measured at press time, relative to the viewport. Stays at the press-time value even if the element moves.
  */
 interface EventBase {
+  /** `id` of the pressed element. */
   id: ControllerId;
+  /** Pointer position relative to the viewport. Not limited by the axis. */
   point: Point;
+  /** Distance moved since the press, in CSS pixels. Axes that don't accept input stay at 0. */
   offset: Point;
+  /** Input time in ms, on the `performance.now()` clock. */
   at: number;
+  /** Element bounds measured at press time, relative to the viewport. */
   rect: Rect;
 }
 
@@ -77,21 +88,44 @@ interface EventBase {
  * `cancelled` means the browser or another gesture took over the input. It carries the values up to that point.
  */
 type FullrateEvent =
-  | (EventBase & { kind: 'pressed' })
-  /** `delta` is the change in `offset` since the previous event. All `delta` values of `moved` sum to `offset`. */
-  | (EventBase & { kind: 'moved'; delta: Point })
   | (EventBase & {
+      /** The pointer was pressed on an element. */
+      kind: 'pressed';
+    })
+  | (EventBase & {
+      /** The pointer position changed. */
+      kind: 'moved';
+      /** Change in `offset` since the previous event. All `delta` values of `moved` sum to `offset`. */
+      delta: Point;
+    })
+  | (EventBase & {
+      /** The pointer was released. */
       kind: 'released';
+      /** Velocity at release, in CSS pixels per second. */
       velocity: Point;
+      /** The axis locked under `axis: 'either'`, or `null`. */
       lock: Lock | null;
+      /** Released within `tapSlop` without a second pointer touching the group. The element receives a `click` only then. */
       tap: boolean;
     })
-  | (EventBase & { kind: 'cancelled'; velocity: Point; lock: Lock | null });
+  | (EventBase & {
+      /** The browser or another gesture took over the input. */
+      kind: 'cancelled';
+      /** Velocity up to that point, in CSS pixels per second. */
+      velocity: Point;
+      /** The axis locked under `axis: 'either'`, or `null`. */
+      lock: Lock | null;
+    });
 
+/** The element being pressed, with the latest values. */
 interface ActivePointer {
+  /** `id` of the pressed element. */
   id: ControllerId;
+  /** Latest pointer position relative to the viewport. */
   point: Point;
+  /** Distance moved since the press, in CSS pixels. */
   offset: Point;
+  /** Current velocity in CSS pixels per second. */
   velocity: Point;
   /** The axis locked under `axis: 'either'`. `null` before the slop is exceeded, or for other axes. */
   lock: Lock | null;
@@ -125,7 +159,9 @@ interface Frame {
 
 /** An element added to a group, with its `id`. */
 interface Controller {
+  /** The `id` given to the element, or its insertion order. */
   readonly id: ControllerId;
+  /** The element that receives input. */
   readonly element: HTMLElement;
 }
 
@@ -136,8 +172,11 @@ interface Controller {
 interface ScrollFrame {
   /** Frame time in ms, on the same clock as groups. */
   now: number;
+  /** `scrollLeft` and `scrollTop`. */
   position: Point;
+  /** Scroll velocity in CSS pixels per second. */
   velocity: Point;
+  /** The farthest scrollable position. */
   max: Point;
 }
 
@@ -156,6 +195,7 @@ interface ScrollConfig {
  * Its methods throw after the scroll area is removed or its `Fullrate` is destroyed.
  */
 interface ScrollSource {
+  /** The scroll area whose position is read. */
   readonly element: HTMLElement;
   /** Adds a frame listener. Call the returned function to remove it. */
   onFrame(listener: ScrollListener): () => void;
@@ -174,7 +214,7 @@ interface ScrollHandle extends ScrollSource {
  * They throw after the group is removed or its `Fullrate` is destroyed.
  */
 interface ControllerGroup {
-  /** Adds an element. Throws if the element is already in the group. */
+  /** Adds an element. Throws if the element is already in the group, or another element has the same `id`. */
   add(entry: ElementEntry): Controller;
   /** Removes an element. Fires `cancelled` if it is being pressed. Throws if the element isn't in the group. */
   remove(element: HTMLElement): void;

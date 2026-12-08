@@ -28,6 +28,8 @@ The contracts of the public API live in the comments of the type declarations (`
 
 Drawing by updating the DOM stays at 60FPS on Apple's WebKit. If you need 120FPS, draw the moving parts to a canvas. Keep text, buttons, and assistive technology information in the DOM.
 
+One `Fullrate` draws to one canvas. Put parts that move together on one canvas in one instance, and share one `Data` type among them. Use separate instances for parts that need their own canvas, such as a fixed sheet above a scrolling panel. Each instance that draws in a worker uses its own worker.
+
 ## Basic shape
 
 Declare everything you need in `new Fullrate(config)`. Use methods only to add things later or change them at runtime. Pass methods values of the same shape as the initial declaration. For example, `groupConfig` in `addGroup(name, groupConfig)` is the same value you would write in `groups[name]`.
@@ -64,7 +66,7 @@ fullrate.destroy(); // when leaving the screen
 ```
 
 - A group receives one pointer; with `pinch: true`, it receives a second pointer as a pinch. Build both UI with one element per button (like a tab bar) and UI with a single element (like a slider) as a single group.
-- Choose `axis` from `'x'`, `'y'`, `'both'`, and `'either'`. `'either'` locks to the axis with more movement the moment movement first exceeds `tapSlop`. Use it when you swipe horizontally (like cards) but must keep vertical scrolling working.
+- Choose `axis` from `'x'`, `'y'`, `'both'`, and `'either'`. `'either'` locks to the axis with more movement the moment movement first exceeds `tapSlop`, and the events report only that axis. It does not hand the other axis to the page, so the page doesn't scroll while the pointer is on the element. Use it when the UI itself moves in both directions, like a card that lifts when dragged vertically. For UI inside a vertically scrolling page, use `axis: 'x'`, which leaves vertical scrolling to the browser.
 - If you omit an element's `id`, its insertion order (from 0) is used. The drawing module's `layout` uses this value as the key, and the event's `id` is also this value.
 - `driver` cannot change at runtime. To change it, destroy the Fullrate instance and create a new one.
 
@@ -151,6 +153,7 @@ serveView(view);
 - `post()` replaces the value, so the drawing module sees only the latest one. For one-off commands such as a double-tap zoom point, include a counter that increases with each command (for example `{ zoom: { at, seq } }`) and act when the counter changes. For streams such as wheel zoom, send the running total instead of each step.
 - To hit-test things whose positions only the drawing module knows (for example markers under a pan and zoom transform), `post()` the tap point with a counter, test it in the drawing module, and `emit()` the result back.
 - `setView()` takes the `Data` type the `Fullrate` was created with, so drawing modules you swap at runtime must share one `Data` type. Insert the new canvas into the DOM before calling `setView()` so its size can be measured, then remove the old canvas.
+- An element removed from a group disappears from `layout` right away. To keep animating it after removal, such as a card flying off, keep its last area in the drawing module's state.
 
 ## Split responsibilities
 
@@ -235,10 +238,13 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 - Overlay the DOM thumbs that handle focus and `aria-*` as siblings of the track and give them `pointer-events: none`. Update their position only when the value is decided (on release, on key press) to place them at the value. Then the DOM's `outline` draws the keyboard focus indicator.
 - For a scrubber whose precision depends on how far the pointer is from the track, the value depends on the path. Instead of dividing `offset` by `rect`, add each `moved` event's `delta.x` multiplied by the precision at that moment.
 - For a rotary dial, give the group `axis: 'both'` and compute the angle of `point` around the dial's center. The previous position of each `moved` is `point - delta`, so adding up the angle differences keeps the dial turning past a full rotation.
+- For a dial limited to an arc (for example 270°), clamp the accumulated angle to that range. Ignore moves within a small radius of the center, where the angle jumps. For a tap on the arc, use the angle of `point`.
+- For a 2D picker such as a color square, compute the value from `point` relative to `rect`, the absolute position, instead of from `offset`, so the value starts where you press.
+- For a wheel picker, put the wheel element in a group with `axis: 'y'`. The drawing module follows `pointer.offset.y`, and on release computes where momentum stops, settles on an item, and `emit()`s that item. Share the item height through a rules file. Send taps on items and keyboard steps with `post()`, each with a counter.
 
 ### Swiping (card swipe, carousel)
 
-- For UI used together with vertical scrolling, like cards, lock the axis with `axis: 'either'`.
+- For cards inside a vertically scrolling page, use `axis: 'x'` so the page keeps scrolling vertically. Use `axis: 'either'` only when the card itself should follow vertical drags.
 - On release, decide whether to swipe from `offset` and `velocity`. Set the threshold distance as a fraction of `rect.width`, and share this formula with the drawing module.
 
 ### Zooming in and out (image viewer, map)
@@ -251,10 +257,17 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 - The 120Hz technique cannot know the distance between two pointers from scroll positions, so it reads touch events instead. As a result, pinch updates 60 times per second on iOS.
 - Trackpad pinches arrive not as pointer input but as `wheel` events with `ctrlKey` set. The app receives and prevents these events, multiplies the scale into a running total, and sends that total with `post()`. Because `post()` keeps only the latest value, sending each step loses steps that arrive in the same frame.
 
+### Taps, double-taps, and holds
+
+- Decide a tap on `released` with `tap`. For a double-tap, compare the `at` and `point` of two taps on the main thread (for example within 300ms and 30px), then send the zoom point with a counter in `post()`.
+- For a hold, start a timer on `pressed`, and clear it on `released`, on `cancelled`, or when `offset` grows past your threshold. A hold must fire without new input, so use a timer instead of waiting for frames.
+- For nested gestures, such as a swipeable card whose image can be double-tapped and pinched, handle them all in one group with `pinch: true` and decide on release. A pinch is never a tap, and a press that exceeded the slop is a swipe.
+
 ### Sheets and drawers
 
 - Do not build sheet and drawer dragging with fullrate. Apply scroll snap to a scroll area covering the screen and leave drag, momentum, snapping, and bounce to the browser.
 - If the sheet's scroll area covers the screen, give the scroll area `pointer-events: none` and the sheet body `pointer-events: auto`, so presses outside the sheet reach the content below.
+- A full-screen viewer dismissed by dragging down, like stories, is not a scroll-snap sheet, because there is nothing to scroll. Build it with a group (`axis: 'y'`), and draw the follow and spring-back in the drawing module.
 - Read with `scrolls` and draw only what must follow the scroll position, such as the background receding as the sheet moves. Even if scroll events arrive at 60Hz, the position is read on the same clock as groups.
 - Pulling further after fully expanding makes the bounce push the content up, leaving a gap below the sheet. Extend the sheet beyond the window by that margin and lengthen the scroll area by the same amount to fill the gap without changing the scroll distance.
 
@@ -266,7 +279,7 @@ The exceptions are a failed `view.load` and a `setup()` that throws on the main 
 
 ## Pitfalls
 
-- **Buttons inside the element cannot be pressed.** On touch devices, the `scroll` driver overlays a transparent scroll area on top inside the group element. Children inside the element do not receive input, so place buttons that need their own presses as siblings of the element. fullrate then also sets `isolation: isolate` on the element, so the overlay does not cover siblings.
+- **Buttons inside the element cannot be pressed.** On touch devices, the `scroll` driver overlays a transparent scroll area on top inside the group element. Children inside the element don't receive pointer events: a tap's `click` is forwarded to the child under the pointer, but `pointerdown` and the other pointer events go to the overlay. So place buttons that need their own press handling as siblings of the element. fullrate then also sets `isolation: isolate` on the element, so the overlay does not cover siblings.
 - **An overlaid canvas or DOM intercepts input.** A canvas or DOM element overlaid on a group element receives the pointer first, and then input does not go through fullrate. Give the canvas and auxiliary DOM `pointer-events: none`.
 - **Elements that do not render children cannot be added.** Adding elements like `canvas`, `img`, or `input` to a group throws an error. Wrap them in a `div` and add that.
 - **Hide the canvas from assistive technology.** Give the canvas `aria-hidden="true"` and convey the same information through `aria-*` on DOM elements.

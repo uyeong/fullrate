@@ -64,6 +64,7 @@ Updating the DOM still runs at 60FPS in iOS Safari, so draw the moving parts to 
 import { Fullrate } from 'fullrate';
 
 const tabButtons = [...document.querySelectorAll<HTMLElement>('.tab')];
+const canvas = document.querySelector('canvas') as HTMLCanvasElement;
 const fullrate = new Fullrate({
   groups: { tabs: { axis: 'x', elements: tabButtons } },
   view: {
@@ -256,6 +257,7 @@ DOM을 고쳐 그리면 iOS Safari에서는 여전히 60FPS다. 그래서 움직
 import { Fullrate } from 'fullrate';
 
 const tabButtons = [...document.querySelectorAll<HTMLElement>('.tab')];
+const canvas = document.querySelector('canvas') as HTMLCanvasElement;
 const fullrate = new Fullrate({
   groups: { tabs: { axis: 'x', elements: tabButtons } },
   view: {

@@ -69,7 +69,7 @@
     "view": "Drawing settings."
   },
   "group": {
-    "axis": "Axis that accepts input. `either` locks to whichever axis moved more when `tapSlop` is first exceeded.",
+    "axis": "Axis that accepts input. `either` locks to whichever axis moved more when `tapSlop` is first exceeded, and the page doesn't scroll on the element. For UI inside a vertically scrolling page, use `x`.",
     "elements": "Elements to add to the group. Pass an element as is, or as `{ element, id, axis }`.",
     "pinch": "Whether to track a second pointer as a pinch. When enabled, `Frame.pinch` is provided. Browser page zoom is blocked on group elements either way.",
     "onFrame": "Called every frame."

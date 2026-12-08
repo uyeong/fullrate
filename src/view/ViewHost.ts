@@ -21,6 +21,7 @@ import type {
 } from '../drivers/Driver';
 
 interface ViewConfig<Data = unknown, Message = unknown> {
+  /** The canvas to draw on. Use a new canvas element when replacing a canvas that was drawn in a worker. */
   canvas: HTMLCanvasElement;
   /**
    * Loads the drawing module when drawing on the main thread. Example: `async () => (await import('./draw')).view`

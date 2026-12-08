@@ -6,6 +6,7 @@ interface ViewContext<Message = unknown> {
   canvas: HTMLCanvasElement | OffscreenCanvas;
   /** Size in CSS pixels. The canvas pixel size is kept at this value multiplied by `dpr`. */
   width: number;
+  /** Height in CSS pixels. */
   height: number;
   /** Device pixel ratio. */
   dpr: number;
@@ -74,7 +75,9 @@ type ViewReply =
 
 /** The worker's global scope. Only needed to pass a different scope to `serveView()`, for example in tests. */
 interface WorkerScope {
+  /** Receives messages from the main thread. */
   onmessage: ((event: MessageEvent) => void) | null;
+  /** Sends a message to the main thread. */
   postMessage(message: unknown): void;
 }
 
