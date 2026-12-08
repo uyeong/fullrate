@@ -246,6 +246,57 @@ code {
   font-size: 0.92em;
 }
 
+pre code {
+  font-size: inherit;
+}
+
+/* 코드 강조. 어두운 코드 상자에 맞춘 색이다. */
+.hljs-keyword,
+.hljs-built_in {
+  color: #ff9a6b;
+}
+
+.hljs-string,
+.hljs-template-string,
+.hljs-regexp {
+  color: #a6e3a1;
+}
+
+.hljs-number,
+.hljs-literal {
+  color: #f9c97c;
+}
+
+.hljs-comment {
+  color: #8b8b99;
+  font-style: italic;
+}
+
+.hljs-title,
+.hljs-title.function_ {
+  color: #8ec5ff;
+}
+
+.hljs-title.class_,
+.hljs-type {
+  color: #f2b8ff;
+}
+
+.hljs-attr,
+.hljs-property {
+  color: #cfd4ff;
+}
+
+.hljs-params,
+.hljs-variable {
+  color: #ecebe7;
+}
+
+.hljs-meta,
+.hljs-subst {
+  color: #ecebe7;
+}
+
 /* 홈 */
 .hero {
   padding: clamp(24px, 6vw, 64px) 0 24px;

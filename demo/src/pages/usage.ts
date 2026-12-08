@@ -1,9 +1,9 @@
+import { highlight } from '../highlight';
+
 import type { Page } from '../types';
 
-const escape = (code: string) =>
-  code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const block = (code: string) =>
-  `<pre><code>${escape(code.trim())}</code></pre>`;
+  `<pre><code class="hljs">${highlight(code.trim())}</code></pre>`;
 const DECLARE = `
 import { Fullrate } from 'fullrate';
 

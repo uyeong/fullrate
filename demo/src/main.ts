@@ -1,4 +1,5 @@
 import { catalog, menu } from './catalog';
+import { highlight } from './highlight';
 import { createMeter } from './meter';
 import { createModeSwitch, savedMode } from './modes';
 import { home } from './pages/home';
@@ -70,8 +71,11 @@ function showcasePage(showcase: Showcase): Page {
         const details = document.createElement('details');
         const label = document.createElement('summary');
         const pre = document.createElement('pre');
+        const block = document.createElement('code');
         label.textContent = name;
-        pre.textContent = text;
+        block.className = 'hljs';
+        block.innerHTML = highlight(text);
+        pre.append(block);
         details.append(label, pre);
         code.append(details);
       }
