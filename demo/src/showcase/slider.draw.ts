@@ -36,10 +36,9 @@ const RADIUS = 16;
 const GROOVE = 8;
 const STIFFNESS = 380;
 const DAMPING = 28;
-// 끝을 넘어 끌 때 손잡이가 따라가는 최대 거리(값 단위)다.
+// 끝을 넘어 끌 때 따라가는 최대 거리(값 단위)
 const STRETCH = 9;
 
-// 끝을 넘은 거리는 절반만 따라가기 시작해, 멀리 끌수록 STRETCH에 다가가기만 한다.
 function stretch(raw: number) {
   const over = raw < MIN ? raw - MIN : raw > MAX ? raw - MAX : 0;
   const pulled = STRETCH * (1 - 1 / (1 + (Math.abs(over) * 0.5) / STRETCH));
@@ -78,7 +77,6 @@ function drawTrack(ctx: CanvasRenderingContext2D, track: Rect, x: number) {
   ctx.fill();
 }
 
-// 손잡이는 불투명한 흰 원이다. 누르는 동안 조금 커지고, 둘레에 옅은 강조색 고리가 퍼진다.
 function drawHandle(
   ctx: CanvasRenderingContext2D,
   track: Rect,
@@ -107,8 +105,6 @@ function drawHandle(
   ctx.stroke();
 }
 
-// 누르는 동안 손잡이는 손가락을 따라가고, 끝을 넘으면 고무줄처럼 덜 따라간다.
-// 손을 떼거나 키보드로 값을 바꾸면 정한 값으로 스프링처럼 간다.
 const view = defineView<SliderState, SliderData>({
   setup(context) {
     return {

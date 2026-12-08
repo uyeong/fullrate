@@ -80,7 +80,6 @@ const showcase: Showcase = {
       groups: { dial: { axis: 'both', elements: [knob], onFrame } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./notch-dial.draw')).view),
         worker: () =>
           new Worker(

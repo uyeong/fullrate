@@ -74,7 +74,6 @@ const showcase: Showcase = {
       groups: { segments: { axis: 'x', elements: [bar], onFrame } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./segmented.draw')).view),
         worker: () =>
           new Worker(

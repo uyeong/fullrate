@@ -20,9 +20,6 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-// 같은 손가락을 두 방식으로 따라간다. 회색 고리는 보통 웹 페이지처럼 이벤트와 rAF로 DOM을 옮기고,
-// 초록 점은 fullrate로 읽어 그리기 모듈이 그린다.
-// 개발 서버는 같은 와이파이의 휴대폰이 열 수 있는 주소를 넣어 준다. 빌드한 사이트는 지금 주소를 그대로 쓴다.
 function phoneUrl() {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const origin =
@@ -30,7 +27,7 @@ function phoneUrl() {
   return `${origin}/${location.hash}`;
 }
 
-// 표준 방식으로 도는 데스크톱에서는 두 점이 같이 움직인다. 차이를 볼 수 있는 기기로 옮겨 가게 QR을 보여 준다.
+// 표준 방식으로 도는 데스크톱에서는 두 점이 같이 움직여, 차이를 볼 수 있는 기기로 옮겨 가게 한다.
 function phonePanel() {
   const panel = element('aside', 'race-qr');
   const code = createQr(0, 'M');
@@ -85,7 +82,6 @@ function race(stage: HTMLElement, driver: Mode, onFrame: () => void) {
     groups: { trail: { elements: [stage], onFrame } },
     view: {
       canvas,
-      // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
       load: async () => withFps((await import('./home.draw')).view),
       worker: () =>
         new Worker(new URL('../workers/home.worker.ts', import.meta.url), {

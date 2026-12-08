@@ -6,9 +6,9 @@ import { DURATION, ZONE_EDGES, ZONES, clock } from './scrubber.rules';
 import type { Point, Rect, ViewContext } from 'fullrate';
 
 interface ScrubberData {
-  // 초 단위 재생 위치
+  // 초 단위
   time: number;
-  // ZONES의 순서
+  // ZONES의 인덱스
   zone: number;
 }
 
@@ -43,7 +43,6 @@ function mix(a: number[], b: number[], t: number) {
   return `rgb(${r} ${g} ${bl})`;
 }
 
-// 장면이 장마다 끊기지 않게, 이웃한 장의 색을 장 경계 앞뒤로 섞는다.
 function skyOf(time: number) {
   const position = Math.min(time / CHAPTER_SECONDS, CHAPTERS.length - 1e-6);
   const index = Math.floor(position);
@@ -83,7 +82,6 @@ function hill(
   ctx.fill();
 }
 
-// 실제 영상 대신 시각에 따라 바뀌는 풍경을 그린다. 카메라가 오른쪽으로 흘러가듯 언덕이 겹마다 다른 빠르기로 움직인다.
 function drawThumb(ctx: Ctx, rect: Rect, time: number) {
   const sky = skyOf(time);
   const night = sky.index >= 4;
@@ -292,7 +290,6 @@ function drawBubble(
   ctx.restore();
 }
 
-// 누르는 동안 미리보기 말풍선과 세밀도 안내선을 띄우고, 손을 떼면 서서히 감춘다.
 const view = defineView<
   { ctx: Ctx; size: ViewContext; alpha: number; lastAt: number },
   ScrubberData

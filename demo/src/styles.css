@@ -1,7 +1,6 @@
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
-/* 색과 글꼴은 cmdk.io의 디자인 언어를 따른다. 중성 회색의 어두운 바탕에 강조색 하나를 쓴다.
-   캔버스에서 쓰는 같은 값은 palette.ts에 있다. */
+/* 캔버스에서 쓰는 같은 값은 palette.ts에 있다. */
 :root {
   --bg: oklch(0.222 0 0);
   --deep: oklch(0.19 0 0);
@@ -13,14 +12,11 @@
   --muted: oklch(0.706 0 0);
   --faint: oklch(0.64 0 0);
   --accent: oklch(0.72 0.16 159.45);
-  /* 어두운 바탕 위 글자에 쓰는 강조색 */
   --accent-ink: oklch(0.78 0.15 159.45);
   --accent-soft: oklch(0.3 0.07 159.45);
   --accent-deep: oklch(0.18 0.03 159.45);
   --on-accent: oklch(0.18 0.03 159.45);
-  /* 홈 비교 무대의 회색 고리 */
   --base: oklch(0.64 0 0);
-  /* 게임의 목숨처럼 위험을 알리는 색 */
   --red: oklch(0.72 0.17 24.76);
   --radius: 12px;
   --menu-width: 248px;
@@ -59,13 +55,11 @@ a {
   color: var(--ink);
 }
 
-/* 키보드로 옮겨 간 곳을 모든 컨트롤에서 같은 모양으로 보인다. */
 :where(a, button, summary, input, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* 배경 애니메이션. 내용 뒤에 화면 전체로 깔린다. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -92,7 +86,6 @@ a {
   display: none;
 }
 
-/* 위쪽 메뉴: 로고는 왼쪽, 링크는 가운데, 검색은 오른쪽 */
 /* 서랍이 열리면 문서 스크롤을 잠근다. iOS에서는 그동안 sticky가 풀려 머리글이 문서 맨 위로 가므로 fixed로 둔다. */
 .topbar {
   position: fixed;
@@ -137,7 +130,6 @@ a {
   position: relative;
 }
 
-/* 마크: 120Hz의 두 박자를 나타내는 막대 둘 */
 .brand-mark::before,
 .brand-mark::after {
   content: '';
@@ -254,7 +246,6 @@ kbd {
   top: 6px;
 }
 
-/* 문서와 쇼케이스의 왼쪽 메뉴 */
 .menu {
   border-right: 1px solid var(--line-soft);
   padding: 20px 12px 40px;
@@ -339,7 +330,6 @@ li {
   max-width: 68ch;
 }
 
-/* 동작 방식 선택과 계기판을 한 줄에 둔다. 좁은 화면에서는 줄을 바꾼다. */
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -374,7 +364,6 @@ li {
   font-weight: 600;
 }
 
-/* 쇼케이스 무대는 창 틀 안에 둔다. */
 .window {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -503,7 +492,6 @@ pre code {
   font-size: inherit;
 }
 
-/* 코드 강조 */
 .hljs-keyword,
 .hljs-built_in {
   color: oklch(0.78 0.12 300);
@@ -567,7 +555,6 @@ pre code {
   color: var(--ink);
 }
 
-/* 홈 */
 .hero {
   max-width: 980px;
   margin: 0 auto;
@@ -774,7 +761,6 @@ pre code {
   background: var(--accent-ink);
 }
 
-/* 모드 고르기 */
 .modes-field {
   display: flex;
   align-items: center;
@@ -833,7 +819,6 @@ pre code {
   outline-offset: -2px;
 }
 
-/* 사용법 */
 .doc {
   max-width: 780px;
 }
@@ -868,7 +853,6 @@ pre code {
   overflow-x: auto;
 }
 
-/* 이전, 다음 쇼케이스 */
 .pager {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -905,7 +889,6 @@ pre code {
   text-align: right;
 }
 
-/* 명령 팔레트(⌘K) */
 .palette {
   width: min(560px, calc(100vw - 32px));
   max-height: min(480px, calc(100dvh - 120px));
@@ -1002,8 +985,7 @@ pre code {
   font-size: 13px;
 }
 
-/* 좁은 화면의 메뉴 서랍(drawer.ts)이다. 오버레이는 위쪽 막대 아래를 덮고, 그 안의 가로 스크롤 영역을 사용자가 끈다.
-   스크롤 영역은 왼쪽으로 오버스크롤 여백만큼 창 밖에 나가 있고, 서랍도 그만큼 왼쪽으로 길다.
+/* 스크롤 영역은 왼쪽으로 오버스크롤 여백만큼 창 밖에 나가 있고, 서랍도 그만큼 왼쪽으로 길다.
    그래서 열린 서랍을 오른쪽으로 더 당겨 바운스가 나도 서랍 왼쪽이 비지 않는다. 창 밖 부분은 오버레이가 잘라 낸다. */
 .drawer {
   --drawer-width: min(300px, 86vw);

@@ -5,7 +5,6 @@ import { palette } from './palette';
 import type { Rect, ViewContext } from 'fullrate';
 
 interface ModesData {
-  // 고른 버튼의 id(모드 이름)와, 왼쪽부터 놓인 버튼의 id다.
   selected: string;
   order: string[];
 }
@@ -13,7 +12,7 @@ interface ModesData {
 interface ModesState {
   ctx: CanvasRenderingContext2D;
   size: ViewContext;
-  // 선택 표시의 가운데 x다. 버튼 폭이 서로 달라, 왼쪽 끝 대신 가운데를 따라간다.
+  // 버튼 폭이 서로 달라, 왼쪽 끝 대신 가운데를 따라간다.
   center: number | null;
   velocity: number;
   start: number;
@@ -23,7 +22,6 @@ interface ModesState {
 const STIFFNESS = 520;
 const DAMPING = 34;
 const RADIUS = 7;
-// 끝을 넘겨 끌 때 선택 표시가 줄어드는 최대 비율이다. 선택 표시는 묶음 밖으로 나가지 않는다.
 const MAX_SQUASH = 0.25;
 
 function contextOf({ canvas, dpr }: ViewContext) {
@@ -37,7 +35,6 @@ function centerOf(rect: Rect) {
 }
 
 // 버튼 폭이 서로 달라, 버튼 사이에서는 양옆 버튼의 폭을 섞는다.
-// 끝을 넘으면 바깥 끝을 묶음 끝에 붙인 채 넘은 거리만큼 줄인다.
 function thumbAt(center: number, rects: Rect[]) {
   const first = rects[0] as Rect;
   const last = rects.at(-1) as Rect;
@@ -62,8 +59,7 @@ function thumbAt(center: number, rects: Rect[]) {
   return { left: center - width / 2, width };
 }
 
-// 동작 방식 선택기의 선택 표시만 그린다. 글자는 DOM 버튼이 맡는다. 워커의 캔버스는 문서의 웹 글꼴을 쓰지 못하기 때문이다.
-// 끄는 동안 선택 표시는 손가락을 따라가고, 손을 떼면 고른 버튼으로 스프링처럼 돌아간다.
+// 글자는 DOM 버튼이 맡는다. 워커의 캔버스는 문서의 웹 글꼴을 쓰지 못한다.
 const view = defineView<ModesState, ModesData>({
   setup(context) {
     return {

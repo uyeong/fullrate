@@ -9,7 +9,7 @@ import type { Showcase } from '../types';
 import type { CardSwipeData } from './card-swipe.draw';
 import type { Frame } from 'fullrate';
 
-// 손을 뗄 때 이 속도(초당 CSS 픽셀)를 넘겨 밀었으면, 거리가 모자라도 넘긴다.
+// 초당 CSS 픽셀. 이보다 빠르게 밀면 거리가 모자라도 넘긴다.
 const FLING_SPEED = 700;
 const showcase: Showcase = {
   group: '끌기 UI',
@@ -26,7 +26,6 @@ const showcase: Showcase = {
       index: 0,
       last: { direction: 1, speed: 0 },
     };
-    // 손을 뗄 때의 판정에 쓴다. 누를 때 받은 카드의 폭으로 구한다.
     let threshold = 1;
     const counts = { keep: 0, skip: 0 };
     hit.className = 'card-swipe-hit';
@@ -70,7 +69,6 @@ const showcase: Showcase = {
       groups: { cards: { axis: 'either', elements: [hit], onFrame } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./card-swipe.draw')).view),
         worker: () =>
           new Worker(

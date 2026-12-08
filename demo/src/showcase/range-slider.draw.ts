@@ -9,7 +9,6 @@ import type { ViewContext } from 'fullrate';
 interface RangeData {
   low: number;
   high: number;
-  // 끄는 중인 손잡이다. 이 손잡이는 크게 그린다.
   active: Thumb | null;
   // true면 손가락을 따라가는 값이므로 바로 옮긴다. false면 탭이나 키보드로 뛴 값이므로 남은 차이를 줄여 간다.
   follow: boolean;
@@ -32,7 +31,7 @@ interface RangeState {
 
 const TRACK = 6;
 const RADIUS = 13;
-// 남은 차이가 이 시간 상수로 줄어든다. 80ms면 탭한 자리로 0.3초 안에 닿는다.
+// 시간 상수다. 80ms면 탭한 자리로 0.3초 안에 닿는다.
 const GLIDE_MS = 80;
 const GROW_MS = 60;
 

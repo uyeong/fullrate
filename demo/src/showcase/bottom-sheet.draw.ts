@@ -18,8 +18,6 @@ function contextOf({ canvas, dpr }: ViewContext) {
   return ctx;
 }
 
-// 시트 뒤의 화면을 그린다. 시트가 올라올수록(progress 0에서 1로) 뒤 화면이 조금 작아지고, 모서리가 둥글어지며, 어두워진다.
-// 시트는 네이티브 스크롤로 움직이고, 이 효과만 시트 스크롤 위치를 따라 그린다.
 function scene(ctx: CanvasRenderingContext2D, width: number, height: number) {
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, width, height);

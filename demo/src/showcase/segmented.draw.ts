@@ -18,7 +18,6 @@ interface SegmentedState {
   scene: AnyCanvas | null;
   lensScene: AnyCanvas | null;
   sceneKey: string;
-  // 렌즈 가운데의 캔버스 기준 x
   x: number | null;
   velocity: number;
   lift: number;
@@ -31,7 +30,6 @@ const STIFFNESS = 420;
 const DAMPING = 30;
 const LIFT_STIFFNESS = 600;
 const LIFT_DAMPING = 32;
-// 렌즈와 바 가장자리 사이의 틈, 그리고 끝을 넘겨 끌 때 렌즈가 줄어들 수 있는 가장 작은 비율
 const LENS_INSET = 4;
 const MIN_SQUEEZE = 0.7;
 const FONT =
@@ -117,7 +115,6 @@ function paintBar(ctx: Context2D, bar: Rect, labels: string[], lens: boolean) {
   });
 }
 
-// 렌즈 밖과 렌즈 안의 장면을 미리 그려 둔다. 렌즈 안에서는 글자를 진하게 써서 고른 칸이 떠오르게 한다.
 function paintScene(
   size: ViewContext,
   bar: Rect,
@@ -166,7 +163,6 @@ function drawScaled(
   ctx.drawImage(scene, 0, 0, size.width, size.height);
 }
 
-// 렌즈 안은 뒤를 키워 보여 주고, 가장자리 띠는 렌즈 밖까지 줄여 담아 유리가 빛을 휘는 것처럼 보이게 한다.
 function drawLens(
   state: SegmentedState,
   cx: number,
@@ -244,7 +240,6 @@ function drawLens(
   ctx.stroke();
 }
 
-// 렌즈가 바 밖으로 나가지 않게 한다. 끝을 넘은 만큼은 바의 끝에 붙인 채 폭을 줄여, 더 갈 수 없다는 느낌을 준다.
 function fit(bar: Rect, x: number, width: number) {
   const min = bar.x + LENS_INSET;
   const max = bar.x + bar.width - LENS_INSET;
@@ -266,8 +261,6 @@ function refreshScene(state: SegmentedState, bar: Rect, labels: string[]) {
   state.lensScene = paintScene(size, bar, labels, true);
 }
 
-// 누르는 동안 렌즈가 떠올라 손가락을 따라가고, 빠르게 밀수록 옆으로 늘어난다.
-// 손을 떼면 고른 칸으로 스프링처럼 돌아간다.
 const view = defineView<SegmentedState, SegmentedData>({
   setup(context) {
     return {
@@ -302,7 +295,6 @@ const view = defineView<SegmentedState, SegmentedData>({
       const first = bar.x + segment / 2;
       const last = bar.x + bar.width - segment / 2;
       const raw = pointer.point.x;
-      // 양 끝을 넘어서면 넘은 거리의 일부만 따라가게 해 고무줄처럼 느끼게 한다.
       const over = raw < first ? raw - first : raw > last ? raw - last : 0;
       const follow = raw - over + over * 0.25;
       // 다른 칸을 누르면 순간 이동하지 않고 미끄러져 가도록, 손가락 쪽으로 빠르게 다가가게만 한다.

@@ -32,8 +32,7 @@ function element(className: string) {
   return node;
 }
 
-// 사각형과 색상 띠를 그룹 두 개로 나눈다. 그룹마다 손가락을 하나씩 받으므로,
-// 두 손가락으로 사각형과 띠를 함께 끌 수 있고, 그리기 모듈은 그룹 이름으로 두 영역을 가린다.
+// 그룹마다 손가락을 하나씩 받으므로, 그룹을 둘로 나눠야 두 손가락으로 사각형과 띠를 함께 끌 수 있다.
 const showcase: Showcase = {
   group: '값 조절',
   order: 5,
@@ -118,7 +117,6 @@ const showcase: Showcase = {
       },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./color-picker.draw')).view),
         worker: () =>
           new Worker(

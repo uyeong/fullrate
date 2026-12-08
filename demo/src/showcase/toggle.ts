@@ -27,8 +27,7 @@ const ROWS = [
 ];
 // 손을 뗀 위치에 속도를 이만큼(초) 더해, 짧게 튕겨도 그 방향으로 넘어가게 한다.
 const THROW_S = 0.1;
-// 스위치마다 요소를 넣은 그룹 하나로 설정 목록을 만든다. 상태는 click으로만 바꾸므로
-// 탭과 키보드(Space, Enter)가 같은 길을 지나고, 끌기만 손을 뗄 때 직접 정한다.
+// 상태는 click으로만 바꾸므로 탭과 키보드(Space, Enter)가 같은 길을 지나고, 끌기만 손을 뗄 때 직접 정한다.
 const showcase: Showcase = {
   group: '값 조절',
   order: 7,
@@ -97,7 +96,6 @@ const showcase: Showcase = {
       groups: { toggles: { axis: 'x', elements: buttons, onFrame } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./toggle.draw')).view),
         worker: () =>
           new Worker(new URL('../workers/toggle.worker.ts', import.meta.url), {

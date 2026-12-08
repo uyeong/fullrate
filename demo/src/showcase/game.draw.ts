@@ -67,7 +67,6 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
-// 화면 가장자리 한 곳에서 태어나 무대 안쪽의 아무 지점을 향해 흘러간다.
 function spawn(state: GameState, spark: boolean, now: number): Mote {
   const { width, height } = state.size;
   const edge = Math.floor(Math.random() * 4);
@@ -217,7 +216,6 @@ function draw(state: GameState, now: number) {
     );
     ctx.fill();
   });
-  // 다친 동안에는 깜빡여서 잠시 무적이라는 것을 보여 준다.
   const hurt = now < state.hurtUntil && Math.floor(now / 90) % 2 === 0;
   ctx.globalAlpha = hurt ? 0.3 : 1;
   ctx.fillStyle = state.phase === 'playing' ? palette.ink : palette.faint;
@@ -232,8 +230,6 @@ function draw(state: GameState, now: number) {
   ctx.globalAlpha = 1;
 }
 
-// 받기를 끌어 빛 알갱이를 모으고 붉은 불꽃을 피하는 게임이다. 게임 상태는 모두 이 모듈에 있다.
-// 점수와 목숨은 emit()으로 메인 스레드에 알린다.
 const view = defineView<GameState>({
   setup(context) {
     return {

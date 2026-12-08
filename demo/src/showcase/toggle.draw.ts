@@ -12,7 +12,6 @@ interface Knob {
   // 0이면 왼쪽(꺼짐), 1이면 오른쪽(켜짐)
   position: number;
   velocity: number;
-  // 누르는 동안 1로 다가가, 손잡이를 옆으로 조금 늘린다.
   press: number;
 }
 
@@ -63,13 +62,11 @@ function draw(ctx: CanvasRenderingContext2D, rect: Rect, knob: Knob) {
   ctx.restore();
 }
 
-// 스위치마다 손잡이를 그린다. 끄는 동안에는 손가락을 따라가고, 손을 떼면 앱이 정한 쪽으로 스프링처럼 간다.
 const view = defineView<
   {
     ctx: CanvasRenderingContext2D;
     size: ViewContext;
     knobs: Knob[];
-    // 누른 스위치와 누를 때의 손잡이 위치
     held: { index: number; start: number } | null;
     lastAt: number;
   },
@@ -124,7 +121,6 @@ const view = defineView<
       knob.press += ((held ? 1 : 0) - knob.press) * Math.min(1, dt * 18);
       if (held && pointer) {
         const raw = held.start + pointer.offset.x / travelOf(rect);
-        // 끝을 넘어서면 넘은 거리의 일부만 따라가, 트랙 밖으로 빠지지 않고 버티는 느낌을 준다.
         const over = raw < 0 ? raw : raw > 1 ? raw - 1 : 0;
         knob.position = raw - over + over * 0.15;
         knob.velocity = pointer.velocity.x / travelOf(rect);

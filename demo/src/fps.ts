@@ -10,16 +10,15 @@ interface FpsState<State> {
 }
 
 interface FpsOptions {
-  // 배지를 놓을 모서리다. 바텀 시트처럼 캔버스 아래쪽을 DOM이 덮는 쇼케이스는 오른쪽 위에 둔다.
+  // 바텀 시트처럼 캔버스 아래쪽을 DOM이 덮는 쇼케이스는 top-right를 쓴다.
   corner?: 'bottom-left' | 'top-right';
 }
 
 const WINDOW_MS = 1000;
 const FONT = '600 12px Pretendard, -apple-system, system-ui, sans-serif';
 
-// 데모 계기판이다. 그리기 모듈이 직전 1초 동안 그린 횟수를 그 캔버스의 모서리에 함께 그린다.
-// 숫자가 측정하는 바로 그 경로(워커의 OffscreenCanvas나 메인 스레드 캔버스)로 그려지므로,
-// 메인 스레드의 렌더링을 60FPS로 묶는 WebKit에서도 숫자가 실제 그리기 빠르기로 바뀐다.
+// 배지를 측정 대상인 바로 그 캔버스(워커의 OffscreenCanvas나 메인 스레드 캔버스)에 그려야,
+// 메인 스레드의 렌더링을 60FPS로 묶는 WebKit에서도 숫자가 실제 그리기 빠르기를 따른다.
 // 웹에는 화면에 실제로 나온 프레임을 알려 주는 API가 없으므로, 이 숫자는 그린 횟수다.
 function withFps<State, Data>(
   view: ViewSpec<State, Data>,

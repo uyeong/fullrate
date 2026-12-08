@@ -5,7 +5,6 @@ import { alpha, palette } from './palette';
 import type { ViewContext } from 'fullrate';
 
 interface BackdropData {
-  // 움직임 줄이기를 켠 사용자에게는 한 장만 그린다.
   still: boolean;
 }
 
@@ -17,7 +16,7 @@ interface BackdropState {
 
 const GAP = 28;
 const DOT = 1.4;
-// 물결 한 바퀴가 화면을 가로지르는 시간(ms)이다. 느릴수록 배경이 글을 방해하지 않는다.
+// 느려야 배경이 글을 방해하지 않는다.
 const PERIOD = 9000;
 const WAVELENGTH = 520;
 
@@ -27,8 +26,6 @@ function contextOf({ canvas, dpr }: ViewContext) {
   return ctx;
 }
 
-// 점 격자 위로 밝은 물결이 대각선으로 천천히 지나간다. 물결 마루에 닿은 점만 초록으로 물든다.
-// 위쪽 가운데가 가장 밝고 가장자리로 갈수록 흐려져, 본문 뒤에서는 거의 보이지 않는다.
 function paint({ ctx, size }: BackdropState, time: number) {
   const { width, height } = size;
   const phase = (time / PERIOD) * Math.PI * 2;

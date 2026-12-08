@@ -51,7 +51,6 @@ const showcase: Showcase = {
             ((event.point.x - event.rect.x) / event.rect.width) * DURATION;
           continue;
         }
-        // 세밀도와 이동 비율은 누를 때 잰 트랙 영역에 맞춰 계산한다.
         const { rect } = event;
         const center = rect.y + rect.height / 2;
         const distance = Math.max(
@@ -85,7 +84,6 @@ const showcase: Showcase = {
       groups: { scrubber: { axis: 'both', elements: [track], onFrame } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./scrubber.draw')).view),
         worker: () =>
           new Worker(

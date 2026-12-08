@@ -6,7 +6,7 @@ import type { FullrateEvent, Point, ViewContext } from 'fullrate';
 
 interface DrawingData {
   color: string;
-  // 지우기를 누를 때마다 1씩 오른다. 마지막 값만 전해지므로, 지운 횟수로 지우기 요청을 알린다.
+  // 마지막 값만 전해지므로, 지우기 요청은 지운 횟수로 알린다.
   clears: number;
 }
 
@@ -26,7 +26,7 @@ interface DrawingState {
   size: ViewContext;
   strokes: Stroke[];
   current: Stroke | null;
-  // 누른 순간 캔버스의 뷰포트 위치. 이벤트의 point는 뷰포트 기준이라 이 값을 빼서 캔버스 좌표로 바꾼다.
+  // 이벤트의 point는 뷰포트 기준이라 이 값을 빼서 캔버스 좌표로 바꾼다.
   origin: Point;
   lastAt: number;
   speed: number;
@@ -35,7 +35,7 @@ interface DrawingState {
 
 const MIN_WIDTH = 1.5;
 const MAX_WIDTH = 9;
-// 이 속도(CSS 픽셀/ms)에 이르면 가장 가늘게 그린다.
+// CSS 픽셀/ms
 const FAST_SPEED = 1.6;
 // 속도를 시간 기준으로 다듬는다. 샘플 간격이 드라이버와 기기마다 달라도 같은 굵기 변화를 내기 위해서다.
 const SPEED_SMOOTHING_MS = 40;
@@ -57,7 +57,6 @@ function widthOf(speed: number) {
   return MAX_WIDTH - (MAX_WIDTH - MIN_WIDTH) * ratio;
 }
 
-// 샘플을 꼭짓점 삼아 이웃 샘플의 중점끼리 이어, 꺾인 선 대신 매끄러운 곡선을 그린다.
 function drawSegment(ctx: CanvasRenderingContext2D, stroke: Stroke, i: number) {
   const { points } = stroke;
   const control = points[i - 1];
@@ -159,7 +158,6 @@ function finish(state: DrawingState) {
   state.current = null;
 }
 
-// 획을 상태에 모아 두고, 새 샘플이 오면 그 구간만 덧그린다. 캔버스 크기가 바뀌면 모은 획으로 다시 그린다.
 const view = defineView<DrawingState, DrawingData>({
   setup(context) {
     return {

@@ -18,13 +18,11 @@ function contextOf({ canvas, dpr }: ViewContext) {
   return ctx;
 }
 
-// 손가락이 지나간 자리를 짧은 꼬리로 남기고, 지금 위치에 점을 그린다.
 const view = defineView({
   setup(context) {
     return {
       ctx: contextOf(context),
       size: context,
-      // 누를 때 받은 요소의 위치. 뷰포트 기준 위치를 캔버스 기준으로 바꿀 때 쓴다.
       origin: { x: 0, y: 0 },
       marks: [] as Mark[],
       down: false,

@@ -7,8 +7,6 @@ import './wheel-picker.css';
 import type { Showcase } from '../types';
 import type { WheelPickerData } from './wheel-picker.draw';
 
-// 휠을 세로로 끌어 시각을 고른다. 손을 떼면 속도로 멈출 자리를 내다보고 감속하다가 항목에 맞춰 선다.
-// 끌기와 움직임은 그리기 모듈이 맡고, 메인 스레드는 그리기 모듈이 emit()한 항목으로 글자와 aria 값만 바꾼다.
 const showcase: Showcase = {
   group: '값 조절',
   order: 3,
@@ -53,7 +51,6 @@ const showcase: Showcase = {
       },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./wheel-picker.draw')).view),
         worker: () =>
           new Worker(

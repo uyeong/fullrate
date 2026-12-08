@@ -8,7 +8,7 @@ import type { Showcase } from '../types';
 import type { CarouselData } from './carousel.draw';
 import type { Frame } from 'fullrate';
 
-// 이 속도(초당 CSS 픽셀)를 넘겨 튕기면 끈 거리가 짧아도 한 장 넘긴다.
+// 초당 CSS 픽셀. 이보다 빠르게 튕기면 끈 거리가 짧아도 한 장 넘긴다.
 const FLICK_SPEED = 400;
 const showcase: Showcase = {
   group: '끌기 UI',
@@ -29,7 +29,6 @@ const showcase: Showcase = {
       return button;
     });
     const data: CarouselData = { page: 0, count: SLIDES.length };
-    // 손을 뗀 자리를 장 수로 바꿀 때 쓴다. 누를 때 받은 영역으로 구한 슬라이드 한 장의 간격이다.
     let spacing = 1;
     track.className = 'carousel';
     track.setAttribute('aria-label', '슬라이드');
@@ -54,7 +53,6 @@ const showcase: Showcase = {
         }
         const { x: offset } = event.offset;
         const { x: speed } = event.velocity;
-        // 빠르게 튕기면 방향만 보고, 천천히 끌었으면 반 장을 넘겼는지 본다. 어느 쪽이든 한 장까지만 넘긴다.
         const step =
           Math.abs(speed) > FLICK_SPEED &&
           Math.sign(speed) === Math.sign(offset)
@@ -68,7 +66,6 @@ const showcase: Showcase = {
       groups: { carousel: { axis: 'x', elements: [track], onFrame } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./carousel.draw')).view),
         worker: () =>
           new Worker(

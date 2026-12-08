@@ -7,17 +7,14 @@ import type { Rect, ViewContext } from 'fullrate';
 type Area = 'square' | 'hue';
 
 interface ColorPickerData {
-  // 캔버스 기준 견본 영역
   swatch: Rect;
   h: number;
   s: number;
   v: number;
   hex: string;
-  // 그룹마다 지금 누르고 있는지
   active: Record<Area, boolean>;
 }
 
-// 메인 스레드가 보낸 값에 layout으로 받은 사각형과 띠의 영역을 더한 것이다.
 interface Scene extends ColorPickerData {
   square: Rect;
   hue: Rect;
@@ -29,7 +26,7 @@ const AREAS: Area[] = ['square', 'hue'];
 const LOUPE_RADIUS = 36;
 const LOUPE_LIFT = 78;
 const ZOOM = 4;
-// 돋보기가 커지고 작아지는 빠르기(1초당 남은 거리를 줄이는 비율)
+// 1초당 남은 거리를 줄이는 비율
 const LOUPE_RATE = 18;
 
 function contextOf({ canvas, dpr }: ViewContext) {
@@ -123,8 +120,7 @@ function drawSwatch(ctx: Ctx, data: Scene) {
   ctx.stroke();
 }
 
-// 돋보기는 손잡이 위로 띄운다. 손가락에 가리지 않게 하려는 것이다.
-// 캔버스 위쪽 끝에 닿으면 손잡이 아래로 내린다.
+// 돋보기를 손잡이 위로 띄워 손가락에 가리지 않게 하고, 캔버스 위쪽 끝에 닿으면 아래로 내린다.
 function drawLoupe(ctx: Ctx, area: Area, data: Scene, scale: number) {
   const handle = handleOf(area, data);
   const radius = LOUPE_RADIUS * scale;
@@ -167,8 +163,6 @@ function drawLoupe(ctx: Ctx, area: Area, data: Scene, scale: number) {
   ctx.restore();
 }
 
-// 사각형, 색상 띠, 견본, 돋보기를 모두 그린다. 고른 값은 메인 스레드가 post()로 보내고,
-// 여기서는 돋보기가 나타나고 사라지는 움직임만 시간에 맞춰 계산한다.
 const view = defineView<
   {
     ctx: Ctx;

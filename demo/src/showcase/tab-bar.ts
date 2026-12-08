@@ -9,9 +9,6 @@ import type { TabBarData } from './tab-bar.draw';
 import type { Frame } from 'fullrate';
 
 const LABELS = ['홈', '검색', '알림', '내 정보'];
-// 버튼마다 요소를 넣은 그룹 하나로 탭 바를 만든다. 탭하면 그 탭을 고르고,
-// 끌면 알약이 손가락을 따라가다가 손을 뗀 자리에서 가까운 탭에 멈춘다.
-// 버튼은 입력과 보조 기술을 맡고, 보이는 것은 모두 그리기 모듈이 그린다. 탭의 위치는 layout으로 받는다.
 const showcase: Showcase = {
   group: '끌기 UI',
   order: 1,
@@ -29,7 +26,6 @@ const showcase: Showcase = {
       return button;
     });
     const data: TabBarData = { labels: LABELS, selected: 0 };
-    // 손을 뗀 자리를 탭 칸으로 바꿀 때 쓴다. 누를 때 받은 요소의 폭이다.
     let tabWidth = 1;
     bar.className = 'tab-bar';
     bar.append(...buttons);
@@ -64,7 +60,6 @@ const showcase: Showcase = {
       groups: { tabs: { axis: 'x', elements: buttons, onFrame } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./tab-bar.draw')).view),
         worker: () =>
           new Worker(new URL('../workers/tab-bar.worker.ts', import.meta.url), {

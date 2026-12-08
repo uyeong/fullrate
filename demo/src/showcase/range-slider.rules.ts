@@ -1,6 +1,6 @@
 import type { Rect } from 'fullrate';
 
-// 손잡이 반지름만큼 트랙 안쪽으로 들인다. 0과 100에서도 손잡이가 요소 밖으로 나가지 않는다.
+// 0과 100에서도 손잡이가 요소 밖으로 나가지 않게 반지름만큼 들인다.
 const INSET = 16;
 const MIN = 0;
 const MAX = 100;
@@ -11,7 +11,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-// 값 하나가 움직이는 가로 길이다. 메인 스레드의 offset 환산과 그리기 모듈의 위치 계산이 같은 값을 써야 손잡이가 손가락과 맞는다.
+// 메인 스레드의 offset 환산과 그리기 모듈의 위치 계산이 같은 값을 써야 손잡이가 손가락과 맞는다.
 function span(rect: Rect) {
   return Math.max(1, rect.width - INSET * 2);
 }

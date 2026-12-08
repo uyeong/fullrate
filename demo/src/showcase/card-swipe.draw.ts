@@ -6,7 +6,7 @@ import { thresholdOf } from './card-swipe.rules';
 import type { ActivePointer, Lock, Rect, ViewContext } from 'fullrate';
 
 interface CardSwipeData {
-  // 지금까지 날려 보낸 카드 수다. 늘어나면 맨 위 카드를 last 방향으로 날린다.
+  // 늘어나면 맨 위 카드를 last 방향으로 날린다.
   index: number;
   last: { direction: 1 | -1; speed: number };
 }
@@ -65,7 +65,6 @@ function spring(value: number, velocity: number, target: number, dt: number) {
   return [value + next * dt, next] as const;
 }
 
-// 세로로는 들리는 느낌만 주려고, 끈 거리가 늘수록 LIFT_MAX에 천천히 다가가게 한다.
 function rubber(offset: number) {
   return Math.sign(offset) * LIFT_MAX * (1 - Math.exp(-Math.abs(offset) / 80));
 }
@@ -137,7 +136,6 @@ function drawCard(
   ctx.restore();
 }
 
-// 잠근 축을 점선과 이름표로 보여 준다.
 function drawLock(
   ctx: CanvasRenderingContext2D,
   size: ViewContext,

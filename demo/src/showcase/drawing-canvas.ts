@@ -63,7 +63,6 @@ const showcase: Showcase = {
       groups: { pad: { elements: [pad], onFrame: () => meter.frame() } },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./drawing-canvas.draw')).view),
         worker: () =>
           new Worker(

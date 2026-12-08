@@ -22,14 +22,12 @@ interface ViewerState {
   ctx: CanvasRenderingContext2D;
   size: ViewContext;
   picture: Bitmap;
-  // 무대를 덮는 1배 배율이다. 무대가 그림보다 크면 그림을 키워서라도 무대보다 크게 둔다.
+  // 무대가 그림보다 크면 그림을 키워서라도 무대를 덮는다.
   base: number;
   zoom: 1 | 2;
   camera: Camera;
   velocity: Point;
   grab: Point;
-  // 눌렀을 때 받은 요소의 위치다. released에는 rect가 없어 여기 기억해 둔다.
-  origin: Point;
   lastTap: { at: number; point: Point } | null;
   animation: ZoomAnimation | null;
   lastAt: number;
@@ -117,7 +115,6 @@ function pine(
   }
 }
 
-// 외부 이미지 없이 저녁의 산과 호수를 그린다. 씨앗이 같으면 늘 같은 그림이 나온다.
 function paintPicture(): Bitmap {
   const bitmap = createBitmap(
     PICTURE_WIDTH * PICTURE_DENSITY,
@@ -214,7 +211,6 @@ function baseScale({ width, height }: ViewContext) {
   );
 }
 
-// 그림이 무대보다 크면 가장자리가 무대 밖에 있는 범위, 작으면 가운데 한 점이다.
 function bounds(viewport: number, picture: number) {
   if (picture <= viewport) {
     const center = (viewport - picture) / 2;
@@ -234,7 +230,6 @@ function clamp(value: number, { min, max }: { min: number; max: number }) {
   return Math.min(max, Math.max(min, value));
 }
 
-// iOS의 스크롤 끝처럼 넘은 거리가 길수록 덜 따라가고, 무대 크기를 넘지는 않는다.
 function rubber(
   value: number,
   { min, max }: { min: number; max: number },
@@ -251,7 +246,6 @@ function rubber(
   return value;
 }
 
-// 범위 안에서는 마찰로 서서히 멈추고, 범위 밖에서는 가장자리로 스프링처럼 돌아온다.
 function glide(
   position: number,
   velocity: number,
@@ -303,7 +297,6 @@ function handle(state: ViewerState, event: FullrateEvent) {
     state.animation = null;
     state.velocity = { x: 0, y: 0 };
     state.grab = { x: state.camera.x, y: state.camera.y };
-    state.origin = { x: event.rect.x, y: event.rect.y };
     return;
   }
   if (event.kind === 'cancelled') {
@@ -319,8 +312,8 @@ function handle(state: ViewerState, event: FullrateEvent) {
     return;
   }
   const point = {
-    x: event.point.x - state.origin.x,
-    y: event.point.y - state.origin.y,
+    x: event.point.x - event.rect.x,
+    y: event.point.y - event.rect.y,
   };
   const last = state.lastTap;
   const isDouble =
@@ -409,8 +402,6 @@ function render(state: ViewerState) {
   drawBadge(state);
 }
 
-// 한 손가락으로 큰 그림을 두 축으로 끌고, 손을 떼면 관성으로 미끄러지다 범위 안으로 돌아온다.
-// 두 번 탭하면 누른 자리를 중심으로 1배와 2배를 오간다.
 const view = defineView<ViewerState>({
   setup(context) {
     const base = baseScale(context);
@@ -427,7 +418,6 @@ const view = defineView<ViewerState>({
       },
       velocity: { x: 0, y: 0 },
       grab: { x: 0, y: 0 },
-      origin: { x: 0, y: 0 },
       lastTap: null,
       animation: null,
       lastAt: 0,

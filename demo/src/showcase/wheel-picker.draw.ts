@@ -5,8 +5,8 @@ import { COUNT, INITIAL, label } from './wheel-picker.rules';
 
 import type { FullrateEvent, Rect, ViewContext } from 'fullrate';
 
-// 손을 뗀 뒤의 움직임이다. 시각만 넣으면 위치를 구할 수 있는 식(임계 감쇠 스프링)으로 둔다.
-// 움직이는 도중에 누르면, 누른 시각의 위치를 이 식으로 구해 그 자리에서 손가락을 이어 받는다.
+// 시각만 넣으면 위치가 나오는 식(임계 감쇠 스프링)으로 둬, 움직이는 도중에 누르면
+// 누른 시각의 위치를 구해 그 자리에서 손가락을 이어 받는다.
 interface Motion {
   from: number;
   to: number;
@@ -15,7 +15,7 @@ interface Motion {
   omega: number;
 }
 
-// 키보드로 옮긴 칸 수의 합과 마지막으로 누른 시각이다. 그리기 모듈은 지난번과 달라진 만큼만 옮긴다.
+// steps는 키보드로 옮긴 칸 수의 합이다. 그리기 모듈은 지난번과 달라진 만큼만 옮긴다.
 interface WheelPickerData {
   steps: number;
   at: number;
@@ -27,10 +27,8 @@ interface WheelState {
   motion: Motion;
   // 누른 순간의 스크롤 위치(고무줄 보정 전)
   base: number;
-  // 누를 때 휠이 돌고 있었는지
   moving: boolean;
   steps: number;
-  // 메인 스레드에 마지막으로 알린 항목
   shown: number;
 }
 
@@ -42,7 +40,6 @@ const LIMIT = ROW * 1.5;
 // 끝을 넘기 시작할 때 따라가는 비율. 넘을수록 이 비율이 줄어든다.
 const STIFFNESS = 0.55;
 const FONT = '600 22px system-ui, sans-serif';
-// 탭 한 번에 항목으로 가는 스프링의 세기
 const SNAP = 18;
 // 빠르게 던졌을 때 감속하는 세기. 작을수록 멀리 간다.
 const GLIDE = 3.5;
@@ -214,8 +211,6 @@ function drawRows(
   }
 }
 
-// 항목을 원통에 붙인 것처럼 그린다. 가운데 띠 안쪽은 진하게, 바깥은 흐리게 칠한다.
-// 끌기와 손을 뗀 뒤의 움직임도 여기서 정하고, 고른 항목은 emit()으로 메인 스레드에 알린다.
 const view = defineView<WheelState, WheelPickerData>({
   setup(context) {
     const start = INITIAL * ROW;

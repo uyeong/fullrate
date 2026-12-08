@@ -12,7 +12,6 @@ interface CarouselData {
 interface CarouselState {
   ctx: CanvasRenderingContext2D;
   size: ViewContext;
-  // 첫 슬라이드에서 얼마나 넘겼는지(CSS 픽셀)
   x: number | null;
   velocity: number;
   start: number;
@@ -28,7 +27,6 @@ function contextOf({ canvas, dpr }: ViewContext) {
   return ctx;
 }
 
-// 넘은 거리가 길수록 덜 따라가게 해, 끝에서 당길수록 무거워지는 고무줄처럼 느끼게 한다.
 function rubber(over: number, width: number) {
   return (over * 0.55) / (1 + Math.abs(over) / width);
 }
@@ -59,7 +57,6 @@ function drawSlide(
   ctx.fillText(slide.label, left + 24, track.y + track.height - 32);
 }
 
-// 슬라이드 띠를 그린다. 끄는 동안에는 손가락을 따라가고, 손을 떼면 고른 쪽으로 스프링처럼 넘어간다.
 const view = defineView<CarouselState, CarouselData>({
   setup(context) {
     return {

@@ -9,7 +9,7 @@ interface NotchDialData {
   // 위쪽이 0이고 시계 방향이 양수인 라디안이다. ±π에서 끊지 않고 돈 만큼 쌓는다.
   angle: number;
   held: boolean;
-  // 손을 뗄 때의 각속도(rad/s)다.
+  // rad/s
   spin: number;
 }
 
@@ -52,7 +52,6 @@ function draw(
     ctx.fill();
     ctx.restore();
   }
-  // 바깥 호는 한 바퀴 안에서 어디까지 돌았는지 보여 준다. 여러 바퀴를 돌면 바퀴 수는 숫자로만 읽는다.
   const turn = angle - Math.floor(angle / (Math.PI * 2)) * Math.PI * 2;
   ctx.strokeStyle = palette.accentSoft;
   ctx.lineWidth = 4;
@@ -101,7 +100,6 @@ function draw(
   ctx.restore();
 }
 
-// 끄는 동안에는 받은 각도를 그대로 그리고, 손을 떼면 그때의 각속도를 이어받아 가장 가까운 노치로 스프링처럼 돌아간다.
 const view = defineView<
   {
     ctx: CanvasRenderingContext2D;

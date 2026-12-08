@@ -50,7 +50,6 @@ function renderMenu(items: MenuItem[], depth = 0): HTMLElement {
   return list;
 }
 
-// 코드 상자마다 복사 버튼을 둔다.
 function copyButton(text: string) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -65,7 +64,6 @@ function copyButton(text: string) {
   return button;
 }
 
-// 쇼케이스 끝에 이전, 다음 쇼케이스로 가는 링크를 둔다.
 function pager(path: string) {
   const nav = document.createElement('nav');
   const index = order.indexOf(path);
@@ -118,7 +116,6 @@ function sourceOf(file: string) {
     .map((path) => ({ name: path.slice(2), code: sources[path] ?? '' }));
 }
 
-// 쇼케이스 화면: 설명, 조작할 무대, 계기판, 그 쇼케이스의 코드
 function showcasePage(showcase: Showcase, path: string): Page {
   return {
     title: showcase.title,
@@ -155,7 +152,6 @@ function showcasePage(showcase: Showcase, path: string): Page {
         }
         return cleanup;
       };
-      // 모드를 바꾸면 쇼케이스를 정리하고 고른 드라이버로 다시 띄운다.
       const start = (driver: Mode) => {
         unmount();
         stage.replaceChildren();
@@ -188,7 +184,6 @@ function route() {
   main.replaceChildren();
   main.scrollTo(0, 0);
   document.title = page === home ? 'fullrate' : `${page.title} - fullrate`;
-  // 홈은 사이드바 없이 가운데로 펼치고, 사용법과 쇼케이스는 문서처럼 왼쪽 메뉴를 둔다.
   shell?.setAttribute('data-layout', page === home ? 'landing' : 'docs');
   cleanup = page.mount(main);
   for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {

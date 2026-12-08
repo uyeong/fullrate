@@ -28,7 +28,6 @@ const showcase: Showcase = {
       },
       view: {
         canvas,
-        // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
         load: async () => withFps((await import('./image-viewer.draw')).view),
         worker: () =>
           new Worker(

@@ -2,7 +2,6 @@ import { Fullrate } from 'fullrate';
 
 import type { BackdropData } from './backdrop.draw';
 
-// 사이트 배경이다. 입력 없이 그리기만 쓰므로 그룹이 없다. 120Hz 화면의 WebKit에서는 워커가 그리므로 배경도 120FPS로 흐른다.
 function startBackdrop(canvas: HTMLCanvasElement | null) {
   if (!canvas) {
     return;

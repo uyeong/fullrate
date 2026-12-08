@@ -2,14 +2,11 @@ import { savedMode } from './modes';
 
 import type { Meter } from './types';
 
-// 칩에는 식별자(scroll, pointer) 대신 모드 버튼과 같은 이름을 쓴다. 자동이면 실제로 고른 결과를 함께 보여 준다.
 const DRIVER_LABEL: Record<string, string> = {
   scroll: '120Hz 기법',
   pointer: '표준 방식',
 };
 
-// 입력 프레임 수와 rAF 수를 1초마다 보여 준다.
-// Apple의 WebKit에서는 rAF가 60/s에 묶여 있어도 입력 프레임은 120/s까지 오르는 차이를 볼 수 있다.
 // 받침이 있으면 '으로', 없거나 ㄹ 받침이면 '로'를 붙인다.
 function particleOf(word: string) {
   const code = (word.at(-1) ?? '').charCodeAt(0) - 0xac00;

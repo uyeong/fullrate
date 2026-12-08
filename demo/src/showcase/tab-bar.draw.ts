@@ -13,7 +13,6 @@ const STIFFNESS = 520;
 const DAMPING = 34;
 const TRACK = alpha(palette.ink, 0.06);
 const FONT = '600 14px Pretendard, -apple-system, system-ui, sans-serif';
-// 끝을 넘겨 끌 때 알약이 줄어드는 최대 비율. 알약은 바 밖으로 나가지 않는다.
 const MAX_SQUASH = 0.25;
 
 function contextOf({ canvas, dpr }: ViewContext) {
@@ -37,8 +36,7 @@ function labels(
   );
 }
 
-// 바, 글자, 선택 표시(알약)를 모두 그린다. 끄는 동안 알약은 손가락을 따라가고, 손을 떼면 선택한 탭으로 스프링처럼 돌아간다.
-// 글자는 알약 밖은 회색으로, 알약 안은 강조색 위의 글자색으로 그려, 알약이 어느 탭 위에 있어도 글자가 보인다.
+// 글자를 알약 밖과 안에서 다른 색으로 그려, 알약이 어느 탭 위에 있어도 글자가 보인다.
 const view = defineView<
   {
     ctx: CanvasRenderingContext2D;
@@ -87,7 +85,6 @@ const view = defineView<
         ((selected.x - state.x) * STIFFNESS - state.velocity * DAMPING) * dt;
       state.x += state.velocity * dt;
     }
-    // 끝을 넘은 거리만큼 알약을 줄이되, 바깥 끝은 바의 끝에 붙여 둔다.
     const over =
       state.x < first.x ? first.x - state.x : Math.max(state.x - last.x, 0);
     const squash = Math.min(over / selected.width, 1) * MAX_SQUASH;
