@@ -189,7 +189,6 @@ function listenPinch(target: HTMLElement, sink: InputSink) {
   };
 }
 
-// 두 정리 함수를 하나로 묶는다.
 function both(first: () => void, second: () => void) {
   return () => {
     first();

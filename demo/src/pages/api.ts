@@ -473,7 +473,7 @@ const api: Page = {
         'group',
         '그룹 메서드',
         p(
-          '그룹은 `fullrate.group(name)`과 `addGroup()`의 반환값입니다. 그룹 하나는 포인터 하나의 입력만 받습니다. 스크롤 영역(`ScrollSource`)에는 `element`와 `onFrame(listener)`만 있습니다.',
+          '그룹은 `fullrate.group(name)`과 `addGroup()`의 반환값입니다. 그룹 하나는 포인터 하나의 입력만 받고, `pinch`를 켜면 두 번째 포인터를 핀치로 받습니다. 스크롤 영역(`ScrollSource`)에는 `element`와 `onFrame(listener)`만 있습니다.',
         ) + CONTROLLER_GROUP,
       )}
       ${section(
@@ -486,7 +486,7 @@ const api: Page = {
           FRAME +
           '<h3>Pinch</h3>' +
           p(
-            '핀치하는 동안에도 `pointer`는 첫 포인터를 따릅니다. 120Hz 기법에서는 스크롤 위치로 두 포인터 사이 거리를 알 수 없어 터치 이벤트로 읽으므로, iOS에서는 1초에 60번 갱신됩니다.',
+            '핀치하는 동안에도 `pointer`는 첫 포인터를 따릅니다. 120Hz 기법은 스크롤 위치로 두 포인터 사이 거리를 알 수 없어서, 핀치를 터치 이벤트로 읽습니다. 그래서 iOS에서는 핀치가 1초에 60번 갱신됩니다.',
           ) +
           PINCH +
           '<h3>이벤트 종류</h3>' +

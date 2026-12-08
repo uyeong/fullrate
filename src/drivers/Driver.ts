@@ -146,7 +146,7 @@ interface ScrollHandle extends ScrollSource {
   destroy(): void;
 }
 
-// 그룹 하나는 포인터 하나만 다룬다. 누르는 동안 다른 포인터는 무시한다.
+// 그룹 하나는 포인터 하나만 이벤트로 다룬다. 누르는 동안 다른 포인터는 무시하고, pinch를 켠 그룹만 두 번째 포인터를 핀치로 받는다.
 // 메서드는 선언(GroupConfig)과 같은 모양의 값을 받는다.
 interface ControllerGroup {
   // 이미 넣은 요소면 오류를 던진다.
