@@ -16,6 +16,8 @@ import type {
   GroupHandle,
   Point,
   Rect,
+  ScrollFrame,
+  ScrollHandle,
 } from '../drivers/Driver';
 
 interface ViewConfig<Data = unknown> {
@@ -48,6 +50,12 @@ interface Watched {
   // 지난 그리기 뒤에 온 프레임이다. 여러 번 왔으면 이벤트를 이어 붙인다.
   pending: Frame | null;
   last: ActivePointer | null;
+}
+
+interface WatchedScroll {
+  scroll: ScrollHandle;
+  stop: () => void;
+  pending: ScrollFrame | null;
 }
 
 type Layout = ViewFrame['layout'];
@@ -163,6 +171,7 @@ class ViewHost {
   readonly #clock: FrameClock;
   readonly #canvas: HTMLCanvasElement;
   readonly #watched = new Map<string, Watched>();
+  readonly #scrolls = new Map<string, WatchedScroll>();
   readonly #observers: ResizeObserver[] = [];
   readonly #onMessage: ((message: unknown) => void) | undefined;
   #renderer: Renderer | null = null;
@@ -233,6 +242,21 @@ class ViewHost {
     this.#measured = false;
   }
 
+  watchScroll(name: string, scroll: ScrollHandle) {
+    const watched: WatchedScroll = { scroll, stop: () => {}, pending: null };
+    watched.stop = scroll.onFrame((frame) => {
+      watched.pending = frame;
+      this.#request();
+    });
+    this.#scrolls.set(name, watched);
+    this.#request();
+  }
+
+  unwatchScroll(name: string) {
+    this.#scrolls.get(name)?.stop();
+    this.#scrolls.delete(name);
+  }
+
   post(data: unknown) {
     // 워커로 보낼 때와 같게, 메인 스레드에서도 보낸 순간의 값을 복제해 둔다.
     this.#data = structuredClone(data);
@@ -246,10 +270,14 @@ class ViewHost {
     }
     window.removeEventListener('scroll', this.#invalidate, { capture: true });
     window.removeEventListener('resize', this.#invalidate);
-    for (const { stop } of this.#watched.values()) {
+    for (const { stop } of [
+      ...this.#watched.values(),
+      ...this.#scrolls.values(),
+    ]) {
       stop();
     }
     this.#watched.clear();
+    this.#scrolls.clear();
     this.#unsubscribe?.();
     this.#unsubscribe = null;
     this.#renderer?.destroy();
@@ -329,11 +357,17 @@ class ViewHost {
       watched.last = frame.pointer;
       frames[name] = toCanvas(frame, this.#origin);
     }
+    const scrolls: Record<string, ScrollFrame> = {};
+    for (const [name, watched] of this.#scrolls) {
+      scrolls[name] = watched.pending ?? watched.scroll.current(now);
+      watched.pending = null;
+    }
     this.#dirty = false;
     this.#renderer.frame({
       now,
       frames,
       layout: this.#layout,
+      scrolls,
       data: this.#data,
     });
   }

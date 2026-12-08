@@ -22,6 +22,10 @@ export type {
   Lock,
   Point,
   Rect,
+  ScrollConfig,
+  ScrollFrame,
+  ScrollListener,
+  ScrollSource,
 } from './drivers/Driver';
 export type { ViewConfig } from './view/ViewHost';
 export type { ViewContext, ViewFrame, ViewSpec } from './view/spec';

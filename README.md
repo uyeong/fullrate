@@ -39,6 +39,26 @@ fullrate.configure({ tapSlop: 20 });
 fullrate.destroy();
 ```
 
+### 스크롤 영역 읽기
+
+이미 있는 스크롤 영역(scroll snap 시트, 목록 등)의 위치를 읽을 때는 `scrolls`를 선언한다. 오버레이를 덮지 않으므로 네이티브 스크롤과 스냅, 관성, 바운스가 그대로 남는다. 스크롤되는 동안 그룹과 같은 시계로 프레임마다 위치를 읽는다. 그래서 Apple의 WebKit에서는 scroll 이벤트가 60Hz로 와도 위치는 120Hz로 읽는다.
+
+```ts
+const fullrate = new Fullrate({
+  scrolls: {
+    sheet: {
+      element: scroller,
+      onFrame: ({ position, velocity, max }) => {
+        // position: scrollLeft와 scrollTop, max: 스크롤할 수 있는 가장 먼 위치
+      },
+    },
+  },
+});
+fullrate.addScroll('list', { element: listEl, onFrame }); // 나중에 더하기
+```
+
+그리기 모듈은 `ViewFrame.scrolls[name]`으로 같은 값을 받는다. 스크롤하지 않을 때도 지금 위치가 늘 들어 있다.
+
 ### 그리기
 
 캔버스에 그릴 때는 `view`를 함께 선언한다. 그리기 모듈은 Apple의 WebKit에서는 워커의 `OffscreenCanvas`로, 그 밖에서는 메인 스레드에서 돈다. 두 곳에서 같은 코드가 돈다.
@@ -158,6 +178,7 @@ classDiagram
 | `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                                         |
 | `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                                        |
 | `groups`                   | `{}`     | 이름마다 그룹 하나. 그룹은 `axis`(기본 `'both'`), `elements`, `onFrame`을 받는다                 |
+| `scrolls`                  | `{}`     | 이름마다 읽을 스크롤 영역 하나. `element`와 `onFrame`을 받는다                                   |
 | `view`                     | 없음     | 그리기 대상. `canvas`, `load`, `worker`(선택), `onMessage`(선택)를 받는다. 바꿀 때는 `setView()` |
 
 ## 개발

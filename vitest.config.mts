@@ -5,6 +5,7 @@ const domTests = [
   'src/drivers/**/*.test.ts',
   'src/view/**/*.test.ts',
   'src/Fullrate.test.ts',
+  'src/Scroll.test.ts',
 ];
 const config = defineConfig({
   test: {

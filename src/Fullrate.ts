@@ -1,7 +1,9 @@
 import { resolveConfig } from './config/config';
 import { chooseDriver, readEnvironment } from './core/environment';
+import { createScroll } from './core/scroll';
 import { PointerDriver } from './drivers/pointer/PointerDriver';
 import { ScrollDriver } from './drivers/scroll/ScrollDriver';
+import { listenScroll, readScroll } from './drivers/shared/scrollInput';
 import { ViewHost } from './view/ViewHost';
 
 import type {
@@ -15,6 +17,9 @@ import type {
   Driver,
   GroupConfig,
   GroupHandle,
+  ScrollConfig,
+  ScrollHandle,
+  ScrollSource,
 } from './drivers/Driver';
 import type { ViewConfig } from './view/ViewHost';
 
@@ -26,9 +31,15 @@ class Fullrate {
   readonly #config: ResolvedConfig;
   readonly #impl: Driver;
   readonly #groups = new Map<string, GroupHandle>();
+  readonly #scrolls = new Map<string, ScrollHandle>();
   #view: ViewHost | null = null;
 
-  constructor({ groups = {}, view, ...settings }: FullrateConfig = {}) {
+  constructor({
+    groups = {},
+    scrolls = {},
+    view,
+    ...settings
+  }: FullrateConfig = {}) {
     this.#config = resolveConfig(settings);
     this.driver = chooseDriver(readEnvironment(), this.#config.driver);
     this.#impl =
@@ -36,6 +47,9 @@ class Fullrate {
     this.#impl.init(this.#config);
     for (const [name, group] of Object.entries(groups)) {
       this.addGroup(name, group);
+    }
+    for (const [name, scroll] of Object.entries(scrolls)) {
+      this.addScroll(name, scroll);
     }
     if (view) {
       this.setView(view);
@@ -63,6 +77,33 @@ class Fullrate {
     this.#view?.unwatch(name);
     group.destroy();
     this.#groups.delete(name);
+  }
+
+  scroll(name: string): ScrollSource {
+    return this.#findScroll(name);
+  }
+
+  addScroll(name: string, scroll: ScrollConfig): ScrollSource {
+    if (this.#scrolls.has(name)) {
+      throw new Error(`이미 있는 스크롤 영역이다: ${name}`);
+    }
+    const handle = createScroll({
+      config: this.#config,
+      clock: this.#impl.clock,
+      scroll,
+      read: () => readScroll(scroll.element),
+      listen: (onScroll) => listenScroll(scroll.element, onScroll),
+    });
+    this.#scrolls.set(name, handle);
+    this.#view?.watchScroll(name, handle);
+    return handle;
+  }
+
+  removeScroll(name: string) {
+    const scroll = this.#findScroll(name);
+    this.#view?.unwatchScroll(name);
+    scroll.destroy();
+    this.#scrolls.delete(name);
   }
 
   configure(settings: Omit<FullrateSettings, 'driver'>) {
@@ -93,6 +134,9 @@ class Fullrate {
     for (const [name, group] of this.#groups) {
       this.#view.watch(name, group);
     }
+    for (const [name, scroll] of this.#scrolls) {
+      this.#view.watchScroll(name, scroll);
+    }
   }
 
   // 그리기 모듈에 앱 상태를 보낸다. 워커로도 보내므로 구조화 복제할 수 있는 값이어야 한다.
@@ -111,7 +155,19 @@ class Fullrate {
       group.destroy();
     }
     this.#groups.clear();
+    for (const scroll of this.#scrolls.values()) {
+      scroll.destroy();
+    }
+    this.#scrolls.clear();
     this.#impl.destroy();
+  }
+
+  #findScroll(name: string) {
+    const scroll = this.#scrolls.get(name);
+    if (!scroll) {
+      throw new Error(`없는 스크롤 영역이다: ${name}`);
+    }
+    return scroll;
   }
 
   #find(name: string) {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defineView, Fullrate, serveView } from '../index';
+import { fakeScrolling, restoreScrolling } from '../testing/webkit';
 
 import type { ViewConfig, ViewContext, ViewFrame, ViewSpec } from '../index';
 
@@ -484,6 +485,35 @@ describe('그리기: 입력 프레임', () => {
       frame.frames.tabs?.events.some((event) => event.kind === 'pressed'),
     );
     expect(pressed?.data).toEqual({ selected: 7 });
+  });
+  it('scrolls에 스크롤 영역의 위치를 늘 넘기고, 스크롤하면 그 위치로 다시 그린다', async () => {
+    fakeScrolling();
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const list = element();
+    Object.defineProperty(list, 'scrollHeight', { value: 900 });
+    Object.defineProperty(list, 'clientHeight', { value: 300 });
+    Object.defineProperty(list, 'scrollWidth', { value: 200 });
+    Object.defineProperty(list, 'clientWidth', { value: 200 });
+    list.scrollTop = 120;
+    new Fullrate({
+      scrolls: { list: { element: list } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.scrolls.list).toMatchObject({
+      position: { x: 0, y: 120 },
+      velocity: { x: 0, y: 0 },
+      max: { x: 0, y: 600 },
+    });
+    list.scrollTop = 200;
+    list.dispatchEvent(new Event('scroll'));
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.scrolls.list?.position.y).toBe(200);
+    // scroll 이벤트 없이 위치만 바뀌어도, 스크롤 중인 동안은 프레임마다 읽어 다시 그린다.
+    list.scrollTop = 260;
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.scrolls.list?.position.y).toBe(260);
+    restoreScrolling();
   });
   it('같은 시각에 온 여러 그룹의 프레임을 한 번에 넘긴다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };

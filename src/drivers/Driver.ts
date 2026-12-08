@@ -95,6 +95,37 @@ interface Controller {
   readonly element: HTMLElement;
 }
 
+// 이미 있는 스크롤 영역의 위치다. 오버레이를 덮지 않으므로 네이티브 스크롤, 스냅, 관성, 바운스가 그대로 남는다.
+// position은 scrollLeft와 scrollTop, max는 스크롤할 수 있는 가장 먼 위치, velocity는 초당 CSS 픽셀이다.
+interface ScrollFrame {
+  now: number;
+  position: Point;
+  velocity: Point;
+  max: Point;
+}
+
+type ScrollListener = (frame: ScrollFrame) => void;
+
+interface ScrollConfig {
+  element: HTMLElement;
+  onFrame?: ScrollListener;
+}
+
+// 스크롤되는 동안 그룹과 같은 시계로 프레임마다 위치를 읽고, 멈춘 뒤 idleMs 동안 더 알린다.
+// 메서드는 선언(ScrollConfig)과 같은 모양의 값을 받는다.
+interface ScrollSource {
+  readonly element: HTMLElement;
+  // 돌려받은 함수를 부르면 그만 받는다.
+  onFrame(listener: ScrollListener): () => void;
+}
+
+// 파사드와 그리기가 쓴다. 사용자는 removeScroll()로 없앤다.
+interface ScrollHandle extends ScrollSource {
+  // 지금 위치를 읽는다. 그리기가 스크롤하지 않을 때도 위치를 넘길 때 쓴다.
+  current(now: number): ScrollFrame;
+  destroy(): void;
+}
+
 // 그룹 하나는 손가락 하나만 다룬다. 누르는 동안 다른 손가락은 무시한다.
 // 메서드는 선언(GroupConfig)과 같은 모양의 값을 받는다.
 interface ControllerGroup {
@@ -145,4 +176,9 @@ export type {
   Lock,
   Point,
   Rect,
+  ScrollConfig,
+  ScrollFrame,
+  ScrollHandle,
+  ScrollListener,
+  ScrollSource,
 };

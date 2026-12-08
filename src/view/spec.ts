@@ -1,4 +1,4 @@
-import type { ControllerId, Frame, Rect } from '../drivers/Driver';
+import type { ControllerId, Frame, Rect, ScrollFrame } from '../drivers/Driver';
 
 interface ViewContext {
   // 메인 스레드에서는 HTMLCanvasElement, 워커에서는 OffscreenCanvas다.
@@ -19,6 +19,8 @@ interface ViewFrame<Data = unknown> {
   frames: Record<string, Frame>;
   // 그룹 이름과 요소 id를 키로 한 요소의 영역이다. 요소 크기가 바뀌거나, 화면이 스크롤되거나, 누를 때 다시 잰다.
   layout: Record<string, Record<ControllerId, Rect>>;
+  // 스크롤 영역 이름을 키로 한 위치다. 스크롤하지 않을 때도 지금 위치가 늘 들어 있다.
+  scrolls: Record<string, ScrollFrame>;
   // 마지막으로 post()한 값이다. post할 때 복제하므로, 보낸 뒤 원래 객체를 고쳐도 바뀌지 않는다.
   data: Data | undefined;
 }
