@@ -5,12 +5,8 @@ import { alpha, palette } from '../palette';
 import type { ActivePointer, Lock, Rect, ViewContext } from 'fullrate';
 
 interface CardSwipeData {
-  // 무대 기준 맨 위 카드의 자리
-  card: Rect;
   // 지금까지 날려 보낸 카드 수다. 늘어나면 맨 위 카드를 last 방향으로 날린다.
   index: number;
-  // 이 거리를 넘겨 놓으면 넘긴다. 손을 뗄 때의 판정과 표시가 같은 값을 쓰게 함께 보낸다.
-  threshold: number;
   last: { direction: 1 | -1; speed: number };
 }
 
@@ -60,6 +56,11 @@ function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
+}
+
+// 이 거리를 넘겨 놓으면 넘긴다. 손을 뗄 때의 판정과 표시가 같은 값을 쓰게 메인 스레드도 이 함수로 구한다.
+function thresholdOf(card: Rect) {
+  return card.width * 0.4;
 }
 
 function spring(value: number, velocity: number, target: number, dt: number) {
@@ -244,12 +245,13 @@ const view = defineView<CardState, CardSwipeData>({
       lastAt: 0,
     };
   },
-  frame(state, { now, frames, data }) {
+  frame(state, { now, frames, layout, data }) {
     const { ctx, size } = state;
-    if (!data) {
+    const card = layout.cards?.[0];
+    if (!data || !card) {
       return false;
     }
-    const { card, threshold } = data;
+    const threshold = thresholdOf(card);
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
     state.lastAt = now;
     // 입력 없이 애니메이션만 도는 프레임에는 그룹의 프레임이 없다. 그때는 마지막 포인터를 그대로 쓴다.
@@ -335,5 +337,5 @@ const view = defineView<CardState, CardSwipeData>({
   },
 });
 
-export { view };
+export { thresholdOf, view };
 export type { CardSwipeData };

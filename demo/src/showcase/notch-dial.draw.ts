@@ -2,11 +2,9 @@ import { defineView } from 'fullrate';
 
 import { alpha, palette } from '../palette';
 
-import type { ViewContext } from 'fullrate';
+import type { Rect, ViewContext } from 'fullrate';
 
 interface NotchDialData {
-  // 무대 기준 다이얼 중심과 반지름
-  knob: { x: number; y: number; radius: number };
   // 위쪽이 0이고 시계 방향이 양수인 라디안이다. ±π에서 끊지 않고 돈 만큼 쌓는다.
   angle: number;
   held: boolean;
@@ -33,10 +31,12 @@ function nearestDetent(angle: number) {
 function draw(
   ctx: CanvasRenderingContext2D,
   size: ViewContext,
-  knob: NotchDialData['knob'],
+  knob: Rect,
   angle: number,
 ) {
-  const { x, y, radius } = knob;
+  const x = knob.x + knob.width / 2;
+  const y = knob.y + knob.height / 2;
+  const radius = knob.width / 2;
   const active = ((nearestDetent(angle) % DETENTS) + DETENTS) % DETENTS;
   ctx.clearRect(0, 0, size.width, size.height);
   ctx.save();
@@ -128,8 +128,9 @@ const view = defineView<
       lastAt: 0,
     };
   },
-  frame(state, { now, data }) {
-    if (!data) {
+  frame(state, { now, layout, data }) {
+    const knob = layout.dial?.[0];
+    if (!data || !knob) {
       return false;
     }
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
@@ -156,7 +157,7 @@ const view = defineView<
       state.angle = target;
       state.spin = 0;
     }
-    draw(state.ctx, state.size, data.knob, state.angle);
+    draw(state.ctx, state.size, knob, state.angle);
     return !settled && !data.held;
   },
   resize(state, context) {

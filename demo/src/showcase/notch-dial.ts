@@ -30,27 +30,18 @@ const showcase: Showcase = {
     const readout = document.createElement('div');
     const output = document.createElement('output');
     const data: NotchDialData = {
-      knob: { x: 0, y: 0, radius: 0 },
       angle: 0,
       held: false,
       spin: 0,
     };
     let center: Point = { x: 0, y: 0 };
+    let radius = 1;
     let last = 0;
     knob.className = 'notch-dial-knob';
     readout.className = 'notch-dial-readout';
     output.textContent = '0';
     readout.append(output, '칸');
     stage.append(canvas, knob, readout);
-    const measure = () => {
-      const origin = stage.getBoundingClientRect();
-      const rect = knob.getBoundingClientRect();
-      data.knob = {
-        x: rect.left - origin.left + rect.width / 2,
-        y: rect.top - origin.top + rect.height / 2,
-        radius: rect.width / 2,
-      };
-    };
     const follow = (point: Point) => {
       const angle = angleAt(point, center);
       data.angle += unwrap(angle - last);
@@ -62,6 +53,7 @@ const showcase: Showcase = {
         if (event.kind === 'pressed') {
           const { x, y, width, height } = event.rect;
           center = { x: x + width / 2, y: y + height / 2 };
+          radius = width / 2;
           last = angleAt(event.point, center);
           data.held = true;
           continue;
@@ -72,7 +64,7 @@ const showcase: Showcase = {
           const dy = event.point.y - center.y;
           const { x: vx, y: vy } = event.velocity;
           // 접선 방향 속도만 회전에 쓴다. 중심 가까이에서 떼면 각속도가 너무 커지므로 반지름의 1/4로 아래를 막는다.
-          const r2 = Math.max(dx * dx + dy * dy, (data.knob.radius / 4) ** 2);
+          const r2 = Math.max(dx * dx + dy * dy, (radius / 4) ** 2);
           data.spin = (dx * vy - dy * vx) / r2;
           data.held = false;
           data.angle = nearestDetent(data.angle) * STEP;
@@ -97,18 +89,9 @@ const showcase: Showcase = {
           ),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      fullrate.post(data);
-    });
     meter.driver(fullrate.driver);
-    observer.observe(stage);
-    measure();
     fullrate.post(data);
-    return () => {
-      observer.disconnect();
-      fullrate.destroy();
-    };
+    return () => fullrate.destroy();
   },
 };
 

@@ -1,7 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
-import { SLIDES } from './carousel.draw';
+import { GAP, SLIDES, slideOf } from './carousel.draw';
 import './carousel.css';
 
 import type { Showcase } from '../types';
@@ -10,9 +10,6 @@ import type { Frame } from 'fullrate';
 
 // 이 속도(초당 CSS 픽셀)를 넘겨 튕기면 끈 거리가 짧아도 한 장 넘긴다.
 const FLICK_SPEED = 400;
-// 슬라이드 양옆으로 다음 장이 조금 보이게 남기는 폭이다.
-const PEEK = 40;
-const GAP = 16;
 const showcase: Showcase = {
   group: '끌기 UI',
   order: 4,
@@ -31,28 +28,14 @@ const showcase: Showcase = {
       button.addEventListener('click', () => select(i));
       return button;
     });
-    const data: CarouselData = {
-      track: { x: 0, y: 0, width: 0, height: 0 },
-      page: 0,
-      count: SLIDES.length,
-      gap: GAP,
-    };
+    const data: CarouselData = { page: 0, count: SLIDES.length };
+    // 손을 뗀 자리를 장 수로 바꿀 때 쓴다. 누를 때 받은 영역으로 구한 슬라이드 한 장의 간격이다.
+    let spacing = 1;
     track.className = 'carousel';
     track.setAttribute('aria-label', '슬라이드');
     dots.className = 'carousel-dots';
     dots.append(...buttons);
     stage.append(canvas, track, dots);
-    const measure = () => {
-      const origin = stage.getBoundingClientRect();
-      const rect = track.getBoundingClientRect();
-      const width = Math.min(rect.width - PEEK * 2, 560);
-      data.track = {
-        x: rect.left - origin.left + (rect.width - width) / 2,
-        y: rect.top - origin.top,
-        width,
-        height: rect.height,
-      };
-    };
     const select = (index: number) => {
       data.page = Math.max(0, Math.min(SLIDES.length - 1, index));
       buttons.forEach((button, i) =>
@@ -63,10 +46,12 @@ const showcase: Showcase = {
     const onFrame = ({ events }: Frame) => {
       meter.frame();
       for (const event of events) {
+        if (event.kind === 'pressed') {
+          spacing = slideOf(event.rect).width + GAP;
+        }
         if (event.kind !== 'released' || event.tap) {
           continue;
         }
-        const spacing = data.track.width + data.gap;
         const { x: offset } = event.offset;
         const { x: speed } = event.velocity;
         // 빠르게 튕기면 방향만 보고, 천천히 끌었으면 반 장을 넘겼는지 본다. 어느 쪽이든 한 장까지만 넘긴다.
@@ -94,18 +79,9 @@ const showcase: Showcase = {
           ),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      fullrate.post(data);
-    });
     meter.driver(fullrate.driver);
-    observer.observe(stage);
-    measure();
     select(0);
-    return () => {
-      observer.disconnect();
-      fullrate.destroy();
-    };
+    return () => fullrate.destroy();
   },
 };
 

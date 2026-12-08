@@ -1,6 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { thresholdOf } from './card-swipe.draw';
 
 import './card-swipe.css';
 
@@ -22,11 +23,11 @@ const showcase: Showcase = {
     const hit = document.createElement('div');
     const caption = document.createElement('p');
     const data: CardSwipeData = {
-      card: { x: 0, y: 0, width: 0, height: 0 },
       index: 0,
-      threshold: 1,
       last: { direction: 1, speed: 0 },
     };
+    // 손을 뗄 때의 판정에 쓴다. 누를 때 받은 카드의 폭으로 구한다.
+    let threshold = 1;
     const counts = { keep: 0, skip: 0 };
     hit.className = 'card-swipe-hit';
     caption.className = 'card-swipe-caption';
@@ -34,20 +35,12 @@ const showcase: Showcase = {
     const render = () => {
       caption.textContent = `담은 카드 ${counts.keep}장, 넘긴 카드 ${counts.skip}장`;
     };
-    const measure = () => {
-      const origin = stage.getBoundingClientRect();
-      const rect = hit.getBoundingClientRect();
-      data.card = {
-        x: rect.left - origin.left,
-        y: rect.top - origin.top,
-        width: rect.width,
-        height: rect.height,
-      };
-      data.threshold = rect.width * 0.4;
-    };
     const onFrame = ({ events }: Frame) => {
       meter.frame();
       for (const event of events) {
+        if (event.kind === 'pressed') {
+          threshold = thresholdOf(event.rect);
+        }
         if (event.kind !== 'released' || event.lock !== 'x') {
           continue;
         }
@@ -55,7 +48,7 @@ const showcase: Showcase = {
         const thrown =
           Math.abs(velocity.x) > FLING_SPEED &&
           Math.sign(velocity.x) !== -Math.sign(offset.x);
-        if (!thrown && Math.abs(offset.x) < data.threshold) {
+        if (!thrown && Math.abs(offset.x) < threshold) {
           continue;
         }
         const direction = (
@@ -86,19 +79,10 @@ const showcase: Showcase = {
           ),
       },
     });
-    const observer = new ResizeObserver(() => {
-      measure();
-      fullrate.post(data);
-    });
     meter.driver(fullrate.driver);
-    observer.observe(stage);
-    measure();
     render();
     fullrate.post(data);
-    return () => {
-      observer.disconnect();
-      fullrate.destroy();
-    };
+    return () => fullrate.destroy();
   },
 };
 
