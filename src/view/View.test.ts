@@ -18,6 +18,7 @@ const FRAME_MS = 16;
 interface Drawn {
   contexts: ViewContext[];
   frames: ViewFrame<{ selected: number }>[];
+  resized?: ViewContext[];
 }
 
 // 그린 기록을 남기는 그리기 모듈이다. keepGoing이 true면 입력이 없어도 다음 프레임을 요청한다.
@@ -31,6 +32,9 @@ function spec(drawn: Drawn, keepGoing: () => boolean = () => false) {
       state.count += 1;
       drawn.frames.push(frame);
       return keepGoing();
+    },
+    resize(_, context) {
+      drawn.resized?.push(context);
     },
   });
 }
@@ -73,6 +77,34 @@ class FakeChannel {
   readonly port2 = {
     postMessage: () => setTimeout(() => this.port1.onmessage?.(), 0),
   };
+}
+
+// jsdom에는 ResizeObserver가 없다. 테스트가 크기 변화를 직접 알린다.
+const observers: FakeResizeObserver[] = [];
+class FakeResizeObserver {
+  readonly targets = new Set<Element>();
+  readonly #callback: () => void;
+
+  constructor(callback: () => void) {
+    this.#callback = callback;
+    observers.push(this);
+  }
+
+  observe(target: Element) {
+    this.targets.add(target);
+  }
+
+  disconnect() {
+    this.targets.clear();
+  }
+
+  static resize(target: Element) {
+    for (const observer of observers) {
+      if (observer.targets.has(target)) {
+        observer.#callback();
+      }
+    }
+  }
 }
 
 function element() {
@@ -131,9 +163,11 @@ const paths = {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: [...FAKED] });
   vi.stubGlobal('devicePixelRatio', 2);
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
 });
 
 afterEach(() => {
+  observers.length = 0;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   // @ts-expect-error 테스트가 더한 메서드를 지운다.
@@ -184,6 +218,45 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
     const stopped = drawn.frames.length;
     await advance(FRAME_MS * 10);
     expect(drawn.frames).toHaveLength(stopped);
+  });
+  it('캔버스 크기가 바뀌면 기기 픽셀 크기를 다시 맞추고, resize를 부른 뒤 다시 그린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [], resized: [] };
+    const target = canvas();
+    new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    await advance(FRAME_MS);
+    vi.mocked(target.getBoundingClientRect).mockReturnValue(
+      new DOMRect(0, 0, 300, 150),
+    );
+    FakeResizeObserver.resize(target);
+    await advance(FRAME_MS);
+    expect(drawn.resized).toHaveLength(1);
+    expect(drawn.resized?.[0]).toMatchObject({
+      width: 300,
+      height: 150,
+      dpr: 2,
+    });
+    const drawnOn = drawn.contexts[0]?.canvas;
+    expect([drawnOn?.width, drawnOn?.height]).toEqual([600, 300]);
+    expect(drawn.frames).toHaveLength(1);
+  });
+  it('크기가 그대로면 resize를 부르지 않는다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [], resized: [] };
+    const target = canvas();
+    new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    await advance(FRAME_MS);
+    FakeResizeObserver.resize(target);
+    await advance(FRAME_MS);
+    expect(drawn.resized).toHaveLength(0);
+  });
+  it('Fullrate를 없애면 캔버스 크기를 더 보지 않는다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [], resized: [] };
+    const target = canvas();
+    const fullrate = new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    await advance(FRAME_MS);
+    fullrate.destroy();
+    expect(observers.some((observer) => observer.targets.has(target))).toBe(
+      false,
+    );
   });
   it('Fullrate를 없애면 더는 그리지 않는다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };

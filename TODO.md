@@ -35,7 +35,7 @@
   - 정한 모양: 설정의 `view`(`canvas`, `load`, `worker`), `setView()`, `post()`, 그리기 모듈의 `defineView({ setup, frame })`, 워커 파일의 `serveView()`
   - `frame`이 true를 돌려주면 손을 뗀 뒤에도 그리기 루프 유지
   - WebKit은 워커의 `OffscreenCanvas`, 그 밖은 메인 스레드 rAF로 같은 모듈 실행
-- [ ] 캔버스 크기가 바뀔 때 대응(ResizeObserver와 그리기 모듈의 크기 변경 알림)
+- [x] 캔버스 크기가 바뀔 때 대응(ResizeObserver와 그리기 모듈의 크기 변경 알림)
 - [x] `src/core` 공통 규칙. 검증은 파사드 테스트로 하고, 공개 API로 닿지 않는 규칙만 직접 테스트
   - 샘플 기록과 속도: `history.capacity`, `history.velocityWindowMs`
   - 제스처 판정: 축 제한, `either` 잠금, `tapSlop` 탭 판정

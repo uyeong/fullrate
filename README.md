@@ -63,6 +63,8 @@ export default defineView({
   setup: ({ canvas, width, height, dpr }) => ({ ctx: canvas.getContext('2d') }),
   // frames는 그룹 이름을 키로 받는다. true를 돌려주면 입력이 없어도 다음 프레임에 다시 부른다.
   frame: (state, { now, frames, data }) => false,
+  // 선택. 캔버스 크기가 바뀌면 픽셀 크기를 다시 맞춘 뒤 부르고, frame을 한 번 더 부른다.
+  resize: (state, { width, height, dpr }) => {},
 });
 
 // draw.worker.ts

@@ -19,9 +19,17 @@ interface ViewFrame<Data = unknown> {
 
 // 그리기 모듈이다. 메인 스레드와 워커에서 같은 코드가 돈다.
 // frame이 true를 돌려주면 입력이 없어도 다음 프레임에 다시 부른다.
+// 캔버스 크기가 바뀌면 캔버스의 픽셀 크기를 다시 맞추고 resize를 부른 뒤, frame을 한 번 더 부른다.
 interface ViewSpec<State = unknown, Data = unknown> {
   setup(context: ViewContext): State;
   frame(state: State, frame: ViewFrame<Data>): boolean | void;
+  resize?(state: State, context: ViewContext): void;
+}
+
+interface ViewSize {
+  width: number;
+  height: number;
+  dpr: number;
 }
 
 type ViewMessage =
@@ -32,6 +40,7 @@ type ViewMessage =
       height: number;
       dpr: number;
     }
+  | ({ type: 'resize' } & ViewSize)
   | { type: 'frame'; frame: ViewFrame };
 
 interface ViewReply {
@@ -49,19 +58,31 @@ function defineView<State, Data = unknown>(spec: ViewSpec<State, Data>) {
   return spec;
 }
 
+// 캔버스의 픽셀 크기를 CSS 크기와 dpr에 맞춘다.
+function fit(canvas: HTMLCanvasElement | OffscreenCanvas, size: ViewSize) {
+  canvas.width = Math.round(size.width * size.dpr);
+  canvas.height = Math.round(size.height * size.dpr);
+}
+
 // 워커 파일에서 부른다. 메인 스레드가 보내는 메시지를 그리기 모듈에 잇는다.
 function serveView<State, Data>(
   spec: ViewSpec<State, Data>,
   scope: WorkerScope = self as unknown as WorkerScope,
 ) {
-  let ready: { state: State } | null = null;
+  let ready: { state: State; canvas: OffscreenCanvas } | null = null;
   scope.onmessage = ({ data }: MessageEvent<ViewMessage>) => {
     if (data.type === 'setup') {
       const { canvas, width, height, dpr } = data;
-      ready = { state: spec.setup({ canvas, width, height, dpr }) };
+      ready = { state: spec.setup({ canvas, width, height, dpr }), canvas };
       return;
     }
-    if (ready) {
+    if (ready && data.type === 'resize') {
+      const { width, height, dpr } = data;
+      fit(ready.canvas, data);
+      spec.resize?.(ready.state, { canvas: ready.canvas, width, height, dpr });
+      return;
+    }
+    if (ready && data.type === 'frame') {
       const frame = data.frame as ViewFrame<Data>;
       const value = spec.frame(ready.state, frame) === true;
       scope.postMessage({ type: 'continue', value } satisfies ViewReply);
@@ -69,12 +90,13 @@ function serveView<State, Data>(
   };
 }
 
-export { defineView, serveView };
+export { defineView, fit, serveView };
 export type {
   ViewContext,
   ViewFrame,
   ViewMessage,
   ViewReply,
+  ViewSize,
   ViewSpec,
   WorkerScope,
 };
