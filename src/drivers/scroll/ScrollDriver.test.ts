@@ -104,14 +104,24 @@ function advance(ms: number) {
 }
 
 function setup(config: FullrateConfig = {}, axis: 'x' | 'y' | 'both' = 'x') {
-  const group = new Fullrate({ driver: 'scroll', ...config }).group();
   const el = element();
-  group.attach(el, { id: 'tab', axis });
   const frames: Frame[] = [];
-  group.onFrame((frame) => frames.push(frame));
+  const fullrate = new Fullrate({
+    driver: 'scroll',
+    ...config,
+    groups: {
+      tabs: {
+        axis,
+        elements: [{ element: el, id: 'tab' }],
+        onFrame: (frame) => {
+          frames.push(frame);
+        },
+      },
+    },
+  });
   const events = (): FullrateEvent[] => frames.flatMap((frame) => frame.events);
   const last = () => events().at(-1);
-  return { group, el, overlay: overlayOf(el), frames, events, last };
+  return { fullrate, el, overlay: overlayOf(el), frames, events, last };
 }
 
 beforeEach(() => {
@@ -283,12 +293,14 @@ describe('scroll 드라이버: click과 접근성', () => {
     expect(overlay.getAttribute('aria-hidden')).toBe('true');
     expect(overlay.tabIndex).toBe(-1);
   });
-  it('컨트롤러를 떼어 내면 오버레이를 없애고 요소의 position을 되돌린다', () => {
-    const fullrate = new Fullrate({ driver: 'scroll' });
+  it('그룹에서 요소를 빼면 오버레이를 없애고 요소의 position을 되돌린다', () => {
     const el = element();
-    const controller = fullrate.group().attach(el);
+    const fullrate = new Fullrate({
+      driver: 'scroll',
+      groups: { tabs: { elements: [el] } },
+    });
     expect(el.style.position).toBe('relative');
-    controller.detach();
+    fullrate.group('tabs').remove(el);
     expect(el.querySelector('[data-fullrate-overlay]')).toBeNull();
     expect(el.style.position).toBe('');
   });
@@ -314,9 +326,11 @@ describe('scroll 드라이버: 화면 주사율 유지(boost)', () => {
     expect(pacers()).toHaveLength(0);
   });
   it('Fullrate를 없애면 숨긴 스크롤러도 없앤다', () => {
-    const fullrate = new Fullrate({ driver: 'scroll' });
     const el = element();
-    fullrate.group().attach(el);
+    const fullrate = new Fullrate({
+      driver: 'scroll',
+      groups: { tabs: { elements: [el] } },
+    });
     touch('touchstart', overlayOf(el), 100, 50);
     advance(FRAME_MS);
     fullrate.destroy();

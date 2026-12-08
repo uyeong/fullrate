@@ -10,10 +10,27 @@ interface Point {
   y: number;
 }
 
-interface ControllerOptions {
-  // 같은 그룹 안에서 컨트롤러를 가리키는 값이다. 주지 않으면 붙인 순서(0부터)를 쓴다.
+interface ElementConfig {
+  element: HTMLElement;
+  // 같은 그룹 안에서 요소를 가리키는 값이다. 주지 않으면 그룹에 넣은 순서(0부터)를 쓴다.
   id?: ControllerId;
+  // 주지 않으면 그룹의 axis를 쓴다.
   axis?: Axis;
+}
+
+// 요소만 넣으면 id와 axis를 기본값으로 쓴다.
+type ElementEntry = HTMLElement | ElementConfig;
+
+type FrameListener = (frame: Frame) => void;
+
+interface GroupSettings {
+  // 기본값은 'both'다.
+  axis?: Axis;
+}
+
+interface GroupConfig extends GroupSettings {
+  elements?: ElementEntry[];
+  onFrame?: FrameListener;
 }
 
 // 모든 이벤트가 같은 필드를 갖는다. 앱이 이벤트 종류마다 마지막 값을 따로 기억하지 않아도 된다.
@@ -65,23 +82,33 @@ interface Frame {
 interface Controller {
   readonly id: ControllerId;
   readonly element: HTMLElement;
-  detach(): void;
 }
 
 // 그룹 하나는 손가락 하나만 다룬다. 누르는 동안 다른 손가락은 무시한다.
+// 메서드는 선언(GroupConfig)과 같은 모양의 값을 받는다.
 interface ControllerGroup {
-  attach(element: HTMLElement, options?: ControllerOptions): Controller;
+  // 이미 넣은 요소면 오류를 던진다.
+  add(entry: ElementEntry): Controller;
+  // 누르는 동안 요소를 빼면 cancelled를 알린다. 그룹에 없는 요소면 오류를 던진다.
+  remove(element: HTMLElement): void;
+  // 바꾼 axis는 다음 누르기부터 적용한다.
+  configure(settings: GroupSettings): void;
   // 누르는 동안 화면 주사율에 맞춰 부르고, 손을 뗀 뒤에도 idleMs 동안 더 부른다.
   // 돌려받은 함수를 부르면 그만 받는다.
-  onFrame(listener: (frame: Frame) => void): () => void;
+  onFrame(listener: FrameListener): () => void;
+}
+
+// 파사드가 그룹을 없앨 때 쓴다. 사용자는 removeGroup()으로 없앤다.
+interface GroupHandle extends ControllerGroup {
   destroy(): void;
 }
 
 // 환경마다 구현이 다르고, 사용자 코드는 Fullrate를 거쳐 이 인터페이스만 쓴다.
+// init이 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 읽을 때마다 읽는다.
 interface Driver {
   readonly kind: DriverKind;
   init(config: ResolvedConfig): void;
-  group(): ControllerGroup;
+  group(config: GroupConfig): GroupHandle;
   destroy(): void;
 }
 
@@ -91,10 +118,15 @@ export type {
   Controller,
   ControllerGroup,
   ControllerId,
-  ControllerOptions,
   Driver,
+  ElementConfig,
+  ElementEntry,
   Frame,
+  FrameListener,
   FullrateEvent,
+  GroupConfig,
+  GroupHandle,
+  GroupSettings,
   Lock,
   Point,
 };

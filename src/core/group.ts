@@ -9,11 +9,14 @@ import type {
   ActivePointer,
   Axis,
   Controller,
-  ControllerGroup,
   ControllerId,
-  ControllerOptions,
+  ElementEntry,
   Frame,
+  FrameListener,
   FullrateEvent,
+  GroupConfig,
+  GroupHandle,
+  GroupSettings,
   Point,
 } from '../drivers/Driver';
 
@@ -37,33 +40,61 @@ interface GroupOptions {
   config: ResolvedConfig;
   clock: FrameClock;
   listen: Listen;
+  group: GroupConfig;
 }
 
-interface Active {
-  owner: object;
+interface Member {
+  element: HTMLElement;
   id: ControllerId;
+  // 요소에 따로 준 축이다. 없으면 그룹의 축을 쓴다.
+  axis: Axis | undefined;
+  sink: InputSink;
+  unlisten: () => void;
+}
+
+// 누르는 동안 쓰는 판정 값은 누를 때 정해 둔다. 그래서 실행 중에 설정을 바꿔도 다음 누르기부터 적용된다.
+interface Active {
+  member: Member;
   axis: Axis;
+  slop: number;
   origin: Sample;
   point: Point;
   judgement: Judgement;
   history: SampleHistory;
 }
 
-function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
-  const listeners = new Set<(frame: Frame) => void>();
-  const controllers = new Set<() => void>();
+function entryOf(entry: ElementEntry) {
+  return 'element' in entry ? entry : { element: entry };
+}
+
+function createGroup({
+  config,
+  clock,
+  listen,
+  group,
+}: GroupOptions): GroupHandle {
+  const listeners = new Set<FrameListener>();
+  const members = new Map<HTMLElement, Member>();
+  // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력을 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
+  const stale = new Set<Member>();
+  let groupAxis: Axis = group.axis ?? 'both';
   let queue: FullrateEvent[] = [];
   let active: Active | null = null;
   let releasedAt: number | null = null;
   let unsubscribe: (() => void) | null = null;
-  let attached = 0;
+  let added = 0;
+  const axisOf = (member: Member) => member.axis ?? groupAxis;
+  const relisten = (member: Member) => {
+    member.unlisten();
+    member.unlisten = listen(member.element, axisOf(member), member.sink);
+  };
   const stop = () => {
     unsubscribe?.();
     unsubscribe = null;
   };
   const pointerAt = (now: number): ActivePointer | null =>
     active && {
-      id: active.id,
+      id: active.member.id,
       point: active.point,
       offset: active.judgement.offset,
       velocity: active.history.velocity(now),
@@ -85,7 +116,7 @@ function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
     }
   };
   const base = (current: Active, at: number) => ({
-    id: current.id,
+    id: current.member.id,
     point: current.point,
     offset: current.judgement.offset,
     at,
@@ -97,7 +128,7 @@ function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
       current.judgement,
       sample.x - current.origin.x,
       sample.y - current.origin.y,
-      config.tapSlop,
+      current.slop,
     );
     current.history.push(sample);
   };
@@ -109,9 +140,15 @@ function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
     };
     active = null;
     releasedAt = at;
+    for (const member of stale) {
+      if (members.has(member.element)) {
+        relisten(member);
+      }
+    }
+    stale.clear();
     return ended;
   };
-  const sinkFor = (owner: object, id: ControllerId, axis: Axis): InputSink => ({
+  const sinkFor = (member: () => Member): InputSink => ({
     press(press) {
       if (active) {
         return false;
@@ -122,9 +159,9 @@ function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
       );
       history.push(press);
       active = {
-        owner,
-        id,
-        axis,
+        member: member(),
+        axis: axisOf(member()),
+        slop: config.tapSlop,
         origin: press,
         point: { x: press.x, y: press.y },
         judgement: START,
@@ -140,14 +177,14 @@ function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
       return true;
     },
     move(sample) {
-      if (active?.owner !== owner) {
+      if (active?.member !== member()) {
         return;
       }
       follow(active, sample);
       queue.push({ kind: 'moved', ...base(active, sample.at) });
     },
     release(sample) {
-      if (active?.owner !== owner) {
+      if (active?.member !== member()) {
         return null;
       }
       if (sample.x !== active.point.x || sample.y !== active.point.y) {
@@ -159,28 +196,52 @@ function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
       return { tap };
     },
     cancel(at) {
-      if (active?.owner !== owner) {
+      if (active?.member !== member()) {
         return;
       }
       queue.push({ kind: 'cancelled', ...end(active, at) });
     },
   });
-  return {
-    attach(element: HTMLElement, options: ControllerOptions = {}): Controller {
-      const owner = {};
-      const id = options.id ?? attached;
-      const sink = sinkFor(owner, id, options.axis ?? 'both');
-      const unlisten = listen(element, options.axis ?? 'both', sink);
-      const detach = () => {
-        if (!controllers.delete(detach)) {
-          return;
-        }
-        unlisten();
-        sink.cancel(clock.now());
+  const handle: GroupHandle = {
+    add(entry): Controller {
+      const { element, id = added, axis } = entryOf(entry);
+      if (members.has(element)) {
+        throw new Error('이미 그룹에 넣은 요소다.');
+      }
+      const member: Member = {
+        element,
+        id,
+        axis,
+        sink: sinkFor(() => member),
+        unlisten: () => {},
       };
-      attached += 1;
-      controllers.add(detach);
-      return { id, element, detach };
+      added += 1;
+      members.set(element, member);
+      relisten(member);
+      return { id, element };
+    },
+    remove(element) {
+      const member = members.get(element);
+      if (!member) {
+        throw new Error('그룹에 없는 요소다.');
+      }
+      members.delete(element);
+      stale.delete(member);
+      member.unlisten();
+      member.sink.cancel(clock.now());
+    },
+    configure(settings: GroupSettings) {
+      groupAxis = settings.axis ?? groupAxis;
+      for (const member of members.values()) {
+        if (member.axis !== undefined) {
+          continue;
+        }
+        if (active?.member === member) {
+          stale.add(member);
+        } else {
+          relisten(member);
+        }
+      }
     },
     onFrame(listener) {
       listeners.add(listener);
@@ -193,14 +254,21 @@ function createGroup({ config, clock, listen }: GroupOptions): ControllerGroup {
       };
     },
     destroy() {
-      for (const detach of [...controllers]) {
-        detach();
+      for (const element of [...members.keys()]) {
+        handle.remove(element);
       }
       listeners.clear();
       queue = [];
       stop();
     },
   };
+  for (const entry of group.elements ?? []) {
+    handle.add(entry);
+  }
+  if (group.onFrame) {
+    handle.onFrame(group.onFrame);
+  }
+  return handle;
 }
 
 export { createGroup };

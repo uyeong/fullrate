@@ -4,7 +4,7 @@ import { createGroup } from '../../core/group';
 import type { ResolvedConfig } from '../../config/config';
 import type { InputSink } from '../../core/group';
 import type { Sample } from '../../core/history';
-import type { Axis, ControllerGroup, Driver } from '../Driver';
+import type { Axis, Driver, GroupConfig, GroupHandle } from '../Driver';
 
 // 이 브라우저들은 rAF가 이미 화면 주사율을 따르므로, 프레임은 rAF로 만든다.
 const scheduler = {
@@ -138,11 +138,16 @@ class PointerDriver implements Driver {
     this.#config = config;
   }
 
-  group(): ControllerGroup {
+  group(group: GroupConfig): GroupHandle {
     if (!this.#config) {
       throw new Error('init()을 먼저 불러야 한다.');
     }
-    return createGroup({ config: this.#config, clock: this.#clock, listen });
+    return createGroup({
+      config: this.#config,
+      clock: this.#clock,
+      listen,
+      group,
+    });
   }
 
   destroy() {}

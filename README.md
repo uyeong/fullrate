@@ -13,44 +13,78 @@ iOS Safari는 `requestAnimationFrame`과 렌더링 업데이트를 1초에 60번
 
 다른 브라우저는 rAF와 포인터 이벤트가 이미 화면 주사율을 따르므로, 이 방법이 필요 없다. 그래서 이 모듈은 사용하는 쪽에 인터페이스 하나만 보여 주고, 초기화할 때 환경에 맞는 구현을 고른다.
 
+## 사용법
+
+필요한 것은 모두 만들 때 선언한다. 메서드는 나중에 더하거나 실행 중에 바꿀 때 쓴다. 이 원칙은 [CLAUDE.md](./CLAUDE.md#api-설계-원칙)에 있다.
+
+```ts
+import { Fullrate } from 'fullrate';
+
+const fullrate = new Fullrate({
+  groups: {
+    tabs: {
+      axis: 'x',
+      elements: [homeEl, { element: searchEl, id: 'search', axis: 'both' }],
+      onFrame: ({ events, pointer }) => {
+        // events: pressed, moved, released, cancelled
+        // pointer: 지금 누르고 있는 요소의 id, 위치, 거리, 속도
+      },
+    },
+  },
+});
+
+fullrate.addGroup('sheet', { axis: 'y', elements: [sheetEl], onFrame }); // 나중에 더하기
+fullrate.group('tabs').configure({ axis: 'both' }); // 다음 누르기부터 적용
+fullrate.configure({ tapSlop: 20 });
+fullrate.destroy();
+```
+
+모듈이 무엇을 약속하는지는 테스트가 명세로서 설명한다. [`src/Fullrate.test.ts`](./src/Fullrate.test.ts)는 사용처별 약속을 담고, 드라이버마다의 약속은 `src/drivers/*/*.test.ts`에 있다.
+
 ## 구조
 
-union-player처럼, 파사드가 `Driver` 인터페이스를 구현하고 환경에 맞는 드라이버를 하나 골라 갖는다.
+union-player처럼, 파사드가 환경에 맞는 드라이버를 하나 골라 갖는다. 사용자 코드는 파사드만 쓴다.
 
 ```mermaid
 classDiagram
   direction LR
+  class Fullrate {
+    group(name) ControllerGroup
+    addGroup(name, config) ControllerGroup
+    removeGroup(name)
+    configure(settings)
+    destroy()
+  }
   class Driver {
     <<interface>>
     init(config)
-    group() ControllerGroup
+    group(config) ControllerGroup
     destroy()
   }
   class ControllerGroup {
     <<interface>>
-    attach(element, options) Controller
+    add(entry) Controller
+    remove(element)
+    configure(settings)
     onFrame(listener) unsubscribe
-    destroy()
   }
-  class Fullrate
   class ScrollDriver
   class PointerDriver
-  Fullrate ..|> Driver
   Fullrate o-- Driver
   ScrollDriver ..|> Driver
   PointerDriver ..|> Driver
   Driver --> ControllerGroup
 ```
 
-| 구성 요소       | 하는 일                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| `Fullrate`      | 사용자가 쓰는 파사드. 초기화할 때 환경을 판별해 드라이버를 고른다                        |
-| `ScrollDriver`  | Apple의 WebKit용. 스크롤 영역 컨트롤러와 120Hz 읽기 루프, 화면 주사율 유지 스크롤을 쓴다 |
-| `PointerDriver` | 그 밖의 브라우저용. 포인터 이벤트와 `getCoalescedEvents()`, rAF를 쓴다                   |
-| `src/core`      | 두 드라이버가 함께 쓰는 규칙. 환경 판별, 샘플 기록과 속도, 읽기 시각 계산 등이다         |
-| `src/config`    | 초기 설정의 인터페이스와 기본값, 검증                                                    |
+| 구성 요소       | 하는 일                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `Fullrate`      | 사용자가 쓰는 파사드. 초기화할 때 환경을 판별해 드라이버를 고르고, 그룹을 이름으로 관리한다 |
+| `ScrollDriver`  | Apple의 WebKit용. 스크롤 영역 오버레이와 120Hz 읽기 루프, 화면 주사율 유지 스크롤을 쓴다    |
+| `PointerDriver` | 그 밖의 브라우저용. 포인터 이벤트와 `getCoalescedEvents()`, rAF를 쓴다                      |
+| `src/core`      | 두 드라이버가 함께 쓰는 규칙. 그룹, 제스처 판정, 속도, 프레임 시계, 읽기 시각 계산 등이다   |
+| `src/config`    | 초기 설정의 인터페이스와 기본값, 검증                                                       |
 
-지금은 설정과 환경 판별, 인터페이스만 있다. 드라이버와 파사드, 그리기 쪽은 다음 단계에서 만든다. 작업 순서는 [TODO.md](./TODO.md)에 있다.
+그리기 쪽은 아직 만들지 않았다. 작업 순서는 [TODO.md](./TODO.md)에 있다.
 
 ## 저장소 구성
 
@@ -62,7 +96,7 @@ classDiagram
 
 ## 설정
 
-`new Fullrate(config)`에 넘기는 값이다. 주지 않은 값은 기본값을 쓴다.
+`new Fullrate(config)`에 넘기는 값이다. 주지 않은 값은 기본값을 쓴다. `driver`를 뺀 값은 `configure()`로 실행 중에 바꿀 수 있다.
 
 | 이름                       | 기본값   | 뜻                                                                               |
 | -------------------------- | -------- | -------------------------------------------------------------------------------- |
@@ -75,6 +109,7 @@ classDiagram
 | `boost`                    | `true`   | 화면 주사율을 120Hz로 유지하는 숨긴 스크롤을 쓸지(`scroll` 드라이버)             |
 | `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                         |
 | `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                        |
+| `groups`                   | `{}`     | 이름마다 그룹 하나. 그룹은 `axis`(기본 `'both'`), `elements`, `onFrame`을 받는다 |
 
 ## 개발
 

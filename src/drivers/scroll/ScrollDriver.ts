@@ -7,7 +7,7 @@ import { nextReadAt } from '../../core/vsync';
 import type { ResolvedConfig } from '../../config/config';
 import type { InputSink } from '../../core/group';
 import type { AxisTracking } from '../../core/tracking';
-import type { Axis, ControllerGroup, Driver, Point } from '../Driver';
+import type { Axis, Driver, GroupConfig, GroupHandle, Point } from '../Driver';
 
 // 스크롤 영역의 여유 거리(CSS 픽셀). 가운데에서 시작해 양쪽으로 이만큼 끌 수 있다.
 // 끝단에 닿으면 터치 이벤트의 위치로 대신 읽으므로, 이 값은 읽기 정밀도에만 영향을 준다.
@@ -117,7 +117,7 @@ class ScrollDriver implements Driver {
     this.#clock = new FrameClock(this.#loop);
   }
 
-  group(): ControllerGroup {
+  group(group: GroupConfig): GroupHandle {
     if (!this.#config || !this.#loop || !this.#clock) {
       throw new Error('init()을 먼저 불러야 한다.');
     }
@@ -126,6 +126,7 @@ class ScrollDriver implements Driver {
       config: this.#config,
       clock: this.#clock,
       listen: (element, axis, sink) => listen(loop, element, axis, sink),
+      group,
     });
   }
 

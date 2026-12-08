@@ -2,8 +2,8 @@ export { Fullrate } from './Fullrate';
 export type {
   DriverKind,
   FullrateConfig,
+  FullrateSettings,
   HistoryConfig,
-  ResolvedConfig,
 } from './config/config';
 export type {
   ActivePointer,
@@ -11,10 +11,13 @@ export type {
   Controller,
   ControllerGroup,
   ControllerId,
-  ControllerOptions,
-  Driver,
+  ElementConfig,
+  ElementEntry,
   Frame,
+  FrameListener,
   FullrateEvent,
+  GroupConfig,
+  GroupSettings,
   Lock,
   Point,
 } from './drivers/Driver';

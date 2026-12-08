@@ -1,3 +1,5 @@
+import type { GroupConfig } from '../drivers/Driver';
+
 type DriverKind = 'scroll' | 'pointer';
 
 interface HistoryConfig {
@@ -5,7 +7,8 @@ interface HistoryConfig {
   velocityWindowMs?: number;
 }
 
-interface FullrateConfig {
+// 실행 중에 configure()로 바꿀 수 있는 값이다. driver만은 만들 때 한 번 정한다.
+interface FullrateSettings {
   // 'auto'면 초기화할 때 환경을 보고 고른다.
   driver?: DriverKind | 'auto';
   displayHz?: number;
@@ -16,6 +19,11 @@ interface FullrateConfig {
   tapSlop?: number;
   boost?: boolean;
   history?: HistoryConfig;
+}
+
+interface FullrateConfig extends FullrateSettings {
+  // 이름마다 그룹 하나를 선언한다. 나중에 더할 그룹은 addGroup()으로 더한다.
+  groups?: Record<string, GroupConfig>;
 }
 
 interface ResolvedConfig {
@@ -54,7 +62,7 @@ function assertNonNegative(name: string, value: number) {
   }
 }
 
-function resolveConfig(config: FullrateConfig = {}): ResolvedConfig {
+function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
   const resolved: ResolvedConfig = {
     ...DEFAULT_CONFIG,
     ...config,
@@ -76,4 +84,10 @@ function resolveConfig(config: FullrateConfig = {}): ResolvedConfig {
 }
 
 export { DEFAULT_CONFIG, resolveConfig };
-export type { DriverKind, FullrateConfig, HistoryConfig, ResolvedConfig };
+export type {
+  DriverKind,
+  FullrateConfig,
+  FullrateSettings,
+  HistoryConfig,
+  ResolvedConfig,
+};

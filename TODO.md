@@ -26,9 +26,9 @@
 
 ## 1. 인터페이스 확정과 공통 규칙 (현재 에이전트)
 
-- [ ] [API 설계 원칙](./CLAUDE.md#api-설계-원칙)에 맞춘 공개 API 개편과 명세 테스트
-  - 초기 설정에 `groups`(그룹별 `axis`, `elements`, `onFrame`)와 `view` 추가
-  - 메서드: `addGroup`, `removeGroup`, `group(name)`, `configure`, `post`, `destroy`
+- [x] [API 설계 원칙](./CLAUDE.md#api-설계-원칙)에 맞춘 공개 API 개편과 명세 테스트
+  - 초기 설정에 `groups`(그룹별 `axis`, `elements`, `onFrame`) 추가. `view`는 그리기 API와 함께 추가
+  - 메서드: `addGroup`, `removeGroup`, `group(name)`, `configure`, `destroy`. `post`는 그리기 API와 함께 추가
   - 그룹 메서드: `add`, `remove`, `configure`, `onFrame`. `attach`와 `detach`는 `add`와 `remove`로 바꿈
   - 적용 시점과 거부: 판정 값은 다음 누르기부터, `configure({ driver })`와 같은 이름의 `addGroup`은 오류
 - [ ] 그리기 API 인터페이스와 사용처 관점의 테스트

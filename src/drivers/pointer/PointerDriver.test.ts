@@ -114,27 +114,48 @@ describe('pointer 드라이버: 브라우저의 기본 동작', () => {
   ] as const)(
     'axis가 %s이면 브라우저가 그 축을 가져가지 않게 touch-action을 %s로 둔다',
     (axis, touchAction) => {
-      const group = new Fullrate().group();
+      const group = new Fullrate().addGroup('group');
       const el = element();
-      group.attach(el, { axis });
+      group.add({ element: el, axis });
       expect(el.style.touchAction).toBe(touchAction);
     },
   );
-  it('떼어 내면 요소의 touch-action을 붙이기 전 값으로 되돌린다', () => {
-    const group = new Fullrate().group();
+  it('그룹에서 빼면 요소의 touch-action을 넣기 전 값으로 되돌린다', () => {
     const el = element();
     el.style.touchAction = 'manipulation';
-    const controller = group.attach(el, { axis: 'x' });
-    controller.detach();
+    const fullrate = new Fullrate({
+      groups: { slider: { axis: 'x', elements: [el] } },
+    });
+    fullrate.group('slider').remove(el);
     expect(el.style.touchAction).toBe('manipulation');
+  });
+  it('그룹의 축을 바꾸면 손을 뗀 뒤 touch-action도 바꾼다', () => {
+    const el = element();
+    const fullrate = new Fullrate({
+      groups: { slider: { axis: 'x', elements: [el] } },
+    });
+    pointer('pointerdown', el, 100, 50);
+    fullrate.group('slider').configure({ axis: 'y' });
+    // 누르는 동안 바꾸면 브라우저가 입력을 가져갈 수 있으므로 그대로 둔다.
+    expect(el.style.touchAction).toBe('pan-y');
+    pointer('pointerup', el, 100, 50);
+    expect(el.style.touchAction).toBe('pan-x');
+  });
+  it('누르지 않을 때 그룹의 축을 바꾸면 touch-action을 바로 바꾼다', () => {
+    const el = element();
+    const fullrate = new Fullrate({
+      groups: { slider: { axis: 'x', elements: [el] } },
+    });
+    fullrate.group('slider').configure({ axis: 'both' });
+    expect(el.style.touchAction).toBe('none');
   });
 });
 
 describe('pointer 드라이버: 묶인 샘플', () => {
   it('이벤트 하나에 묶인 샘플마다 moved를 일어난 시각 순서로 알린다', () => {
-    const canvas = new Fullrate().group();
+    const canvas = new Fullrate().addGroup('canvas');
     const el = element();
-    canvas.attach(el);
+    canvas.add(el);
     const { frames, all } = record((listener) => canvas.onFrame(listener));
     pointer('pointerdown', el, 0, 0);
     advance(FRAME_MS);
@@ -157,9 +178,9 @@ describe('pointer 드라이버: 묶인 샘플', () => {
     }
   });
   it('묶인 샘플이 누르기 전에 일어났다고 적혀 있어도, 누른 시각보다 앞선 시각을 알리지 않는다', () => {
-    const canvas = new Fullrate().group();
+    const canvas = new Fullrate().addGroup('canvas');
     const el = element();
-    canvas.attach(el);
+    canvas.add(el);
     const { all } = record((listener) => canvas.onFrame(listener));
     pointer('pointerdown', el, 0, 0);
     // 누른 직후의 이벤트에 50ms 전부터 쌓인 샘플이 묶여 온다.
@@ -174,9 +195,9 @@ describe('pointer 드라이버: 묶인 샘플', () => {
     expect(all('moved').map((event) => event.at - pressedAt)).toEqual([0, 0]);
   });
   it('getCoalescedEvents()가 없는 브라우저에서는 이벤트의 위치 하나를 알린다', () => {
-    const canvas = new Fullrate().group();
+    const canvas = new Fullrate().addGroup('canvas');
     const el = element();
-    canvas.attach(el);
+    canvas.add(el);
     const { all } = record((listener) => canvas.onFrame(listener));
     pointer('pointerdown', el, 0, 0);
     advance(FRAME_MS);
@@ -190,9 +211,9 @@ describe('pointer 드라이버: 묶인 샘플', () => {
 
 describe('pointer 드라이버: 누른 손가락 하나만 따른다', () => {
   it('같은 요소에서 다른 손가락이 움직이거나 떼도 무시한다', () => {
-    const slider = new Fullrate().group();
+    const slider = new Fullrate().addGroup('slider');
     const el = element();
-    slider.attach(el);
+    slider.add(el);
     const { events } = record((listener) => slider.onFrame(listener));
     pointer('pointerdown', el, 100, 50, 1);
     advance(FRAME_MS);
@@ -207,9 +228,9 @@ describe('pointer 드라이버: 누른 손가락 하나만 따른다', () => {
     expect(events().at(-1)?.offset).toEqual({ x: 30, y: 0 });
   });
   it('마우스는 왼쪽 버튼으로 누를 때만 받는다', () => {
-    const slider = new Fullrate().group();
+    const slider = new Fullrate().addGroup('slider');
     const el = element();
-    slider.attach(el);
+    slider.add(el);
     const { events } = record((listener) => slider.onFrame(listener));
     el.dispatchEvent(
       pointerEvent('pointerdown', 100, 50, { pointerType: 'mouse', button: 2 }),
@@ -226,9 +247,9 @@ describe('pointer 드라이버: 누른 손가락 하나만 따른다', () => {
 
 describe('pointer 드라이버: 포인터 캡처', () => {
   it('누르는 동안 포인터 캡처가 풀리면 cancelled를 알린다', () => {
-    const group = new Fullrate().group();
+    const group = new Fullrate().addGroup('group');
     const el = element();
-    group.attach(el, { id: 'card' });
+    group.add({ element: el, id: 'card' });
     const { all } = record((listener) => group.onFrame(listener));
     pointer('pointerdown', el, 100, 50);
     advance(FRAME_MS);
@@ -244,9 +265,9 @@ describe('pointer 드라이버: 포인터 캡처', () => {
 
 describe('pointer 드라이버: 끈 뒤의 click 막기', () => {
   it('끈 뒤에 click이 오지 않았어도, 다음 탭의 click은 요소에 간다', () => {
-    const tabs = new Fullrate().group();
+    const tabs = new Fullrate().addGroup('tabs');
     const el = element();
-    tabs.attach(el);
+    tabs.add(el);
     const onClick = vi.fn();
     el.addEventListener('click', onClick);
     dragAndRelease(el);
@@ -257,9 +278,9 @@ describe('pointer 드라이버: 끈 뒤의 click 막기', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
   it('끈 뒤 click이 오지 않고 시간이 지나면, 그 뒤의 click은 요소에 간다', () => {
-    const tabs = new Fullrate().group();
+    const tabs = new Fullrate().addGroup('tabs');
     const el = element();
-    tabs.attach(el);
+    tabs.add(el);
     const onClick = vi.fn();
     el.addEventListener('click', onClick);
     dragAndRelease(el);
