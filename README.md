@@ -20,6 +20,8 @@ npm i fullrate
 
 You can also install it with pnpm (`pnpm add fullrate`) or Yarn (`yarn add fullrate`).
 
+To link the bundled skill to your coding agent, run `npx skills sync` after installing. See [Use with agents](#use-with-agents).
+
 ### Declare
 
 Register the elements to drag in a group, and fullrate calls `onFrame` every frame while the pointer is down.
@@ -211,6 +213,8 @@ npm i fullrate
 ```
 
 pnpm(`pnpm add fullrate`)과 Yarn(`yarn add fullrate`)으로도 설치한다.
+
+코딩 에이전트에 fullrate 스킬을 연결하려면, 설치한 뒤 `npx skills sync`를 실행한다. 자세한 내용은 [에이전트와 함께 쓰기](#에이전트와-함께-쓰기)를 참고한다.
 
 ### 선언
 

@@ -1,6 +1,15 @@
 {
   "title": "Usage",
   "lead": "Welcome to fullrate. This library helps you build UI that follows the pointer as smoothly as a native app, even on an iPhone with a 120Hz display. Just declare it. The rest is simple.",
+  "install": {
+    "heading": "Install",
+    "body": "Install it with npm. You can also use pnpm (<code>pnpm add fullrate</code>) or Yarn (<code>yarn add fullrate</code>)."
+  },
+  "skills": {
+    "heading": "Use with agents",
+    "body": "The package includes a skill for coding agents. After installing, run <code>npx skills sync</code>. It finds the fullrate skill in <code>node_modules</code> and links it into the skill folders of the agents you use (Claude Code, Cursor, Codex, and others). It requires Node.js 22.20 or later.",
+    "note": "The link points to the skill inside <code>node_modules</code>, so when you update fullrate, the skill moves to that version too. For environments without <code>node_modules</code>, such as Yarn Plug'n'Play, see the <a href=\"https://github.com/uyeong/fullrate#use-with-agents\">README</a>."
+  },
   "declare": {
     "heading": "Declare",
     "body": "Declare the elements to drag by grouping them. One group handles both UI with an element per button, like a tab bar, and UI with a single element, like a bottom sheet. A group takes only one pointer; turn on <code>pinch</code> and it takes a second pointer as a pinch."

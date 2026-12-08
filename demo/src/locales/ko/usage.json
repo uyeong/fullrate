@@ -1,6 +1,15 @@
 {
   "title": "사용법",
   "lead": "fullrate에 오신 것을 환영합니다. 이 라이브러리는 120Hz 화면의 iPhone에서도 네이티브 앱처럼 포인터를 부드럽게 따라가는 UI를 만들 수 있도록 도와줍니다. 선언만 하세요. 나머지는 간단합니다.",
+  "install": {
+    "heading": "설치",
+    "body": "npm으로 설치합니다. pnpm(<code>pnpm add fullrate</code>)과 Yarn(<code>yarn add fullrate</code>)으로도 설치할 수 있습니다."
+  },
+  "skills": {
+    "heading": "에이전트와 함께 쓰기",
+    "body": "패키지에는 코딩 에이전트용 스킬이 들어 있습니다. 설치한 뒤 <code>npx skills sync</code>를 실행합니다. 이 명령은 <code>node_modules</code>에서 fullrate 스킬을 찾아, 쓰고 있는 에이전트(Claude Code, Cursor, Codex 등)의 스킬 폴더에 연결합니다. Node.js 22.20 이상에서 동작합니다.",
+    "note": "연결한 스킬은 <code>node_modules</code> 안의 스킬을 가리키므로, fullrate를 업데이트하면 스킬도 그 버전으로 바뀝니다. Yarn의 Plug'n'Play처럼 <code>node_modules</code>가 없는 환경에서 쓰는 방법은 <a href=\"https://github.com/uyeong/fullrate#에이전트와-함께-쓰기\">README</a>를 참고합니다."
+  },
   "declare": {
     "heading": "선언",
     "body": "끌 요소를 그룹으로 묶어 선언합니다. 탭 바처럼 버튼마다 요소를 두는 UI도, 바텀 시트처럼 요소 하나만 쓰는 UI도 그룹 하나로 다룹니다. 그룹 하나는 포인터 하나만 받고, <code>pinch</code>를 켜면 두 번째 포인터를 핀치로 받습니다."

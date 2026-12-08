@@ -36,6 +36,15 @@ const usage: Page = {
       <h1>${t('usage:title')}</h1>
       <p class="lead">${t('usage:lead')}</p>
 
+      <h2>${t('usage:install.heading')}</h2>
+      <p>${t('usage:install.body')}</p>
+      ${block('npm i fullrate')}
+
+      <h2>${t('usage:skills.heading')}</h2>
+      <p>${t('usage:skills.body')}</p>
+      ${block('npx skills sync')}
+      <p>${t('usage:skills.note')}</p>
+
       <h2>${t('usage:declare.heading')}</h2>
       <p>${t('usage:declare.body')}</p>
       ${block(DECLARE)}
