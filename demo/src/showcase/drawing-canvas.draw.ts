@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { palette } from '../palette';
+
 import type { FullrateEvent, Point, ViewContext } from 'fullrate';
 
 interface DrawingData {
@@ -180,7 +182,7 @@ const view = defineView<DrawingState, DrawingData>({
     }
     for (const event of frames.pad?.events ?? []) {
       if (event.kind === 'pressed') {
-        press(state, event, data?.color ?? '#16161a');
+        press(state, event, data?.color ?? palette.ink);
       } else if (event.kind === 'moved') {
         move(state, event);
       } else {

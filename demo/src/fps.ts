@@ -1,3 +1,5 @@
+import { alpha, palette } from './palette';
+
 import type { ViewContext, ViewSpec } from 'fullrate';
 
 interface FpsState<State> {
@@ -30,11 +32,11 @@ function withFps<State, Data>(
     const y = size.height - 12 - 24;
     // 지우지 않고 덧그리는 캔버스도 있으므로, 가장 넓은 숫자 상자만큼 먼저 지워 이전 상자가 남지 않게 한다.
     ctx.clearRect(11, y - 1, widest + 2, 26);
-    ctx.fillStyle = '#16161a';
+    ctx.fillStyle = alpha(palette.deep, 0.85);
     ctx.beginPath();
     ctx.roundRect(12, y, width, 24, 12);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = palette.ink;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(label, 22, y + 12);

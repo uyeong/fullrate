@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { ViewContext } from 'fullrate';
 
 interface Mark {
@@ -9,7 +11,6 @@ interface Mark {
 }
 
 const TRAIL_MS = 360;
-const ACCENT = '255, 90, 31';
 
 function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -57,7 +58,7 @@ const view = defineView({
         continue;
       }
       const life = 1 - (now - to.at) / TRAIL_MS;
-      ctx.strokeStyle = `rgba(${ACCENT}, ${Math.max(life, 0) * 0.5})`;
+      ctx.strokeStyle = alpha(palette.accent, Math.max(life, 0) * 0.5);
       ctx.lineWidth = 6 + life * 10;
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
@@ -66,7 +67,7 @@ const view = defineView({
     }
     const last = marks.at(-1);
     if (state.down && last) {
-      ctx.fillStyle = `rgb(${ACCENT})`;
+      ctx.fillStyle = palette.accent;
       ctx.beginPath();
       ctx.arc(last.x, last.y, 14, 0, Math.PI * 2);
       ctx.fill();

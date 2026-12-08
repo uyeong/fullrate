@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { ActivePointer, Rect, ViewContext } from 'fullrate';
 
 // 손을 뗀 뒤의 움직임이다. 시각만 넣으면 위치를 구할 수 있는 식(임계 감쇠 스프링)으로 둔다.
@@ -144,7 +146,7 @@ const view = defineView<
       height: ROW,
     };
     ctx.clearRect(0, 0, size.width, size.height);
-    ctx.fillStyle = 'rgb(22 22 26 / 0.06)';
+    ctx.fillStyle = alpha(palette.ink, 0.06);
     ctx.beginPath();
     ctx.roundRect(band.x, band.y, band.width, band.height, 10);
     ctx.fill();
@@ -153,15 +155,15 @@ const view = defineView<
     ctx.rect(area.x, area.y, area.width, area.height);
     ctx.rect(band.x, band.y, band.width, band.height);
     ctx.clip('evenodd');
-    drawRows(ctx, area, position, '#6b6b76');
+    drawRows(ctx, area, position, palette.muted);
     ctx.restore();
     ctx.save();
     ctx.beginPath();
     ctx.rect(band.x, band.y, band.width, band.height);
     ctx.clip();
-    drawRows(ctx, area, position, '#16161a');
+    drawRows(ctx, area, position, palette.ink);
     ctx.restore();
-    ctx.fillStyle = '#16161a';
+    ctx.fillStyle = palette.ink;
     ctx.font = '600 15px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';

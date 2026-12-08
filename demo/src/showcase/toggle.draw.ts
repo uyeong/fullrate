@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { Rect, ViewContext } from 'fullrate';
 
 interface ToggleData {
@@ -19,8 +21,13 @@ interface Knob {
 const PAD = 3;
 const STIFFNESS = 700;
 const DAMPING = 42;
-const OFF = [214, 212, 206];
-const ON = [255, 90, 31];
+const OFF = channels(palette.track);
+const ON = channels(palette.accent);
+
+function channels(hex: string) {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 
 function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -48,7 +55,7 @@ function draw(ctx: CanvasRenderingContext2D, rect: Rect, knob: Knob) {
   ctx.roundRect(rect.x, rect.y, rect.width, rect.height, 999);
   ctx.fill();
   ctx.save();
-  ctx.shadowColor = 'rgb(22 22 26 / 0.25)';
+  ctx.shadowColor = alpha('#000000', 0.4);
   ctx.shadowBlur = 4;
   ctx.shadowOffsetY = 1;
   ctx.fillStyle = '#ffffff';

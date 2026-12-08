@@ -54,9 +54,9 @@ const showcase: Showcase = {
       square: EMPTY,
       hue: EMPTY,
       swatch: EMPTY,
-      h: 16,
+      h: 157,
       s: 0.88,
-      v: 1,
+      v: 0.76,
       hex: '',
       active: { square: false, hue: false },
     };

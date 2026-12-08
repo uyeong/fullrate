@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { ActivePointer, Lock, Rect, ViewContext } from 'fullrate';
 
 interface CardSwipeData {
@@ -37,14 +39,14 @@ interface CardState {
 }
 
 const CARDS = [
-  { name: '노을', color: '#ff5a1f' },
-  { name: '이끼', color: '#4f7a3a' },
-  { name: '바다', color: '#1f6fb8' },
-  { name: '자두', color: '#8a2f5c' },
-  { name: '모래', color: '#c59a4a' },
-  { name: '새벽', color: '#3b3f8f' },
-  { name: '귤', color: '#f08a12' },
-  { name: '안개', color: '#6f7d86' },
+  { name: '노을', color: '#a64a2a' },
+  { name: '이끼', color: '#3f6b3a' },
+  { name: '바다', color: '#1f5f96' },
+  { name: '자두', color: '#7a2f55' },
+  { name: '모래', color: '#82632e' },
+  { name: '새벽', color: '#3a3f80' },
+  { name: '귤', color: '#9c5418' },
+  { name: '안개', color: '#526069' },
 ];
 const STIFFNESS = 420;
 const DAMPING = 30;
@@ -86,7 +88,7 @@ function drawCard(
   ctx.translate(cx, cy);
   ctx.rotate(tilt);
   ctx.scale(pose.scale, pose.scale);
-  ctx.shadowColor = `rgb(22 22 26 / ${0.14 + pose.lift * 0.12})`;
+  ctx.shadowColor = `rgb(0 0 0 / ${0.4 + pose.lift * 0.2})`;
   ctx.shadowBlur = 16 + pose.lift * 22;
   ctx.shadowOffsetY = 6 + pose.lift * 10;
   ctx.fillStyle = color;
@@ -124,7 +126,7 @@ function drawCard(
   }
   if (pose.dim > 0) {
     ctx.globalAlpha = 1;
-    ctx.fillStyle = `rgb(255 255 255 / ${pose.dim})`;
+    ctx.fillStyle = alpha(palette.deep, pose.dim);
     ctx.beginPath();
     ctx.roundRect(
       -card.width / 2,
@@ -154,7 +156,7 @@ function drawLock(
         ? '세로로 잠금'
         : '방향 판정 중';
   ctx.save();
-  ctx.strokeStyle = '#ff5a1f';
+  ctx.strokeStyle = palette.accent;
   ctx.lineWidth = 1.5;
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
@@ -170,11 +172,11 @@ function drawLock(
   ctx.setLineDash([]);
   ctx.font = '600 13px system-ui, sans-serif';
   const width = ctx.measureText(label).width + 24;
-  ctx.fillStyle = lock ? '#ff5a1f' : '#16161a';
+  ctx.fillStyle = lock ? palette.accent : palette.surface2;
   ctx.beginPath();
   ctx.roundRect(cx - width / 2, 16, width, 28, 999);
   ctx.fill();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = lock ? palette.on : palette.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, cx, 31);

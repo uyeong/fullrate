@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { Point, Rect, ViewContext } from 'fullrate';
 
 interface ScrubberData {
@@ -32,11 +34,8 @@ const CHAPTERS = [
   { name: '별밤', top: [6, 8, 24], bottom: [30, 26, 70] },
 ];
 const CHAPTER_SECONDS = DURATION / CHAPTERS.length;
-const INK = '#16161a';
-const MUTED = '#6b6b76';
-const LINE = '#e3e1dc';
-const ACCENT = '#ff5a1f';
-const ACCENT_SOFT = 'rgb(255 90 31 / 0.08)';
+const ACCENT_SOFT = alpha(palette.accent, 0.08);
+const BUBBLE_SHADOW = alpha('#000000', 0.5);
 const BUBBLE_WIDTH = 184;
 const THUMB_HEIGHT = 100;
 const BUBBLE_HEIGHT = THUMB_HEIGHT + 46;
@@ -180,7 +179,7 @@ function drawGuides(
     ctx.fillRect(0, center - far, size.width, far - near);
     ctx.fillRect(0, center + near, size.width, far - near);
   }
-  ctx.strokeStyle = LINE;
+  ctx.strokeStyle = palette.line;
   ctx.setLineDash([4, 6]);
   ctx.lineWidth = 1;
   ctx.font = '600 11px system-ui, sans-serif';
@@ -193,7 +192,7 @@ function drawGuides(
       ctx.moveTo(0, y);
       ctx.lineTo(size.width, y);
       ctx.stroke();
-      ctx.fillStyle = i + 1 === zone ? ACCENT : MUTED;
+      ctx.fillStyle = i + 1 === zone ? palette.accent : palette.muted;
       ctx.fillText(
         ZONES[i + 1].label.split(' ')[0],
         size.width - 12,
@@ -215,13 +214,13 @@ function drawTrack(ctx: Ctx, data: ScrubberData, lift: number) {
     const x = track.x + i * segment + (i === 0 ? 0 : gap / 2);
     const width =
       segment - (i === 0 || i === CHAPTERS.length - 1 ? gap / 2 : gap);
-    ctx.fillStyle = LINE;
+    ctx.fillStyle = palette.line;
     ctx.beginPath();
     ctx.roundRect(x, center - bar / 2, width, bar, bar / 2);
     ctx.fill();
     const played = Math.max(0, Math.min(width, head - x));
     if (played > 0) {
-      ctx.fillStyle = INK;
+      ctx.fillStyle = palette.ink;
       ctx.beginPath();
       ctx.roundRect(x, center - bar / 2, played, bar, bar / 2);
       ctx.fill();
@@ -229,12 +228,12 @@ function drawTrack(ctx: Ctx, data: ScrubberData, lift: number) {
   });
   ctx.beginPath();
   ctx.arc(head, center, 8 + lift * 4, 0, Math.PI * 2);
-  ctx.fillStyle = ACCENT;
+  ctx.fillStyle = palette.accent;
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#fff';
+  ctx.strokeStyle = palette.deep;
   ctx.stroke();
-  ctx.fillStyle = MUTED;
+  ctx.fillStyle = palette.muted;
   ctx.font = '600 13px system-ui, sans-serif';
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
@@ -248,7 +247,7 @@ function drawTrack(ctx: Ctx, data: ScrubberData, lift: number) {
 
 function drawFinger(ctx: Ctx, finger: Point, head: number, center: number) {
   ctx.save();
-  ctx.strokeStyle = ACCENT;
+  ctx.strokeStyle = palette.accent;
   ctx.globalAlpha = 0.5;
   ctx.setLineDash([2, 4]);
   ctx.beginPath();
@@ -281,10 +280,10 @@ function drawBubble(
   );
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.shadowColor = 'rgb(22 22 26 / 0.18)';
+  ctx.shadowColor = BUBBLE_SHADOW;
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 6;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = palette.surface2;
   ctx.beginPath();
   ctx.roundRect(left, top, BUBBLE_WIDTH, BUBBLE_HEIGHT, 14);
   ctx.moveTo(head - 7, bottom);
@@ -300,17 +299,17 @@ function drawBubble(
   const row = top + THUMB_HEIGHT + 27;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillStyle = INK;
+  ctx.fillStyle = palette.ink;
   ctx.font = '700 18px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(clock(time), left + 12, row);
   const label = ZONES[zone].label;
   ctx.font = '700 11px system-ui, sans-serif';
   const pill = ctx.measureText(label).width + 16;
-  ctx.fillStyle = zone > 0 ? ACCENT : LINE;
+  ctx.fillStyle = zone > 0 ? palette.accent : palette.line;
   ctx.beginPath();
   ctx.roundRect(left + BUBBLE_WIDTH - 10 - pill, row - 11, pill, 22, 11);
   ctx.fill();
-  ctx.fillStyle = zone > 0 ? '#fff' : INK;
+  ctx.fillStyle = zone > 0 ? palette.on : palette.ink;
   ctx.textAlign = 'center';
   ctx.fillText(label, left + BUBBLE_WIDTH - 10 - pill / 2, row + 0.5);
   ctx.restore();

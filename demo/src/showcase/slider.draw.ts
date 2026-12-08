@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { Point, Rect, ViewContext } from 'fullrate';
 
 interface SliderData {
@@ -33,7 +35,6 @@ const STIFFNESS = 380;
 const DAMPING = 28;
 // 끝을 넘어 끌 때 손잡이가 따라가는 최대 거리(값 단위)다.
 const STRETCH = 9;
-const ACCENT = '#ff5a1f';
 
 function clamp(value: number) {
   return Math.min(MAX, Math.max(MIN, value));
@@ -77,7 +78,7 @@ function drawTrack(ctx: CanvasRenderingContext2D, track: Rect, x: number) {
   const y = track.y + track.height / 2;
   const left = Math.min(positionOf(MIN, track), x);
   const right = Math.max(positionOf(MAX, track), x);
-  ctx.fillStyle = 'rgb(22 22 26 / 0.08)';
+  ctx.fillStyle = palette.line;
   ctx.beginPath();
   ctx.roundRect(
     left - GROOVE / 2,
@@ -87,7 +88,7 @@ function drawTrack(ctx: CanvasRenderingContext2D, track: Rect, x: number) {
     GROOVE,
   );
   ctx.fill();
-  ctx.fillStyle = ACCENT;
+  ctx.fillStyle = palette.accent;
   ctx.beginPath();
   ctx.roundRect(
     left - GROOVE / 2,
@@ -108,12 +109,12 @@ function drawHandle(
 ) {
   const y = track.y + track.height / 2;
   const radius = RADIUS * (1 + lift * 0.12);
-  ctx.fillStyle = `rgb(255 90 31 / ${0.16 * lift})`;
+  ctx.fillStyle = alpha(palette.accent, 0.2 * lift);
   ctx.beginPath();
   ctx.arc(x, y, radius + 8 * lift, 0, Math.PI * 2);
   ctx.fill();
   ctx.save();
-  ctx.shadowColor = `rgb(22 22 26 / ${0.18 + lift * 0.08})`;
+  ctx.shadowColor = alpha('#000000', 0.4 + lift * 0.1);
   ctx.shadowBlur = 8 + lift * 6;
   ctx.shadowOffsetY = 2 + lift * 2;
   ctx.fillStyle = '#ffffff';
@@ -122,7 +123,7 @@ function drawHandle(
   ctx.fill();
   ctx.restore();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgb(22 22 26 / 0.1)';
+  ctx.strokeStyle = alpha('#000000', 0.2);
   ctx.beginPath();
   ctx.arc(x, y, radius - 0.5, 0, Math.PI * 2);
   ctx.stroke();

@@ -21,11 +21,11 @@ interface CarouselState {
 }
 
 const SLIDES = [
-  { label: '새벽', from: '#2b3a67', to: '#496a9e' },
-  { label: '아침', from: '#ff9a62', to: '#ffcf70' },
-  { label: '한낮', from: '#2fa58f', to: '#8ad6b4' },
-  { label: '노을', from: '#d1495b', to: '#f28f6b' },
-  { label: '밤', from: '#16161a', to: '#3d3550' },
+  { label: '새벽', from: '#1e2a4a', to: '#3a5480' },
+  { label: '아침', from: '#8a4e2a', to: '#a87a3a' },
+  { label: '한낮', from: '#1b5e4c', to: '#3f8a6c' },
+  { label: '노을', from: '#8a2f3e', to: '#a8564a' },
+  { label: '밤', from: '#141414', to: '#2e2a3c' },
 ];
 const STIFFNESS = 260;
 const DAMPING = 30;

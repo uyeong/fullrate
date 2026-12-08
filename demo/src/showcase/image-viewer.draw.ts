@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { palette } from '../palette';
+
 import type { FullrateEvent, Point, ViewContext } from 'fullrate';
 
 type Bitmap = HTMLCanvasElement | OffscreenCanvas;
@@ -96,7 +98,7 @@ function pine(
   y: number,
   height: number,
 ) {
-  ctx.fillStyle = '#141024';
+  ctx.fillStyle = '#08120f';
   ctx.fillRect(
     x - height * 0.03,
     y - height * 0.2,
@@ -126,41 +128,41 @@ function paintPicture(): Bitmap {
   const horizon = 700;
   ctx.scale(PICTURE_DENSITY, PICTURE_DENSITY);
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, '#1b2350');
-  sky.addColorStop(0.55, '#8a4f86');
-  sky.addColorStop(0.85, '#ff8a5b');
-  sky.addColorStop(1, '#ffd29d');
+  sky.addColorStop(0, '#0f1f24');
+  sky.addColorStop(0.55, '#1f4a4a');
+  sky.addColorStop(0.85, '#7a8f68');
+  sky.addColorStop(1, '#d9c98f');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, PICTURE_WIDTH, horizon);
   for (let i = 0; i < 260; i += 1) {
     const y = next() * next() * 420;
     ctx.globalAlpha = 0.25 + 0.75 * (1 - y / 420) * next();
-    ctx.fillStyle = '#fff8e8';
+    ctx.fillStyle = '#f2f0e0';
     ctx.beginPath();
     ctx.arc(next() * PICTURE_WIDTH, y, 0.6 + next() * 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
   const glow = ctx.createRadialGradient(1080, 560, 20, 1080, 560, 360);
-  glow.addColorStop(0, 'rgb(255 226 170 / 0.9)');
-  glow.addColorStop(1, 'rgb(255 160 110 / 0)');
+  glow.addColorStop(0, 'rgb(236 226 170 / 0.8)');
+  glow.addColorStop(1, 'rgb(200 210 150 / 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, PICTURE_WIDTH, horizon);
-  ctx.fillStyle = '#fff1d0';
+  ctx.fillStyle = '#f3ecc8';
   ctx.beginPath();
   ctx.arc(1080, 560, 62, 0, Math.PI * 2);
   ctx.fill();
-  ridge(ctx, next, 520, 150, '#9a6a9e');
-  ridge(ctx, next, 600, 130, '#6e4f86');
-  ridge(ctx, next, 660, 110, '#46356a');
-  ridge(ctx, next, 720, 70, '#2a2148');
+  ridge(ctx, next, 520, 150, '#4f6f66');
+  ridge(ctx, next, 600, 130, '#3a5650');
+  ridge(ctx, next, 660, 110, '#283f3c');
+  ridge(ctx, next, 720, 70, '#18292a');
   const lake = ctx.createLinearGradient(0, horizon, 0, PICTURE_HEIGHT);
-  lake.addColorStop(0, '#e48a72');
-  lake.addColorStop(0.25, '#5a3f7a');
-  lake.addColorStop(1, '#141433');
+  lake.addColorStop(0, '#a8a878');
+  lake.addColorStop(0.25, '#2a4644');
+  lake.addColorStop(1, '#0b1617');
   ctx.fillStyle = lake;
   ctx.fillRect(0, horizon + 30, PICTURE_WIDTH, PICTURE_HEIGHT - horizon);
-  ctx.fillStyle = 'rgb(255 228 180 / 0.55)';
+  ctx.fillStyle = 'rgb(240 230 180 / 0.5)';
   for (let i = 0; i < 46; i += 1) {
     const y = horizon + 40 + i * 5.5;
     const width = (160 - i * 2.6) * (0.5 + next());
@@ -181,7 +183,7 @@ function paintPicture(): Bitmap {
     const x = left ? next() * 560 : 1180 + next() * 420;
     pine(ctx, x, horizon + 36 + next() * 20, 50 + next() * 110);
   }
-  ctx.fillStyle = '#1c1630';
+  ctx.fillStyle = '#0e1a18';
   ctx.fillRect(612, 704, 72, 44);
   ctx.beginPath();
   ctx.moveTo(600, 706);
@@ -189,10 +191,10 @@ function paintPicture(): Bitmap {
   ctx.lineTo(696, 706);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#ffc860';
+  ctx.fillStyle = '#e8c46a';
   ctx.fillRect(626, 718, 14, 12);
   ctx.fillRect(656, 718, 14, 12);
-  ctx.fillStyle = 'rgb(255 200 96 / 0.35)';
+  ctx.fillStyle = 'rgb(232 196 106 / 0.35)';
   ctx.fillRect(624, 760, 50, 3);
   return bitmap;
 }
@@ -357,7 +359,7 @@ function drawMap(state: ViewerState) {
   const ratio = width / (PICTURE_WIDTH * camera.scale);
   ctx.save();
   ctx.globalAlpha = 0.92;
-  ctx.fillStyle = 'rgb(22 22 26 / 0.55)';
+  ctx.fillStyle = 'rgb(0 0 0 / 0.55)';
   ctx.beginPath();
   ctx.roundRect(left - 4, top - 4, width + 8, height + 8, 8);
   ctx.fill();
@@ -366,7 +368,7 @@ function drawMap(state: ViewerState) {
   ctx.beginPath();
   ctx.rect(left, top, width, height);
   ctx.clip();
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = palette.ink;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(
     left - camera.x * ratio,
@@ -382,11 +384,11 @@ function drawBadge(state: ViewerState) {
   const label = `${(camera.scale / state.base).toFixed(1)}x`;
   ctx.font = '600 13px system-ui, sans-serif';
   const width = ctx.measureText(label).width + 20;
-  ctx.fillStyle = 'rgb(22 22 26 / 0.6)';
+  ctx.fillStyle = 'rgb(0 0 0 / 0.6)';
   ctx.beginPath();
   ctx.roundRect(size.width - width - 16, 16, width, 28, 999);
   ctx.fill();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = palette.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, size.width - width / 2 - 16, 30);
@@ -394,7 +396,7 @@ function drawBadge(state: ViewerState) {
 
 function render(state: ViewerState) {
   const { ctx, size, camera, picture } = state;
-  ctx.fillStyle = '#16161a';
+  ctx.fillStyle = palette.deep;
   ctx.fillRect(0, 0, size.width, size.height);
   ctx.drawImage(
     picture,

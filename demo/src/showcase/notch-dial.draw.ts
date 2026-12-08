@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { ViewContext } from 'fullrate';
 
 interface NotchDialData {
@@ -44,7 +46,12 @@ function draw(
     const major = i % 3 === 0;
     ctx.save();
     ctx.rotate(a);
-    ctx.fillStyle = i === active ? '#ff5a1f' : major ? '#16161a' : '#c9c7c1';
+    ctx.fillStyle =
+      i === active
+        ? palette.accent
+        : major
+          ? palette.ink
+          : alpha(palette.ink, 0.2);
     ctx.beginPath();
     ctx.roundRect(-2, -radius - 26, 4, major ? 16 : 11, 2);
     ctx.fill();
@@ -52,13 +59,13 @@ function draw(
   }
   // 바깥 호는 한 바퀴 안에서 어디까지 돌았는지 보여 준다. 여러 바퀴를 돌면 바퀴 수는 숫자로만 읽는다.
   const turn = angle - Math.floor(angle / (Math.PI * 2)) * Math.PI * 2;
-  ctx.strokeStyle = '#ffe7dc';
+  ctx.strokeStyle = palette.accentSoft;
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.arc(0, 0, radius + 4, -Math.PI / 2, -Math.PI / 2 + turn);
   ctx.stroke();
-  ctx.shadowColor = 'rgb(22 22 26 / 0.18)';
+  ctx.shadowColor = alpha('#000000', 0.5);
   ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 10;
   const body = ctx.createRadialGradient(
@@ -69,15 +76,15 @@ function draw(
     0,
     radius,
   );
-  body.addColorStop(0, '#ffffff');
-  body.addColorStop(1, '#e9e7e2');
+  body.addColorStop(0, palette.line);
+  body.addColorStop(1, palette.surface);
   ctx.fillStyle = body;
   ctx.beginPath();
   ctx.arc(0, 0, radius - 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.rotate(angle);
-  ctx.strokeStyle = 'rgb(22 22 26 / 0.12)';
+  ctx.strokeStyle = alpha('#000000', 0.3);
   ctx.lineWidth = 2;
   for (let i = 0; i < GRIPS; i += 1) {
     ctx.save();
@@ -88,11 +95,11 @@ function draw(
     ctx.stroke();
     ctx.restore();
   }
-  ctx.fillStyle = '#f3f1ec';
+  ctx.fillStyle = palette.surface2;
   ctx.beginPath();
   ctx.arc(0, 0, radius * 0.62, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#ff5a1f';
+  ctx.fillStyle = palette.accent;
   ctx.beginPath();
   ctx.roundRect(-3.5, -radius * 0.58, 7, radius * 0.26, 3.5);
   ctx.fill();

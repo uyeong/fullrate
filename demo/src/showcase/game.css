@@ -29,7 +29,7 @@
 }
 
 .game-lives {
-  color: #e5322d;
+  color: var(--red);
   letter-spacing: 2px;
 }
 

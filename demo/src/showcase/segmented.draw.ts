@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { alpha, palette } from '../palette';
+
 import type { Rect, ViewContext } from 'fullrate';
 
 interface SegmentedData {
@@ -65,21 +67,21 @@ function paintBackdrop(
   const cx = bar.x + bar.width / 2;
   const cy = bar.y + bar.height / 2;
   const blobs: [number, number, number, string][] = [
-    [cx - bar.width * 0.42, cy - 40, 170, 'rgba(255, 90, 31, 0.55)'],
-    [cx + bar.width * 0.05, cy + 30, 150, 'rgba(61, 123, 255, 0.45)'],
-    [cx + bar.width * 0.45, cy - 20, 160, 'rgba(24, 185, 138, 0.45)'],
+    [cx - bar.width * 0.42, cy - 40, 170, alpha(palette.accent, 0.45)],
+    [cx + bar.width * 0.05, cy + 30, 150, alpha(palette.blue, 0.35)],
+    [cx + bar.width * 0.45, cy - 20, 160, alpha(palette.amber, 0.3)],
   ];
-  ctx.fillStyle = '#f4f1ea';
+  ctx.fillStyle = palette.deep;
   ctx.fillRect(0, 0, width, height);
   for (const [x, y, radius, color] of blobs) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
     gradient.addColorStop(0, color);
-    gradient.addColorStop(1, 'rgba(244, 241, 234, 0)');
+    gradient.addColorStop(1, alpha(palette.deep, 0));
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, height);
   }
   // 줄무늬가 있어야 렌즈가 뒤를 휘게 보여 주는 것이 눈에 띈다.
-  ctx.strokeStyle = 'rgba(22, 22, 26, 0.08)';
+  ctx.strokeStyle = alpha('#ffffff', 0.05);
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = -height; x < width; x += 12) {
@@ -93,15 +95,15 @@ function paintBar(ctx: Context2D, data: SegmentedData, lens: boolean) {
   const { bar, labels } = data;
   const width = bar.width / labels.length;
   ctx.save();
-  ctx.shadowColor = 'rgba(22, 22, 26, 0.12)';
+  ctx.shadowColor = alpha('#000000', 0.4);
   ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 8;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+  ctx.fillStyle = alpha(palette.surface2, 0.6);
   ctx.beginPath();
   ctx.roundRect(bar.x, bar.y, bar.width, bar.height, bar.height / 2);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.strokeStyle = alpha('#ffffff', 0.08);
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(
@@ -115,7 +117,7 @@ function paintBar(ctx: Context2D, data: SegmentedData, lens: boolean) {
   ctx.font = FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = lens ? '#16161a' : 'rgba(22, 22, 26, 0.5)';
+  ctx.fillStyle = lens ? palette.ink : palette.muted;
   labels.forEach((label, i) => {
     ctx.fillText(label, bar.x + width * (i + 0.5), bar.y + bar.height / 2 + 1);
   });
@@ -178,10 +180,10 @@ function drawLens(
     return;
   }
   ctx.save();
-  ctx.shadowColor = `rgba(22, 22, 26, ${0.16 + 0.1 * lift})`;
+  ctx.shadowColor = alpha('#000000', 0.35 + 0.15 * lift);
   ctx.shadowBlur = 14 + 12 * lift;
   ctx.shadowOffsetY = 3 + 6 * lift;
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = palette.surface2;
   ctx.beginPath();
   lensPath(ctx, cx, cy, w, h);
   ctx.fill();
@@ -204,9 +206,9 @@ function drawLens(
   lensPath(ctx, cx, cy, w, h);
   ctx.clip();
   const tint = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
-  tint.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
-  tint.addColorStop(0.5, 'rgba(255, 255, 255, 0.06)');
-  tint.addColorStop(1, 'rgba(255, 255, 255, 0.16)');
+  tint.addColorStop(0, alpha('#ffffff', 0.1));
+  tint.addColorStop(0.5, alpha('#ffffff', 0.02));
+  tint.addColorStop(1, alpha('#ffffff', 0.06));
   ctx.fillStyle = tint;
   ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
   const glint = ctx.createRadialGradient(
@@ -217,8 +219,8 @@ function drawLens(
     cy - h * 0.34,
     h * 0.8,
   );
-  glint.addColorStop(0, 'rgba(255, 255, 255, 0.6)');
-  glint.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  glint.addColorStop(0, alpha('#ffffff', 0.2));
+  glint.addColorStop(1, alpha('#ffffff', 0));
   ctx.fillStyle = glint;
   ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
   ctx.restore();
@@ -228,15 +230,15 @@ function drawLens(
     cx + w / 2,
     cy + h / 2,
   );
-  rim.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-  rim.addColorStop(0.45, 'rgba(255, 255, 255, 0.12)');
-  rim.addColorStop(1, 'rgba(255, 255, 255, 0.7)');
+  rim.addColorStop(0, alpha('#ffffff', 0.45));
+  rim.addColorStop(0.45, alpha('#ffffff', 0.06));
+  rim.addColorStop(1, alpha('#ffffff', 0.3));
   ctx.strokeStyle = rim;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   lensPath(ctx, cx, cy, w, h, 0.7);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(22, 22, 26, 0.1)';
+  ctx.strokeStyle = alpha('#000000', 0.5);
   ctx.lineWidth = 0.6;
   ctx.beginPath();
   lensPath(ctx, cx, cy, w, h);

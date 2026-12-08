@@ -1,5 +1,7 @@
 import { defineView } from 'fullrate';
 
+import { palette } from '../palette';
+
 import type { Point, ViewContext } from 'fullrate';
 
 interface GameData {
@@ -175,7 +177,7 @@ function draw(state: GameState, now: number) {
   const { ctx, size } = state;
   ctx.clearRect(0, 0, size.width, size.height);
   for (const mote of state.motes) {
-    ctx.fillStyle = mote.spark ? '#e5322d' : '#f2b705';
+    ctx.fillStyle = mote.spark ? palette.red : palette.amber;
     ctx.globalAlpha = mote.spark ? 1 : 0.25;
     ctx.beginPath();
     ctx.arc(mote.x, mote.y, mote.r * (mote.spark ? 1.8 : 2.2), 0, Math.PI * 2);
@@ -192,7 +194,7 @@ function draw(state: GameState, now: number) {
           mote.y + Math.sin(angle) * radius,
         );
       }
-      ctx.fillStyle = '#ff8a65';
+      ctx.fillStyle = palette.amber;
     } else {
       ctx.arc(mote.x, mote.y, mote.r, 0, Math.PI * 2);
     }
@@ -200,7 +202,7 @@ function draw(state: GameState, now: number) {
   }
   for (const burst of state.bursts) {
     const t = (now - burst.at) / BURST_MS;
-    ctx.strokeStyle = burst.spark ? '#e5322d' : '#f2b705';
+    ctx.strokeStyle = burst.spark ? palette.red : palette.amber;
     ctx.globalAlpha = 1 - t;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -209,7 +211,7 @@ function draw(state: GameState, now: number) {
   }
   ctx.globalAlpha = 1;
   state.trail.forEach((point, i) => {
-    ctx.fillStyle = '#16161a';
+    ctx.fillStyle = palette.ink;
     ctx.globalAlpha = ((i + 1) / state.trail.length) * 0.18;
     ctx.beginPath();
     ctx.arc(
@@ -224,11 +226,11 @@ function draw(state: GameState, now: number) {
   // 다친 동안에는 깜빡여서 잠시 무적이라는 것을 보여 준다.
   const hurt = now < state.hurtUntil && Math.floor(now / 90) % 2 === 0;
   ctx.globalAlpha = hurt ? 0.3 : 1;
-  ctx.fillStyle = state.phase === 'playing' ? '#16161a' : '#9a9aa6';
+  ctx.fillStyle = state.phase === 'playing' ? palette.ink : palette.faint;
   ctx.beginPath();
   ctx.arc(state.catcher.x, state.catcher.y, CATCHER_R, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#ff5a1f';
+  ctx.strokeStyle = palette.accent;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(state.catcher.x, state.catcher.y, CATCHER_R + 5, 0, Math.PI * 2);

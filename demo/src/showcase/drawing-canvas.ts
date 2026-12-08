@@ -1,6 +1,7 @@
 import { Fullrate } from 'fullrate';
 
 import { withFps } from '../fps';
+import { palette } from '../palette';
 
 import './drawing-canvas.css';
 
@@ -8,10 +9,10 @@ import type { Showcase } from '../types';
 import type { DrawingData } from './drawing-canvas.draw';
 
 const COLORS = [
-  { label: '검정', value: '#16161a' },
-  { label: '주황', value: '#ff5a1f' },
-  { label: '파랑', value: '#2f6fed' },
-  { label: '초록', value: '#1f9d6b' },
+  { label: '흰색', value: palette.ink },
+  { label: '초록', value: palette.accent },
+  { label: '파랑', value: palette.blue },
+  { label: '노랑', value: palette.amber },
 ];
 const showcase: Showcase = {
   group: '그리기',
@@ -35,7 +36,7 @@ const showcase: Showcase = {
     });
     const clear = document.createElement('button');
     const data: DrawingData = {
-      color: COLORS[0]?.value ?? '#16161a',
+      color: COLORS[0]?.value ?? palette.ink,
       clears: 0,
     };
     const pick = (color: string) => {
