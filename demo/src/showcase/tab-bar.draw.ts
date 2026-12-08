@@ -3,13 +3,17 @@ import { defineView } from 'fullrate';
 import type { Rect, ViewContext } from 'fullrate';
 
 interface TabBarData {
-  // 무대 기준 탭 영역
-  tabs: Rect[];
+  labels: string[];
   selected: number;
 }
 
 const STIFFNESS = 520;
 const DAMPING = 34;
+const INK = '#16161a';
+const TRACK = 'rgba(22, 22, 26, 0.06)';
+const FONT = '600 14px Pretendard, -apple-system, system-ui, sans-serif';
+// 끝을 넘겨 끌 때 알약이 줄어드는 최대 비율. 알약은 바 밖으로 나가지 않는다.
+const MAX_SQUASH = 0.25;
 
 function contextOf({ canvas, dpr }: ViewContext) {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -17,7 +21,23 @@ function contextOf({ canvas, dpr }: ViewContext) {
   return ctx;
 }
 
-// 선택 표시(알약)를 그린다. 끄는 동안에는 손가락을 따라가고, 손을 떼면 선택한 탭으로 스프링처럼 돌아간다.
+function labels(
+  ctx: CanvasRenderingContext2D,
+  tabs: Rect[],
+  texts: string[],
+  color: string,
+) {
+  ctx.fillStyle = color;
+  ctx.font = FONT;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  tabs.forEach((tab, i) =>
+    ctx.fillText(texts[i] ?? '', tab.x + tab.width / 2, tab.y + tab.height / 2),
+  );
+}
+
+// 바, 글자, 선택 표시(알약)를 모두 그린다. 끄는 동안 알약은 손가락을 따라가고, 손을 떼면 선택한 탭으로 스프링처럼 돌아간다.
+// 글자는 알약 밖은 어둡게, 알약 안은 희게 그려, 알약이 어느 탭 위에 있어도 글자가 보인다.
 const view = defineView<
   {
     ctx: CanvasRenderingContext2D;
@@ -39,16 +59,18 @@ const view = defineView<
       lastAt: 0,
     };
   },
-  frame(state, { now, frames, data }) {
+  frame(state, { now, frames, layout, data }) {
     const { ctx, size } = state;
-    const tabs = data?.tabs ?? [];
+    const texts = data?.labels ?? [];
+    const tabs = texts.flatMap((_, i) => layout.tabs?.[i] ?? []);
     const selected = tabs[data?.selected ?? 0];
+    const first = tabs[0];
+    const last = tabs.at(-1);
     const pointer = frames.tabs?.pointer;
-    if (!selected) {
+    if (!selected || !first || !last) {
       return false;
     }
-    const target = selected.x;
-    state.x ??= target;
+    state.x ??= selected.x;
     for (const event of frames.tabs?.events ?? []) {
       if (event.kind === 'pressed') {
         state.start = state.x;
@@ -57,33 +79,54 @@ const view = defineView<
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
     state.lastAt = now;
     if (pointer) {
-      const first = tabs[0]?.x ?? 0;
-      const last = tabs.at(-1)?.x ?? 0;
-      const raw = state.start + pointer.offset.x;
-      // 양 끝을 넘어서면 넘은 거리의 일부만 따라가게 해 고무줄처럼 느끼게 한다.
-      const over = raw < first ? raw - first : raw > last ? raw - last : 0;
-      state.x = raw - over + over * 0.3;
+      state.x = state.start + pointer.offset.x;
       state.velocity = pointer.velocity.x;
     } else {
       state.velocity +=
-        ((target - state.x) * STIFFNESS - state.velocity * DAMPING) * dt;
+        ((selected.x - state.x) * STIFFNESS - state.velocity * DAMPING) * dt;
       state.x += state.velocity * dt;
     }
-    ctx.clearRect(0, 0, size.width, size.height);
-    ctx.fillStyle = '#16161a';
-    ctx.beginPath();
-    ctx.roundRect(
-      state.x + 6,
+    // 끝을 넘은 거리만큼 알약을 줄이되, 바깥 끝은 바의 끝에 붙여 둔다.
+    const over =
+      state.x < first.x ? first.x - state.x : Math.max(state.x - last.x, 0);
+    const squash = Math.min(over / selected.width, 1) * MAX_SQUASH;
+    const width = selected.width * (1 - squash);
+    const left =
+      state.x < first.x
+        ? first.x
+        : state.x > last.x
+          ? last.x + selected.width - width
+          : state.x;
+    const pill = new Path2D();
+    pill.roundRect(
+      left + 6,
       selected.y + 6,
-      selected.width - 12,
+      width - 12,
       selected.height - 12,
       999,
     );
+    ctx.clearRect(0, 0, size.width, size.height);
+    ctx.fillStyle = TRACK;
+    ctx.beginPath();
+    ctx.roundRect(
+      first.x,
+      first.y,
+      last.x + last.width - first.x,
+      first.height,
+      999,
+    );
     ctx.fill();
+    labels(ctx, tabs, texts, INK);
+    ctx.fillStyle = INK;
+    ctx.fill(pill);
+    ctx.save();
+    ctx.clip(pill);
+    labels(ctx, tabs, texts, '#ffffff');
+    ctx.restore();
     const settled =
-      Math.abs(target - state.x) < 0.3 && Math.abs(state.velocity) < 5;
+      Math.abs(selected.x - state.x) < 0.3 && Math.abs(state.velocity) < 5;
     if (settled && !pointer) {
-      state.x = target;
+      state.x = selected.x;
     }
     return !settled || Boolean(pointer);
   },
