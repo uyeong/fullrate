@@ -272,6 +272,9 @@ function createGroup({
         }
       }
     },
+    members() {
+      return [...members.values()].map(({ id, element }) => ({ id, element }));
+    },
     onFrame(listener) {
       listeners.add(listener);
       run();

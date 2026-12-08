@@ -1,4 +1,4 @@
-import type { Frame } from '../drivers/Driver';
+import type { ControllerId, Frame, Rect } from '../drivers/Driver';
 
 interface ViewContext {
   // 메인 스레드에서는 HTMLCanvasElement, 워커에서는 OffscreenCanvas다.
@@ -7,13 +7,19 @@ interface ViewContext {
   width: number;
   height: number;
   dpr: number;
+  // 메인 스레드에 값을 보낸다. 메인 스레드는 view 설정의 onMessage로 받는다. 구조화 복제할 수 있는 값이어야 한다.
+  emit(message: unknown): void;
 }
 
+// 그리기 모듈이 받는 위치(point, rect, layout)는 모두 캔버스 기준(CSS 픽셀)이다.
 interface ViewFrame<Data = unknown> {
   now: number;
-  // 그룹 이름을 키로, 이번 프레임에 온 그 그룹의 프레임이다. 프레임이 오지 않은 그룹은 없다.
+  // 그룹 이름을 키로 한 그룹의 프레임이다. 모든 그룹이 늘 들어 있다.
+  // 이번 프레임에 입력이 없었으면 events는 비어 있고, pointer는 마지막 값이다(누르고 있지 않으면 null).
   frames: Record<string, Frame>;
-  // 마지막으로 post()한 값이다.
+  // 그룹 이름과 요소 id를 키로 한 요소의 영역이다. 요소 크기가 바뀌거나, 화면이 스크롤되거나, 누를 때 다시 잰다.
+  layout: Record<string, Record<ControllerId, Rect>>;
+  // 마지막으로 post()한 값이다. post할 때 복제하므로, 보낸 뒤 원래 객체를 고쳐도 바뀌지 않는다.
   data: Data | undefined;
 }
 
@@ -43,10 +49,8 @@ type ViewMessage =
   | ({ type: 'resize' } & ViewSize)
   | { type: 'frame'; frame: ViewFrame };
 
-interface ViewReply {
-  type: 'continue';
-  value: boolean;
-}
+type ViewReply =
+  { type: 'continue'; value: boolean } | { type: 'message'; value: unknown };
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent) => void) | null;
@@ -70,16 +74,27 @@ function serveView<State, Data>(
   scope: WorkerScope = self as unknown as WorkerScope,
 ) {
   let ready: { state: State; canvas: OffscreenCanvas } | null = null;
+  const emit = (value: unknown) =>
+    scope.postMessage({ type: 'message', value } satisfies ViewReply);
   scope.onmessage = ({ data }: MessageEvent<ViewMessage>) => {
     if (data.type === 'setup') {
       const { canvas, width, height, dpr } = data;
-      ready = { state: spec.setup({ canvas, width, height, dpr }), canvas };
+      ready = {
+        state: spec.setup({ canvas, width, height, dpr, emit }),
+        canvas,
+      };
       return;
     }
     if (ready && data.type === 'resize') {
       const { width, height, dpr } = data;
       fit(ready.canvas, data);
-      spec.resize?.(ready.state, { canvas: ready.canvas, width, height, dpr });
+      spec.resize?.(ready.state, {
+        canvas: ready.canvas,
+        width,
+        height,
+        dpr,
+        emit,
+      });
       return;
     }
     if (ready && data.type === 'frame') {

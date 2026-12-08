@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defineView, Fullrate, serveView } from '../index';
 
-import type { ViewConfig, ViewContext, ViewFrame } from '../index';
+import type { ViewConfig, ViewContext, ViewFrame, ViewSpec } from '../index';
 
 const FAKED = [
   'setTimeout',
@@ -14,6 +14,9 @@ const FAKED = [
   'performance',
 ] as const;
 const FRAME_MS = 16;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyView = ViewSpec<any, any>;
 
 interface Drawn {
   contexts: ViewContext[];
@@ -54,7 +57,7 @@ class FakeWorker {
     },
   };
 
-  constructor(view: ReturnType<typeof spec>) {
+  constructor(view: AnyView) {
     serveView(view, this.#scope);
   }
 
@@ -113,10 +116,10 @@ function element() {
   return el;
 }
 
-function canvas() {
+function canvas(x = 0, y = 0) {
   const el = document.createElement('canvas');
   vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 200, 100),
+    new DOMRect(x, y, 200, 100),
   );
   document.body.append(el);
   return el;
@@ -142,12 +145,8 @@ async function advance(ms: number) {
 // - 메인 스레드: Apple의 WebKit이 아니므로 load()로 모듈을 가져와 그린다.
 // - 워커: Apple의 WebKit에서 캔버스를 워커로 넘겨 그린다.
 const paths = {
-  '메인 스레드': (drawn: Drawn, keepGoing?: () => boolean) => {
-    const view = spec(drawn, keepGoing);
-    return { load: () => Promise.resolve(view) };
-  },
-  워커: (drawn: Drawn, keepGoing?: () => boolean) => {
-    const view = spec(drawn, keepGoing);
+  '메인 스레드': (view: AnyView) => ({ load: () => Promise.resolve(view) }),
+  워커: (view: AnyView) => {
     vi.stubGlobal('GestureEvent', class {});
     vi.stubGlobal('MessageChannel', FakeChannel);
     HTMLCanvasElement.prototype.transferControlToOffscreen = function () {
@@ -179,7 +178,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
   it('setup을 한 번 부르고, 캔버스를 기기 픽셀 크기로 맞춘다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const target = canvas();
-    new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    new Fullrate({ view: { canvas: target, ...path(spec(drawn)) } });
     await advance(FRAME_MS);
     expect(drawn.contexts).toHaveLength(1);
     expect(drawn.contexts[0]).toMatchObject({
@@ -189,16 +188,73 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
     });
     expect([target.width, target.height]).toEqual([400, 200]);
   });
-  it('post한 데이터를 넘기고, 입력이 없어도 한 번 그린다', async () => {
+  it('setup 뒤에는 입력이나 post가 없어도 한 번 그린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    new Fullrate({ view: { canvas: canvas(), ...path(spec(drawn)) } });
+    await advance(FRAME_MS);
+    expect(drawn.frames).toHaveLength(1);
+    expect(drawn.frames[0]).toMatchObject({ frames: {}, data: undefined });
+  });
+  it('post한 값은 복제해서 넘기므로, 보낸 뒤 객체를 고쳐도 그리기 모듈이 받은 값은 그대로다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const fullrate = new Fullrate({
-      view: { canvas: canvas(), ...path(drawn) },
+      view: { canvas: canvas(), ...path(spec(drawn, () => true)) },
+    });
+    const data = { selected: 1 };
+    await advance(FRAME_MS);
+    fullrate.post(data);
+    await advance(FRAME_MS);
+    data.selected = 9;
+    await advance(FRAME_MS * 3);
+    const posted = drawn.frames.filter((frame) => frame.data !== undefined);
+    expect(posted.length).toBeGreaterThan(2);
+    expect(posted.every((frame) => frame.data?.selected === 1)).toBe(true);
+  });
+  it('그리기 모듈이 emit한 값을 view의 onMessage로 받는다', async () => {
+    const onMessage = vi.fn();
+    const messenger = defineView({
+      setup: (context) => context,
+      frame(context, frame) {
+        context.emit({ echo: frame.data });
+      },
+    });
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...path(messenger), onMessage },
+    });
+    await advance(FRAME_MS);
+    fullrate.post('안녕');
+    await advance(FRAME_MS);
+    expect(onMessage).toHaveBeenLastCalledWith({ echo: '안녕' });
+  });
+  it('그룹 요소의 영역을 캔버스 기준으로 layout에 넘기고, 요소 크기가 바뀌면 다시 잰다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    const rect = vi.spyOn(tab, 'getBoundingClientRect');
+    rect.mockReturnValue(new DOMRect(120, 60, 80, 40));
+    const fullrate = new Fullrate({
+      groups: { tabs: { elements: [{ element: tab, id: 'home' }] } },
+      view: { canvas: canvas(100, 50), ...path(spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.layout).toEqual({
+      tabs: { home: { x: 20, y: 10, width: 80, height: 40 } },
+    });
+    rect.mockReturnValue(new DOMRect(120, 60, 160, 40));
+    FakeResizeObserver.resize(tab);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.layout.tabs?.home?.width).toBe(160);
+  });
+  it('post한 데이터를 넘기고, 입력이 없어도 그린다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const fullrate = new Fullrate({
+      view: { canvas: canvas(), ...path(spec(drawn)) },
     });
     await advance(FRAME_MS);
     fullrate.post({ selected: 2 });
     await advance(FRAME_MS);
-    expect(drawn.frames).toHaveLength(1);
-    expect(drawn.frames[0]).toMatchObject({
+    expect(drawn.frames).toHaveLength(2);
+    expect(drawn.frames[1]).toMatchObject({
       frames: {},
       data: { selected: 2 },
     });
@@ -207,7 +263,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
     const drawn: Drawn = { contexts: [], frames: [] };
     let animating = true;
     const fullrate = new Fullrate({
-      view: { canvas: canvas(), ...path(drawn, () => animating) },
+      view: { canvas: canvas(), ...path(spec(drawn, () => animating)) },
     });
     await advance(FRAME_MS);
     fullrate.post({ selected: 1 });
@@ -222,7 +278,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
   it('캔버스 크기가 바뀌면 기기 픽셀 크기를 다시 맞추고, resize를 부른 뒤 다시 그린다', async () => {
     const drawn: Drawn = { contexts: [], frames: [], resized: [] };
     const target = canvas();
-    new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    new Fullrate({ view: { canvas: target, ...path(spec(drawn)) } });
     await advance(FRAME_MS);
     vi.mocked(target.getBoundingClientRect).mockReturnValue(
       new DOMRect(0, 0, 300, 150),
@@ -237,12 +293,13 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
     });
     const drawnOn = drawn.contexts[0]?.canvas;
     expect([drawnOn?.width, drawnOn?.height]).toEqual([600, 300]);
-    expect(drawn.frames).toHaveLength(1);
+    // 처음 한 번 그리고, 크기가 바뀐 뒤 한 번 더 그린다.
+    expect(drawn.frames).toHaveLength(2);
   });
   it('크기가 그대로면 resize를 부르지 않는다', async () => {
     const drawn: Drawn = { contexts: [], frames: [], resized: [] };
     const target = canvas();
-    new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    new Fullrate({ view: { canvas: target, ...path(spec(drawn)) } });
     await advance(FRAME_MS);
     FakeResizeObserver.resize(target);
     await advance(FRAME_MS);
@@ -251,7 +308,9 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
   it('Fullrate를 없애면 캔버스 크기를 더 보지 않는다', async () => {
     const drawn: Drawn = { contexts: [], frames: [], resized: [] };
     const target = canvas();
-    const fullrate = new Fullrate({ view: { canvas: target, ...path(drawn) } });
+    const fullrate = new Fullrate({
+      view: { canvas: target, ...path(spec(drawn)) },
+    });
     await advance(FRAME_MS);
     fullrate.destroy();
     expect(observers.some((observer) => observer.targets.has(target))).toBe(
@@ -261,7 +320,7 @@ describe.each(Object.entries(paths))('그리기(%s)', (_, path) => {
   it('Fullrate를 없애면 더는 그리지 않는다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const fullrate = new Fullrate({
-      view: { canvas: canvas(), ...path(drawn, () => true) },
+      view: { canvas: canvas(), ...path(spec(drawn, () => true)) },
     });
     await advance(FRAME_MS);
     fullrate.post({ selected: 1 });
@@ -279,7 +338,7 @@ describe('그리기: 입력 프레임', () => {
     const tab = element();
     new Fullrate({
       groups: { tabs: { elements: [tab] } },
-      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
     });
     await advance(FRAME_MS);
     pointer('pointerdown', tab, 100, 50);
@@ -297,7 +356,7 @@ describe('그리기: 입력 프레임', () => {
     const tab = element();
     const fullrate = new Fullrate({
       groups: { tabs: { elements: [tab] } },
-      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
     });
     await advance(FRAME_MS);
     fullrate.post({ selected: 1 });
@@ -305,10 +364,126 @@ describe('그리기: 입력 프레임', () => {
     await advance(FRAME_MS);
     pointer('pointerdown', tab, 100, 50);
     await advance(FRAME_MS);
+    // 처음 그릴 때는 아직 post한 값이 없다.
     expect(drawn.frames.map((frame) => frame.data)).toEqual([
+      undefined,
       { selected: 2 },
       { selected: 2 },
     ]);
+  });
+  it('그리기 모듈이 받는 위치(point, rect)는 모두 캔버스 기준이다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    vi.spyOn(tab, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(120, 60, 80, 40),
+    );
+    new Fullrate({
+      groups: { tabs: { elements: [tab] } },
+      view: { canvas: canvas(100, 50), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    pointer('pointerdown', tab, 130, 70);
+    await advance(FRAME_MS);
+    const tabs = drawn.frames.at(-1)?.frames.tabs;
+    expect(tabs?.events[0]).toMatchObject({
+      kind: 'pressed',
+      point: { x: 30, y: 20 },
+      rect: { x: 20, y: 10, width: 80, height: 40 },
+    });
+    expect(tabs?.pointer?.point).toEqual({ x: 30, y: 20 });
+  });
+  it('입력이 없는 프레임에도 모든 그룹을 넘기고, 이벤트는 비우고 pointer는 마지막 값을 쓴다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    const fullrate = new Fullrate({
+      groups: { tabs: { elements: [tab] }, sheet: { elements: [element()] } },
+      view: {
+        canvas: canvas(),
+        ...paths['메인 스레드'](spec(drawn, () => true)),
+      },
+    });
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.frames).toEqual({
+      tabs: { now: expect.any(Number), events: [], pointer: null },
+      sheet: { now: expect.any(Number), events: [], pointer: null },
+    });
+    pointer('pointerdown', tab, 10, 10);
+    await advance(FRAME_MS);
+    // 누르는 동안 입력 없이 post로만 그린 프레임에도 지금 누르고 있는 pointer가 들어간다.
+    fullrate.post({ selected: 1 });
+    await advance(0);
+    expect(drawn.frames.at(-1)?.frames.tabs).toMatchObject({
+      events: [],
+      pointer: { id: 0 },
+    });
+  });
+  it('누를 때 요소의 영역을 다시 재므로, 크기 변화 없이 자리를 옮긴 요소도 layout이 맞다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    const rect = vi.spyOn(tab, 'getBoundingClientRect');
+    rect.mockReturnValue(new DOMRect(0, 0, 80, 40));
+    new Fullrate({
+      groups: { tabs: { elements: [tab] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    rect.mockReturnValue(new DOMRect(50, 30, 80, 40));
+    pointer('pointerdown', tab, 60, 40);
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.layout.tabs?.[0]).toEqual({
+      x: 50,
+      y: 30,
+      width: 80,
+      height: 40,
+    });
+  });
+  it('그리기 모듈을 가져오는 동안 온 입력도 이벤트를 잃지 않고 넘긴다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    const view = spec(drawn);
+    new Fullrate({
+      groups: { tabs: { elements: [tab] } },
+      view: {
+        canvas: canvas(),
+        load: () =>
+          new Promise((resolve) =>
+            setTimeout(() => resolve(view), FRAME_MS * 4),
+          ),
+      },
+    });
+    pointer('pointerdown', tab, 0, 0);
+    await advance(FRAME_MS);
+    pointer('pointermove', tab, 30, 0);
+    await advance(FRAME_MS * 5);
+    const kinds = drawn.frames.flatMap((frame) =>
+      (frame.frames.tabs?.events ?? []).map((event) => event.kind),
+    );
+    expect(kinds).toEqual(['pressed', 'moved']);
+  });
+  it('onFrame 안에서 post한 값은 같은 프레임의 그리기에 함께 넘긴다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    let fullrate: Fullrate | null = null;
+    fullrate = new Fullrate({
+      groups: {
+        tabs: {
+          elements: [tab],
+          onFrame: ({ events }) => {
+            if (events.some((event) => event.kind === 'pressed')) {
+              fullrate?.post({ selected: 7 });
+            }
+          },
+        },
+      },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    pointer('pointerdown', tab, 0, 0);
+    await advance(FRAME_MS);
+    const pressed = drawn.frames.find((frame) =>
+      frame.frames.tabs?.events.some((event) => event.kind === 'pressed'),
+    );
+    expect(pressed?.data).toEqual({ selected: 7 });
   });
   it('같은 시각에 온 여러 그룹의 프레임을 한 번에 넘긴다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
@@ -316,7 +491,7 @@ describe('그리기: 입력 프레임', () => {
     const sheet = element();
     new Fullrate({
       groups: { tabs: { elements: [tab] }, sheet: { elements: [sheet] } },
-      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
     });
     await advance(FRAME_MS);
     tab.dispatchEvent(
@@ -335,7 +510,7 @@ describe('그리기: 입력 프레임', () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const card = element();
     const fullrate = new Fullrate({
-      view: { canvas: canvas(), ...paths['메인 스레드'](drawn) },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
     });
     await advance(FRAME_MS);
     fullrate.addGroup('cards', { elements: [card] });
@@ -360,7 +535,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
     new Fullrate({
       view: {
         canvas: canvas(),
-        ...paths['메인 스레드'](drawn),
+        ...paths['메인 스레드'](spec(drawn)),
         worker: worker as never,
       },
     });
@@ -375,7 +550,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
     new Fullrate({
       view: {
         canvas: canvas(),
-        ...paths['메인 스레드'](drawn),
+        ...paths['메인 스레드'](spec(drawn)),
         worker: worker as never,
       },
     });
@@ -386,7 +561,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
   it('워커로 그릴 때는 setup에 넘긴 캔버스(OffscreenCanvas)를 준다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const target = canvas();
-    new Fullrate({ view: { canvas: target, ...paths.워커(drawn) } });
+    new Fullrate({ view: { canvas: target, ...paths.워커(spec(drawn)) } });
     await advance(FRAME_MS);
     expect(drawn.contexts[0]?.canvas).toEqual({ transferred: target });
   });
@@ -394,13 +569,22 @@ describe('그리기: 경로 고르기와 메서드', () => {
     const first: Drawn = { contexts: [], frames: [] };
     const second: Drawn = { contexts: [], frames: [] };
     const fullrate = new Fullrate();
-    fullrate.setView({ canvas: canvas(), ...paths['메인 스레드'](first) });
+    fullrate.setView({
+      canvas: canvas(),
+      ...paths['메인 스레드'](spec(first)),
+    });
     await advance(FRAME_MS);
-    fullrate.setView({ canvas: canvas(), ...paths['메인 스레드'](second) });
+    fullrate.setView({
+      canvas: canvas(),
+      ...paths['메인 스레드'](spec(second)),
+    });
     await advance(FRAME_MS);
+    const firstDrawn = first.frames.length;
     fullrate.post({ selected: 1 });
     await advance(FRAME_MS);
-    expect([first.frames.length, second.frames.length]).toEqual([0, 1]);
+    // 바꾼 뒤에는 이전 그리기 모듈을 부르지 않고, 새 모듈만 post한 값으로 그린다.
+    expect(first.frames).toHaveLength(firstDrawn);
+    expect(second.frames.at(-1)?.data).toEqual({ selected: 1 });
     fullrate.setView(null);
     expect(() => fullrate.post({ selected: 2 })).toThrow(Error);
   });
@@ -408,15 +592,18 @@ describe('그리기: 경로 고르기와 메서드', () => {
     const first: Drawn = { contexts: [], frames: [] };
     const second: Drawn = { contexts: [], frames: [] };
     const fullrate = new Fullrate({
-      view: { canvas: canvas(), ...paths['메인 스레드'](first) },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(first)) },
     });
-    fullrate.setView({ canvas: canvas(), ...paths['메인 스레드'](second) });
+    fullrate.setView({
+      canvas: canvas(),
+      ...paths['메인 스레드'](spec(second)),
+    });
     await advance(FRAME_MS);
     expect([first.contexts.length, second.contexts.length]).toEqual([0, 1]);
   });
   it('Fullrate를 없애면 워커를 끝낸다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
-    const { worker, ...rest } = paths.워커(drawn);
+    const { worker, ...rest } = paths.워커(spec(drawn));
     let created: FakeWorker | null = null;
     const fullrate = new Fullrate({
       view: {

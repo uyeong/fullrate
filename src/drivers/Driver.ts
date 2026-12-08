@@ -111,6 +111,8 @@ interface ControllerGroup {
 
 // 파사드가 그룹을 없앨 때 쓴다. 사용자는 removeGroup()으로 없앤다.
 interface GroupHandle extends ControllerGroup {
+  // 그리기가 요소의 영역을 잴 때 쓴다.
+  members(): Controller[];
   destroy(): void;
 }
 

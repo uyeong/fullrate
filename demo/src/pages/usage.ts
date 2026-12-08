@@ -44,15 +44,17 @@ const fullrate = new Fullrate({
     load: async () => (await import('./draw')).view,
     worker: () =>
       new Worker(new URL('./draw.worker.ts', import.meta.url), { type: 'module' }),
+    onMessage: (message) => showScore(message), // 그리기 모듈이 emit한 값
   },
 });
-fullrate.post({ selected: 2 });
+fullrate.post({ selected: 2 }); // 보낼 때 복제한다
 
 // draw.ts
 export const view = defineView({
-  setup: ({ canvas, width, height, dpr }) => ({ ctx: canvas.getContext('2d') }),
-  frame: (state, { now, frames, data }) => {
-    const tabs = frames.tabs; // 그룹 이름으로 꺼낸다
+  setup: ({ canvas, width, height, dpr, emit }) => ({ ctx: canvas.getContext('2d'), emit }),
+  frame: (state, { now, frames, layout, data }) => {
+    const tabs = frames.tabs; // 그룹 이름으로 꺼낸다. 모든 그룹이 늘 들어 있다
+    const home = layout.tabs.home; // 요소의 영역(캔버스 기준)
     // ...그리기
     return animating; // true면 입력이 없어도 다음 프레임에 다시 부른다
   },
@@ -96,6 +98,7 @@ const usage: Page = {
 
       <h2>그린다</h2>
       <p>캔버스에 그릴 때는 <code>view</code>를 함께 선언한다. 그리기 모듈은 Apple의 WebKit에서는 워커의 OffscreenCanvas에서, 그 밖에서는 메인 스레드에서 돈다. 두 곳에서 같은 코드가 돈다. 워커 파일은 번들러가 찾을 수 있게 앱이 직접 만든다.</p>
+      <p>그리기 모듈이 받는 위치는 모두 캔버스 기준이다. <code>layout</code>은 그룹 요소의 영역을 담아, 앱이 요소 위치를 직접 재어 보내지 않아도 된다. 그리기 모듈은 <code>emit()</code>으로 메인 스레드에 값을 보내고, 메인 스레드는 <code>onMessage</code>로 받는다.</p>
       ${block(VIEW)}
 
       <h2>설정</h2>

@@ -54,15 +54,23 @@ const fullrate = new Fullrate({
       new Worker(new URL('./draw.worker.ts', import.meta.url), {
         type: 'module',
       }),
+    // 그리기 모듈이 emit()으로 보낸 값을 받는다
+    onMessage: (message) => showScore(message),
   },
 });
-fullrate.post({ selected: 2 }); // 앱 상태를 그리기 모듈에 보낸다
+fullrate.post({ selected: 2 }); // 앱 상태를 그리기 모듈에 보낸다. 보낼 때 복제한다
 
 // draw.ts
 export const view = defineView({
-  setup: ({ canvas, width, height, dpr }) => ({ ctx: canvas.getContext('2d') }),
-  // frames는 그룹 이름을 키로 받는다. true를 돌려주면 입력이 없어도 다음 프레임에 다시 부른다.
-  frame: (state, { now, frames, data }) => false,
+  // emit은 메인 스레드로 값을 보낸다
+  setup: ({ canvas, width, height, dpr, emit }) => ({
+    ctx: canvas.getContext('2d'),
+    emit,
+  }),
+  // frames는 그룹 이름을 키로 모든 그룹을 담는다. 입력이 없으면 events는 비고 pointer는 마지막 값이다.
+  // layout은 그룹 요소의 영역이다. 그리기 모듈이 받는 위치는 모두 캔버스 기준이다.
+  // true를 돌려주면 입력이 없어도 다음 프레임에 다시 부른다.
+  frame: (state, { now, frames, layout, data }) => false,
   // 선택. 캔버스 크기가 바뀌면 픽셀 크기를 다시 맞춘 뒤 부르고, frame을 한 번 더 부른다.
   resize: (state, { width, height, dpr }) => {},
 });
@@ -72,6 +80,8 @@ import { serveView } from 'fullrate';
 import { view } from './draw';
 serveView(view);
 ```
+
+그리기 모듈은 만들자마자 한 번 그린다. 그 뒤로는 입력이 올 때, `post()`할 때, 캔버스 크기가 바뀔 때, `frame`이 true를 돌려줬을 때 다시 그린다. `onFrame` 안에서 `post()`한 값은 같은 프레임의 그리기에 함께 들어간다. 워커에서는 `performance.now()`의 기준이 메인 스레드와 다르므로, 시각은 `ViewFrame.now`를 쓴다.
 
 모듈이 무엇을 약속하는지는 테스트가 명세로서 설명한다. [`src/Fullrate.test.ts`](./src/Fullrate.test.ts)는 사용처별 약속을 담고, 드라이버마다의 약속은 `src/drivers/*/*.test.ts`에, 그리기의 약속은 `src/view/View.test.ts`에 있다.
 
@@ -136,19 +146,19 @@ classDiagram
 
 `new Fullrate(config)`에 넘기는 값이다. 주지 않은 값은 기본값을 쓴다. `driver`를 뺀 값은 `configure()`로 실행 중에 바꿀 수 있다.
 
-| 이름                       | 기본값   | 뜻                                                                               |
-| -------------------------- | -------- | -------------------------------------------------------------------------------- |
-| `driver`                   | `'auto'` | 드라이버. `'auto'`면 환경을 보고 `'scroll'`과 `'pointer'` 가운데 고른다          |
-| `displayHz`                | `120`    | 목표 화면 주사율                                                                 |
-| `samplesPerFrame`          | `2`      | 한 프레임에 입력을 읽는 횟수(`scroll` 드라이버)                                  |
-| `leadMs`                   | `1`      | vsync보다 먼저 읽는 여유 시간(`scroll` 드라이버)                                 |
-| `idleMs`                   | `400`    | 손을 뗀 뒤 프레임을 더 보내는 시간                                               |
-| `tapSlop`                  | `10`     | 탭으로 보는 거리(CSS 픽셀). `axis: 'either'`에서는 이 거리를 넘을 때 축을 잠근다 |
-| `boost`                    | `true`   | 화면 주사율을 120Hz로 유지하는 숨긴 스크롤을 쓸지(`scroll` 드라이버)             |
-| `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                         |
-| `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                        |
-| `groups`                   | `{}`     | 이름마다 그룹 하나. 그룹은 `axis`(기본 `'both'`), `elements`, `onFrame`을 받는다 |
-| `view`                     | 없음     | 그리기 대상. `canvas`, `load`, `worker`(선택)를 받는다. 바꿀 때는 `setView()`    |
+| 이름                       | 기본값   | 뜻                                                                                               |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------ |
+| `driver`                   | `'auto'` | 드라이버. `'auto'`면 환경을 보고 `'scroll'`과 `'pointer'` 가운데 고른다                          |
+| `displayHz`                | `120`    | 목표 화면 주사율                                                                                 |
+| `samplesPerFrame`          | `2`      | 한 프레임에 입력을 읽는 횟수(`scroll` 드라이버)                                                  |
+| `leadMs`                   | `1`      | vsync보다 먼저 읽는 여유 시간(`scroll` 드라이버)                                                 |
+| `idleMs`                   | `400`    | 손을 뗀 뒤 프레임을 더 보내는 시간                                                               |
+| `tapSlop`                  | `10`     | 탭으로 보는 거리(CSS 픽셀). `axis: 'either'`에서는 이 거리를 넘을 때 축을 잠근다                 |
+| `boost`                    | `true`   | 화면 주사율을 120Hz로 유지하는 숨긴 스크롤을 쓸지(`scroll` 드라이버)                             |
+| `history.capacity`         | `32`     | 속도 계산에 쓰는 샘플 수                                                                         |
+| `history.velocityWindowMs` | `80`     | 속도를 계산하는 시간 범위                                                                        |
+| `groups`                   | `{}`     | 이름마다 그룹 하나. 그룹은 `axis`(기본 `'both'`), `elements`, `onFrame`을 받는다                 |
+| `view`                     | 없음     | 그리기 대상. `canvas`, `load`, `worker`(선택), `onMessage`(선택)를 받는다. 바꿀 때는 `setView()` |
 
 ## 개발
 

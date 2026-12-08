@@ -8,7 +8,15 @@ import type {
   ViewSpec,
 } from './spec';
 import type { FrameClock } from '../core/clock';
-import type { ControllerGroup, Frame } from '../drivers/Driver';
+import type {
+  ActivePointer,
+  ControllerId,
+  Frame,
+  FullrateEvent,
+  GroupHandle,
+  Point,
+  Rect,
+} from '../drivers/Driver';
 
 interface ViewConfig<Data = unknown> {
   canvas: HTMLCanvasElement;
@@ -18,6 +26,8 @@ interface ViewConfig<Data = unknown> {
   // 워커에서 그릴 때 워커를 만든다. 워커 파일은 serveView()를 부른다.
   // 번들러는 new URL(..., import.meta.url)이 코드에 그대로 있어야 워커 파일을 만들므로, 앱이 직접 만든다.
   worker?: () => Worker;
+  // 그리기 모듈이 context.emit()으로 보낸 값을 받는다.
+  onMessage?: (message: unknown) => void;
 }
 
 interface Renderer {
@@ -27,7 +37,20 @@ interface Renderer {
   destroy(): void;
 }
 
-type Continue = (value: boolean) => void;
+interface Channel {
+  onContinue: (value: boolean) => void;
+  onMessage: (message: unknown) => void;
+}
+
+interface Watched {
+  group: GroupHandle;
+  stop: () => void;
+  // 지난 그리기 뒤에 온 프레임이다. 여러 번 왔으면 이벤트를 이어 붙인다.
+  pending: Frame | null;
+  last: ActivePointer | null;
+}
+
+type Layout = ViewFrame['layout'];
 
 function measure(canvas: HTMLCanvasElement): ViewSize {
   const { width, height } = canvas.getBoundingClientRect();
@@ -38,10 +61,42 @@ function sameSize(a: ViewSize, b: ViewSize) {
   return a.width === b.width && a.height === b.height && a.dpr === b.dpr;
 }
 
+function merge(previous: Frame | null, next: Frame): Frame {
+  return previous
+    ? { ...next, events: [...previous.events, ...next.events] }
+    : next;
+}
+
+function shiftPoint(point: Point, origin: Point): Point {
+  return { x: point.x - origin.x, y: point.y - origin.y };
+}
+
+function shiftRect(rect: Rect, origin: Point): Rect {
+  return { ...rect, x: rect.x - origin.x, y: rect.y - origin.y };
+}
+
+// 입력은 뷰포트 기준이다. 그리기 모듈은 캔버스 기준으로 그리므로 위치를 캔버스 원점만큼 옮겨 넘긴다.
+function toCanvas(frame: Frame, origin: Point): Frame {
+  const events = frame.events.map((event): FullrateEvent =>
+    event.kind === 'pressed'
+      ? {
+          ...event,
+          point: shiftPoint(event.point, origin),
+          rect: shiftRect(event.rect, origin),
+        }
+      : { ...event, point: shiftPoint(event.point, origin) },
+  );
+  const pointer = frame.pointer && {
+    ...frame.pointer,
+    point: shiftPoint(frame.pointer.point, origin),
+  };
+  return { ...frame, events, pointer };
+}
+
 // 모듈을 가져오는 동안 그리기 대상이 바뀌었으면 setup을 부르지 않는다.
 async function mainRenderer(
   config: ViewConfig,
-  onContinue: Continue,
+  channel: Channel,
   cancelled: () => boolean,
 ): Promise<Renderer | null> {
   const { canvas } = config;
@@ -49,17 +104,20 @@ async function mainRenderer(
   if (cancelled()) {
     return null;
   }
+  // 워커 경로와 같게, 보낸 값은 다음 태스크 전에 따로 전한다.
+  const emit = (message: unknown) =>
+    queueMicrotask(() => channel.onMessage(message));
   // 모듈을 가져오는 동안 크기가 바뀌었을 수 있으므로, 가져온 뒤에 잰다.
   const size = measure(canvas);
   fit(canvas, size);
-  const state = spec.setup({ canvas, ...size });
+  const state = spec.setup({ canvas, ...size, emit });
   const renderer: Renderer = {
     size,
-    frame: (frame) => onContinue(spec.frame(state, frame) === true),
+    frame: (frame) => channel.onContinue(spec.frame(state, frame) === true),
     resize(next) {
       renderer.size = next;
       fit(canvas, next);
-      spec.resize?.(state, { canvas, ...next });
+      spec.resize?.(state, { canvas, ...next, emit });
     },
     destroy: () => {},
   };
@@ -71,7 +129,7 @@ async function mainRenderer(
 function workerRenderer(
   config: ViewConfig,
   createWorker: () => Worker,
-  onContinue: Continue,
+  channel: Channel,
 ): Renderer {
   // 넘긴 뒤에는 원래 캔버스의 크기를 바꿀 수 없다. 그래서 넘기기 전에 맞추고, 그 뒤로는 워커가 맞춘다.
   const size = measure(config.canvas);
@@ -82,7 +140,9 @@ function workerRenderer(
     worker.postMessage(message, transfer);
   worker.onmessage = ({ data }: MessageEvent<ViewReply>) => {
     if (data.type === 'continue') {
-      onContinue(data.value);
+      channel.onContinue(data.value);
+    } else {
+      channel.onMessage(data.value);
     }
   };
   post({ type: 'setup', canvas, ...size }, [canvas]);
@@ -101,58 +161,92 @@ function workerRenderer(
 // 그룹의 프레임과 post()한 값을 모아, 한 프레임에 한 번 그리기 모듈을 부른다.
 class ViewHost {
   readonly #clock: FrameClock;
-  readonly #watched = new Map<string, () => void>();
+  readonly #canvas: HTMLCanvasElement;
+  readonly #watched = new Map<string, Watched>();
+  readonly #observers: ResizeObserver[] = [];
+  readonly #onMessage: ((message: unknown) => void) | undefined;
   #renderer: Renderer | null = null;
-  #frames: Record<string, Frame> = {};
   #data: unknown;
-  #dirty = false;
+  #origin: Point = { x: 0, y: 0 };
+  #layout: Layout = {};
+  #measured = false;
+  #dirty = true;
   #queued = false;
   #destroyed = false;
   #unsubscribe: (() => void) | null = null;
-  #observer: ResizeObserver | null = null;
+  #layoutObserver: ResizeObserver | null = null;
 
   constructor(config: ViewConfig, clock: FrameClock, useWorker: boolean) {
-    const onContinue = (value: boolean) => this.#continue(value);
+    const channel: Channel = {
+      onContinue: (value) => this.#continue(value),
+      onMessage: (message) => {
+        if (!this.#destroyed) {
+          this.#onMessage?.(message);
+        }
+      },
+    };
     this.#clock = clock;
+    this.#canvas = config.canvas;
+    this.#onMessage = config.onMessage;
     this.#observe(config.canvas);
+    window.addEventListener('scroll', this.#invalidate, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('resize', this.#invalidate);
     if (useWorker && config.worker) {
-      this.#renderer = workerRenderer(config, config.worker, onContinue);
+      this.#renderer = workerRenderer(config, config.worker, channel);
+      this.#request();
       return;
     }
-    void mainRenderer(config, onContinue, () => this.#destroyed).then(
+    void mainRenderer(config, channel, () => this.#destroyed).then(
       (renderer) => {
         this.#renderer = renderer;
-        if (this.#dirty) {
-          this.#request();
-        }
+        this.#request();
       },
     );
   }
 
-  watch(name: string, group: ControllerGroup) {
-    const stop = group.onFrame((frame) => {
-      this.#frames[name] = frame;
+  watch(name: string, group: GroupHandle) {
+    const watched: Watched = {
+      group,
+      stop: () => {},
+      pending: null,
+      last: null,
+    };
+    watched.stop = group.onFrame((frame) => {
+      watched.pending = merge(watched.pending, frame);
+      // 누를 때는 요소가 옮겨 갔을 수 있으므로 영역을 다시 잰다.
+      if (frame.events.some((event) => event.kind === 'pressed')) {
+        this.#measured = false;
+      }
       this.#request();
     });
-    this.#watched.set(name, stop);
+    this.#watched.set(name, watched);
+    this.#measured = false;
+    this.#request();
   }
 
   // 그룹을 없애면 그 그룹의 구독도 함께 사라진다. 여기서는 그리기 쪽 기록만 지운다.
   unwatch(name: string) {
     this.#watched.delete(name);
-    delete this.#frames[name];
+    this.#measured = false;
   }
 
   post(data: unknown) {
-    this.#data = data;
+    // 워커로 보낼 때와 같게, 메인 스레드에서도 보낸 순간의 값을 복제해 둔다.
+    this.#data = structuredClone(data);
     this.#request();
   }
 
   destroy() {
     this.#destroyed = true;
-    this.#observer?.disconnect();
-    this.#observer = null;
-    for (const stop of this.#watched.values()) {
+    for (const observer of this.#observers) {
+      observer.disconnect();
+    }
+    window.removeEventListener('scroll', this.#invalidate, { capture: true });
+    window.removeEventListener('resize', this.#invalidate);
+    for (const { stop } of this.#watched.values()) {
       stop();
     }
     this.#watched.clear();
@@ -162,20 +256,45 @@ class ViewHost {
     this.#renderer = null;
   }
 
+  #invalidate = () => {
+    this.#measured = false;
+    this.#request();
+  };
+
   // ResizeObserver는 관찰을 시작할 때도 한 번 알린다. 크기가 그대로면 넘어간다.
   #observe(canvas: HTMLCanvasElement) {
     if (typeof ResizeObserver !== 'function') {
       return;
     }
-    this.#observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver(() => {
       const size = measure(canvas);
+      this.#measured = false;
       if (!this.#renderer || sameSize(size, this.#renderer.size)) {
         return;
       }
       this.#renderer.resize(size);
       this.#request();
     });
-    this.#observer.observe(canvas);
+    this.#layoutObserver = new ResizeObserver(this.#invalidate);
+    observer.observe(canvas);
+    this.#observers.push(observer, this.#layoutObserver);
+  }
+
+  #measure() {
+    const { x, y } = this.#canvas.getBoundingClientRect();
+    const layout: Layout = {};
+    this.#origin = { x, y };
+    for (const [name, { group }] of this.#watched) {
+      const rects: Record<ControllerId, Rect> = {};
+      for (const { id, element } of group.members()) {
+        const { width, height, left, top } = element.getBoundingClientRect();
+        rects[id] = shiftRect({ x: left, y: top, width, height }, { x, y });
+        this.#layoutObserver?.observe(element);
+      }
+      layout[name] = rects;
+    }
+    this.#layout = layout;
+    this.#measured = true;
   }
 
   // 같은 시각에 여러 그룹의 프레임이 오므로, 모두 모인 뒤에 한 번 그린다.
@@ -192,13 +311,31 @@ class ViewHost {
   }
 
   #draw() {
-    if (!this.#renderer || !this.#dirty) {
+    if (!this.#renderer || !this.#dirty || this.#destroyed) {
       return;
     }
-    const frames = this.#frames;
-    this.#frames = {};
+    if (!this.#measured) {
+      this.#measure();
+    }
+    const now = this.#clock.now();
+    const frames: Record<string, Frame> = {};
+    for (const [name, watched] of this.#watched) {
+      const frame = watched.pending ?? {
+        now,
+        events: [],
+        pointer: watched.last,
+      };
+      watched.pending = null;
+      watched.last = frame.pointer;
+      frames[name] = toCanvas(frame, this.#origin);
+    }
     this.#dirty = false;
-    this.#renderer.frame({ now: this.#clock.now(), frames, data: this.#data });
+    this.#renderer.frame({
+      now,
+      frames,
+      layout: this.#layout,
+      data: this.#data,
+    });
   }
 
   #continue(value: boolean) {
