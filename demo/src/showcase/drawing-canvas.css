@@ -1,0 +1,52 @@
+/* 스크롤 드라이버는 패드 안에 z-index가 가장 큰 오버레이를 넣는다. 패드가 쌓임 맥락을 만들어야 도구 막대가 오버레이 위에 남는다. */
+.drawing-pad {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  cursor: crosshair;
+}
+
+.drawing-tools {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 20px rgb(22 22 26 / 0.08);
+}
+
+.drawing-tools .drawing-swatch {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 2px var(--surface);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: outline-color 0.15s;
+}
+
+.drawing-tools .drawing-swatch[aria-pressed='true'] {
+  outline-color: var(--swatch);
+}
+
+.drawing-tools .drawing-clear {
+  height: 32px;
+  margin-left: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(22 22 26 / 0.06);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}

@@ -1,0 +1,43 @@
+.carousel {
+  position: absolute;
+  inset: 48px 0 96px;
+  touch-action: pan-y;
+}
+
+.carousel-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 36px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+}
+
+.carousel-dots button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.carousel-dots button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--base);
+  opacity: 0.5;
+  transition:
+    width 0.25s,
+    opacity 0.25s,
+    background 0.25s;
+}
+
+.carousel-dots button[aria-current]::before {
+  width: 22px;
+  background: var(--ink);
+  opacity: 1;
+}

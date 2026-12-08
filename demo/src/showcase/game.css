@@ -1,0 +1,60 @@
+.game-stage {
+  min-height: 520px;
+}
+
+.game-pad {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.game-hud {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.game-score {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.game-lives {
+  color: #e5322d;
+  letter-spacing: 2px;
+}
+
+.game-best {
+  margin-left: auto;
+}
+
+.game-notice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, 40px);
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.game-notice strong {
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.game-notice[hidden] {
+  display: none;
+}

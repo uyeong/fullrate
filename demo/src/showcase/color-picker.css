@@ -1,0 +1,46 @@
+.color-picker {
+  position: relative;
+  display: grid;
+  justify-content: center;
+  gap: 22px;
+  padding: 104px 24px 36px;
+}
+
+.color-picker-square {
+  width: min(300px, calc(100vw - 96px));
+  aspect-ratio: 1;
+  border-radius: 14px;
+  cursor: crosshair;
+}
+
+.color-picker-hue {
+  height: 28px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.color-picker-readout {
+  display: grid;
+  grid-template-columns: 44px auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.color-picker-swatch {
+  width: 44px;
+  height: 44px;
+}
+
+.color-picker-hex {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.color-picker-rgb {
+  justify-self: end;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  color: var(--muted);
+}

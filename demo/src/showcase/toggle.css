@@ -1,0 +1,69 @@
+.toggle-list {
+  position: absolute;
+  left: 50%;
+  top: 48px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 32px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.toggle-list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+}
+
+.toggle-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.toggle-list li > div {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+
+.toggle-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.toggle-description {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 트랙과 손잡이는 캔버스가 그린다. 버튼은 투명한 누름 영역으로만 둔다. */
+.toggle-list button {
+  flex: none;
+  width: 52px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.toggle-list button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.toggle-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}

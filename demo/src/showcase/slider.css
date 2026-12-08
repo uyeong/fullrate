@@ -1,0 +1,55 @@
+.slider {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: min(520px, 100%);
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 0 32px;
+}
+
+.slider-value {
+  font-size: 64px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.slider-rail {
+  justify-self: stretch;
+}
+
+.slider-track {
+  height: 64px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.slider-track:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.slider-scale {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 22px;
+  box-sizing: border-box;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.slider-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.slider-scale span {
+  display: flex;
+  justify-content: center;
+  width: 0;
+}

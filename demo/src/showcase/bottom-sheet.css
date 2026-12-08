@@ -1,0 +1,42 @@
+.bottom-sheet-stage {
+  height: 600px;
+}
+
+.bottom-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: start center;
+  gap: 6px;
+  padding-top: 64px;
+  text-align: center;
+  background:
+    linear-gradient(rgb(22 22 26 / 0.04) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgb(22 22 26 / 0.04) 1px, transparent 1px) 0 0 / 32px
+      32px,
+    var(--bg);
+}
+
+.bottom-sheet-backdrop strong {
+  font-size: 22px;
+}
+
+.bottom-sheet-backdrop span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.bottom-sheet-guide {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.bottom-sheet-hit {
+  position: absolute;
+  top: 0;
+  cursor: grab;
+}

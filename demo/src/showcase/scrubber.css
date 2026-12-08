@@ -1,0 +1,28 @@
+.scrubber {
+  position: absolute;
+  inset: 0;
+}
+
+.scrubber-track {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 56%;
+  height: 48px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  outline-offset: 4px;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.scrubber-hint {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 16px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: left;
+}

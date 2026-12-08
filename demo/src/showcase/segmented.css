@@ -1,0 +1,33 @@
+.segmented-readout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  margin: 0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* 막대와 글자는 캔버스가 그린다. 요소는 입력과 접근성만 맡아 글자를 숨긴다. */
+.segmented {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: min(440px, calc(100% - 48px));
+  height: 56px;
+  border-radius: 999px;
+  outline-offset: 4px;
+}
+
+.segmented span {
+  display: grid;
+  place-items: center;
+  color: transparent;
+  font-size: 15px;
+}

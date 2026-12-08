@@ -1,0 +1,493 @@
+import { defineView } from 'fullrate';
+
+import type { FullrateEvent, Point, ViewContext } from 'fullrate';
+
+type Bitmap = HTMLCanvasElement | OffscreenCanvas;
+
+interface Camera {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+interface ZoomAnimation {
+  from: Camera;
+  to: Camera;
+  start: number;
+}
+
+interface ViewerState {
+  ctx: CanvasRenderingContext2D;
+  size: ViewContext;
+  picture: Bitmap;
+  // 무대를 덮는 1배 배율이다. 무대가 그림보다 크면 그림을 키워서라도 무대보다 크게 둔다.
+  base: number;
+  zoom: 1 | 2;
+  camera: Camera;
+  velocity: Point;
+  grab: Point;
+  // 눌렀을 때 받은 요소의 위치다. released에는 rect가 없어 여기 기억해 둔다.
+  origin: Point;
+  lastTap: { at: number; point: Point } | null;
+  animation: ZoomAnimation | null;
+  lastAt: number;
+}
+
+const PICTURE_WIDTH = 1600;
+const PICTURE_HEIGHT = 1000;
+// 2배로 확대해도 흐려지지 않게, 그림을 한 번만 두 배 해상도로 그려 둔다.
+const PICTURE_DENSITY = 2;
+const COVER = 1.25;
+const FRICTION = 3;
+const STIFFNESS = 170;
+const DAMPING = 2 * Math.sqrt(STIFFNESS);
+const DOUBLE_TAP_MS = 320;
+const DOUBLE_TAP_SLOP = 40;
+const ZOOM_MS = 340;
+const MAP_WIDTH = 132;
+
+function random(seed: number) {
+  let value = seed;
+  return () => {
+    value = (value * 1664525 + 1013904223) % 4294967296;
+    return value / 4294967296;
+  };
+}
+
+function createBitmap(width: number, height: number): Bitmap {
+  // iOS 16.0~16.3은 메인 스레드에서 그리고, 그곳에는 OffscreenCanvas가 없다.
+  if (typeof OffscreenCanvas === 'function') {
+    return new OffscreenCanvas(width, height);
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+function ridge(
+  ctx: CanvasRenderingContext2D,
+  next: () => number,
+  baseY: number,
+  height: number,
+  color: string,
+) {
+  const phase = [next() * 6, next() * 6, next() * 6];
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, PICTURE_HEIGHT);
+  for (let x = 0; x <= PICTURE_WIDTH; x += 8) {
+    const y =
+      baseY -
+      height *
+        (0.5 * Math.sin(x / 210 + phase[0]) +
+          0.3 * Math.sin(x / 83 + phase[1]) +
+          0.2 * Math.abs(Math.sin(x / 37 + phase[2])));
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(PICTURE_WIDTH, PICTURE_HEIGHT);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function pine(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  height: number,
+) {
+  ctx.fillStyle = '#141024';
+  ctx.fillRect(
+    x - height * 0.03,
+    y - height * 0.2,
+    height * 0.06,
+    height * 0.2,
+  );
+  for (let i = 0; i < 3; i += 1) {
+    const top = y - height * (0.45 + i * 0.25);
+    const half = height * (0.32 - i * 0.07);
+    ctx.beginPath();
+    ctx.moveTo(x, top - height * 0.3);
+    ctx.lineTo(x - half, top + height * 0.18);
+    ctx.lineTo(x + half, top + height * 0.18);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+// 외부 이미지 없이 저녁의 산과 호수를 그린다. 씨앗이 같으면 늘 같은 그림이 나온다.
+function paintPicture(): Bitmap {
+  const bitmap = createBitmap(
+    PICTURE_WIDTH * PICTURE_DENSITY,
+    PICTURE_HEIGHT * PICTURE_DENSITY,
+  );
+  const ctx = bitmap.getContext('2d') as CanvasRenderingContext2D;
+  const next = random(20261208);
+  const horizon = 700;
+  ctx.scale(PICTURE_DENSITY, PICTURE_DENSITY);
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, '#1b2350');
+  sky.addColorStop(0.55, '#8a4f86');
+  sky.addColorStop(0.85, '#ff8a5b');
+  sky.addColorStop(1, '#ffd29d');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, PICTURE_WIDTH, horizon);
+  for (let i = 0; i < 260; i += 1) {
+    const y = next() * next() * 420;
+    ctx.globalAlpha = 0.25 + 0.75 * (1 - y / 420) * next();
+    ctx.fillStyle = '#fff8e8';
+    ctx.beginPath();
+    ctx.arc(next() * PICTURE_WIDTH, y, 0.6 + next() * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const glow = ctx.createRadialGradient(1080, 560, 20, 1080, 560, 360);
+  glow.addColorStop(0, 'rgb(255 226 170 / 0.9)');
+  glow.addColorStop(1, 'rgb(255 160 110 / 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, PICTURE_WIDTH, horizon);
+  ctx.fillStyle = '#fff1d0';
+  ctx.beginPath();
+  ctx.arc(1080, 560, 62, 0, Math.PI * 2);
+  ctx.fill();
+  ridge(ctx, next, 520, 150, '#9a6a9e');
+  ridge(ctx, next, 600, 130, '#6e4f86');
+  ridge(ctx, next, 660, 110, '#46356a');
+  ridge(ctx, next, 720, 70, '#2a2148');
+  const lake = ctx.createLinearGradient(0, horizon, 0, PICTURE_HEIGHT);
+  lake.addColorStop(0, '#e48a72');
+  lake.addColorStop(0.25, '#5a3f7a');
+  lake.addColorStop(1, '#141433');
+  ctx.fillStyle = lake;
+  ctx.fillRect(0, horizon + 30, PICTURE_WIDTH, PICTURE_HEIGHT - horizon);
+  ctx.fillStyle = 'rgb(255 228 180 / 0.55)';
+  for (let i = 0; i < 46; i += 1) {
+    const y = horizon + 40 + i * 5.5;
+    const width = (160 - i * 2.6) * (0.5 + next());
+    ctx.fillRect(1080 - width / 2 + (next() - 0.5) * 30, y, width, 1.6);
+  }
+  ctx.strokeStyle = 'rgb(255 255 255 / 0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 90; i += 1) {
+    const x = next() * PICTURE_WIDTH;
+    const y = horizon + 50 + next() * (PICTURE_HEIGHT - horizon - 50);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 12 + next() * 40, y);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 34; i += 1) {
+    const left = i < 22;
+    const x = left ? next() * 560 : 1180 + next() * 420;
+    pine(ctx, x, horizon + 36 + next() * 20, 50 + next() * 110);
+  }
+  ctx.fillStyle = '#1c1630';
+  ctx.fillRect(612, 704, 72, 44);
+  ctx.beginPath();
+  ctx.moveTo(600, 706);
+  ctx.lineTo(648, 672);
+  ctx.lineTo(696, 706);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffc860';
+  ctx.fillRect(626, 718, 14, 12);
+  ctx.fillRect(656, 718, 14, 12);
+  ctx.fillStyle = 'rgb(255 200 96 / 0.35)';
+  ctx.fillRect(624, 760, 50, 3);
+  return bitmap;
+}
+
+function contextOf({ canvas, dpr }: ViewContext) {
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  return ctx;
+}
+
+function baseScale({ width, height }: ViewContext) {
+  return Math.max(
+    1,
+    (width * COVER) / PICTURE_WIDTH,
+    (height * COVER) / PICTURE_HEIGHT,
+  );
+}
+
+// 그림이 무대보다 크면 가장자리가 무대 밖에 있는 범위, 작으면 가운데 한 점이다.
+function bounds(viewport: number, picture: number) {
+  if (picture <= viewport) {
+    const center = (viewport - picture) / 2;
+    return { min: center, max: center };
+  }
+  return { min: viewport - picture, max: 0 };
+}
+
+function boundsOf(state: ViewerState, scale: number) {
+  return {
+    x: bounds(state.size.width, PICTURE_WIDTH * scale),
+    y: bounds(state.size.height, PICTURE_HEIGHT * scale),
+  };
+}
+
+function clamp(value: number, { min, max }: { min: number; max: number }) {
+  return Math.min(max, Math.max(min, value));
+}
+
+// iOS의 스크롤 끝처럼 넘은 거리가 길수록 덜 따라가고, 무대 크기를 넘지는 않는다.
+function rubber(
+  value: number,
+  { min, max }: { min: number; max: number },
+  viewport: number,
+) {
+  const band = (over: number) =>
+    (1 - 1 / ((over * 0.55) / viewport + 1)) * viewport;
+  if (value < min) {
+    return min - band(min - value);
+  }
+  if (value > max) {
+    return max + band(value - max);
+  }
+  return value;
+}
+
+// 범위 안에서는 마찰로 서서히 멈추고, 범위 밖에서는 가장자리로 스프링처럼 돌아온다.
+function glide(
+  position: number,
+  velocity: number,
+  range: { min: number; max: number },
+  dt: number,
+) {
+  const edge = clamp(position, range);
+  if (edge !== position) {
+    const accel = -STIFFNESS * (position - edge) - DAMPING * velocity;
+    const nextVelocity = velocity + accel * dt;
+    return { position: position + nextVelocity * dt, velocity: nextVelocity };
+  }
+  const nextVelocity = velocity * Math.exp(-FRICTION * dt);
+  return { position: position + nextVelocity * dt, velocity: nextVelocity };
+}
+
+function settledAxis(
+  position: number,
+  velocity: number,
+  range: { min: number; max: number },
+) {
+  const edge = clamp(position, range);
+  return Math.abs(position - edge) < 0.3 && Math.abs(velocity) < 8;
+}
+
+function zoomAt(state: ViewerState, point: Point, now: number) {
+  const { camera } = state;
+  const zoom = state.zoom === 1 ? 2 : 1;
+  const scale = state.base * zoom;
+  // 누른 자리의 그림 좌표가 확대한 뒤에도 손가락 아래에 오게 한다.
+  const pictureX = (point.x - camera.x) / camera.scale;
+  const pictureY = (point.y - camera.y) / camera.scale;
+  const range = boundsOf(state, scale);
+  state.zoom = zoom;
+  state.velocity = { x: 0, y: 0 };
+  state.animation = {
+    from: { ...camera },
+    to: {
+      x: clamp(point.x - pictureX * scale, range.x),
+      y: clamp(point.y - pictureY * scale, range.y),
+      scale,
+    },
+    start: now,
+  };
+}
+
+function handle(state: ViewerState, event: FullrateEvent) {
+  if (event.kind === 'pressed') {
+    state.animation = null;
+    state.velocity = { x: 0, y: 0 };
+    state.grab = { x: state.camera.x, y: state.camera.y };
+    state.origin = { x: event.rect.x, y: event.rect.y };
+    return;
+  }
+  if (event.kind === 'cancelled') {
+    state.velocity = { ...event.velocity };
+    return;
+  }
+  if (event.kind !== 'released') {
+    return;
+  }
+  state.velocity = { ...event.velocity };
+  if (!event.tap) {
+    state.lastTap = null;
+    return;
+  }
+  const point = {
+    x: event.point.x - state.origin.x,
+    y: event.point.y - state.origin.y,
+  };
+  const last = state.lastTap;
+  const isDouble =
+    last &&
+    event.at - last.at < DOUBLE_TAP_MS &&
+    Math.hypot(point.x - last.point.x, point.y - last.point.y) <
+      DOUBLE_TAP_SLOP;
+  if (isDouble) {
+    state.lastTap = null;
+    zoomAt(state, point, event.at);
+    return;
+  }
+  state.lastTap = { at: event.at, point };
+}
+
+function animate(state: ViewerState, animation: ZoomAnimation, now: number) {
+  const t = Math.min(1, Math.max(0, (now - animation.start) / ZOOM_MS));
+  const eased = 1 - (1 - t) ** 3;
+  const { from, to } = animation;
+  state.camera = {
+    x: from.x + (to.x - from.x) * eased,
+    y: from.y + (to.y - from.y) * eased,
+    scale: from.scale + (to.scale - from.scale) * eased,
+  };
+  if (t === 1) {
+    state.animation = null;
+  }
+}
+
+function drawMap(state: ViewerState) {
+  const { ctx, size, camera, picture } = state;
+  const width = MAP_WIDTH;
+  const height = (MAP_WIDTH * PICTURE_HEIGHT) / PICTURE_WIDTH;
+  const left = size.width - width - 16;
+  const top = size.height - height - 16;
+  const ratio = width / (PICTURE_WIDTH * camera.scale);
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = 'rgb(22 22 26 / 0.55)';
+  ctx.beginPath();
+  ctx.roundRect(left - 4, top - 4, width + 8, height + 8, 8);
+  ctx.fill();
+  ctx.drawImage(picture, left, top, width, height);
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.rect(left, top, width, height);
+  ctx.clip();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(
+    left - camera.x * ratio,
+    top - camera.y * ratio,
+    size.width * ratio,
+    size.height * ratio,
+  );
+  ctx.restore();
+}
+
+function drawBadge(state: ViewerState) {
+  const { ctx, size, camera } = state;
+  const label = `${(camera.scale / state.base).toFixed(1)}x`;
+  ctx.font = '600 13px system-ui, sans-serif';
+  const width = ctx.measureText(label).width + 20;
+  ctx.fillStyle = 'rgb(22 22 26 / 0.6)';
+  ctx.beginPath();
+  ctx.roundRect(size.width - width - 16, 16, width, 28, 999);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, size.width - width / 2 - 16, 30);
+}
+
+function render(state: ViewerState) {
+  const { ctx, size, camera, picture } = state;
+  ctx.fillStyle = '#16161a';
+  ctx.fillRect(0, 0, size.width, size.height);
+  ctx.drawImage(
+    picture,
+    camera.x,
+    camera.y,
+    PICTURE_WIDTH * camera.scale,
+    PICTURE_HEIGHT * camera.scale,
+  );
+  drawMap(state);
+  drawBadge(state);
+}
+
+// 한 손가락으로 큰 그림을 두 축으로 끌고, 손을 떼면 관성으로 미끄러지다 범위 안으로 돌아온다.
+// 두 번 탭하면 누른 자리를 중심으로 1배와 2배를 오간다.
+const view = defineView<ViewerState>({
+  setup(context) {
+    const base = baseScale(context);
+    return {
+      ctx: contextOf(context),
+      size: context,
+      picture: paintPicture(),
+      base,
+      zoom: 1,
+      camera: {
+        x: (context.width - PICTURE_WIDTH * base) / 2,
+        y: (context.height - PICTURE_HEIGHT * base) / 2,
+        scale: base,
+      },
+      velocity: { x: 0, y: 0 },
+      grab: { x: 0, y: 0 },
+      origin: { x: 0, y: 0 },
+      lastTap: null,
+      animation: null,
+      lastAt: 0,
+    };
+  },
+  frame(state, { now, frames }) {
+    const frame = frames.photo;
+    const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
+    state.lastAt = now;
+    for (const event of frame?.events ?? []) {
+      handle(state, event);
+    }
+    const pointer = frame?.pointer ?? null;
+    const range = boundsOf(state, state.camera.scale);
+    let moving = false;
+    if (pointer) {
+      state.camera.x = rubber(
+        state.grab.x + pointer.offset.x,
+        range.x,
+        state.size.width,
+      );
+      state.camera.y = rubber(
+        state.grab.y + pointer.offset.y,
+        range.y,
+        state.size.height,
+      );
+      moving = true;
+    } else if (state.animation) {
+      animate(state, state.animation, now);
+      moving = true;
+    } else {
+      const x = glide(state.camera.x, state.velocity.x, range.x, dt);
+      const y = glide(state.camera.y, state.velocity.y, range.y, dt);
+      state.camera.x = x.position;
+      state.camera.y = y.position;
+      state.velocity = { x: x.velocity, y: y.velocity };
+      const settledX = settledAxis(x.position, x.velocity, range.x);
+      const settledY = settledAxis(y.position, y.velocity, range.y);
+      if (settledX && settledY) {
+        state.camera.x = clamp(state.camera.x, range.x);
+        state.camera.y = clamp(state.camera.y, range.y);
+        state.velocity = { x: 0, y: 0 };
+      }
+      moving = !settledX || !settledY;
+    }
+    render(state);
+    return moving;
+  },
+  resize(state, context) {
+    const base = baseScale(context);
+    const scale = (state.camera.scale / state.base) * base;
+    state.ctx = contextOf(context);
+    state.size = context;
+    state.base = base;
+    state.animation = null;
+    const range = boundsOf(state, scale);
+    state.camera = {
+      x: clamp(state.camera.x, range.x),
+      y: clamp(state.camera.y, range.y),
+      scale,
+    };
+  },
+});
+
+export { view };
