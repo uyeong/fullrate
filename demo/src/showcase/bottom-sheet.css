@@ -28,7 +28,12 @@
   padding: 0 20px;
   border-radius: 22px 22px 0 0;
   background: var(--surface);
-  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.5);
+  /* 끝까지 펼친 뒤 더 당기면 바운스가 시트 아래를 드러낸다. 시트 색의 그림자를 아래로 내려 그 빈자리를 채운다.
+     그림자는 스크롤할 거리를 늘리지 않고, 시트와 겹친 부분은 그려지지 않아 둥근 위 모서리도 보이지 않는다.
+     앞에 쓴 그림자가 위에 그려지므로, 채우는 그림자를 먼저 써서 어두운 그림자가 시트 아래로 번진 띠를 덮는다. */
+  box-shadow:
+    0 320px 0 var(--surface),
+    0 -12px 40px rgb(0 0 0 / 0.5);
   overflow: clip;
 }
 

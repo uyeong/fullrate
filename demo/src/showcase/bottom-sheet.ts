@@ -8,8 +8,8 @@ import type { Showcase } from '../types';
 
 // 시트가 보이는 높이(px). 가장 작은 값이 맨 아래 멈춤점이다.
 const PEEK = 96;
-// 펼쳤을 때 시트 위에 남기는 틈
-const GAP = 28;
+// 펼쳤을 때 시트 위에 남기는 틈. 그린 횟수 배지가 이 틈에 보인다.
+const GAP = 48;
 const STOPS = [
   '정류장 1 시청 앞',
   '정류장 2 중앙 시장',
@@ -87,7 +87,10 @@ const showcase: Showcase = {
       view: {
         canvas,
         // withFps는 데모 계기판이다. 그린 횟수를 캔버스 구석에 그린다.
-        load: async () => withFps((await import('./bottom-sheet.draw')).view),
+        load: async () =>
+          withFps((await import('./bottom-sheet.draw')).view, {
+            corner: 'top-right',
+          }),
         worker: () =>
           new Worker(
             new URL('../workers/bottom-sheet.worker.ts', import.meta.url),
