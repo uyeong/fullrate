@@ -130,13 +130,13 @@ fullrate.configure({ tapSlop: 20 });
 
 패키지의 `skills/fullrate`에 코딩 에이전트용 스킬이 들어 있다. 이 스킬을 받은 에이전트는 사용처에 맞는 구현 방법과 함정을 참고해 코드를 쓴다.
 
-스킬은 에이전트 스킬 설치 도구인 `skills` CLI로 프로젝트에 연결한다. 이 CLI는 npm 패키지에 든 스킬을 찾아 여러 에이전트(Claude Code, Cursor, Codex 등)의 스킬 폴더에 연결해 주며, Node.js 22.20 이상에서 동작한다.
+스킬은 에이전트 스킬 설치 도구인 `skills` CLI로 프로젝트에 연결한다. 이 CLI는 Node.js 22.20 이상에서 동작한다.
 
 ```bash
 npx skills sync
 ```
 
-`skills sync`는 `node_modules`에 든 패키지의 스킬을 찾아, `.agents/skills`와 쓰고 있는 에이전트의 스킬 폴더(`.claude/skills` 등)에 링크로 연결한다. 링크는 `node_modules` 안의 스킬을 가리키므로, fullrate를 업데이트하면 스킬도 그 버전으로 바뀐다.
+`skills sync`는 `node_modules`에 든 패키지의 스킬을 찾아, `.agents/skills`와 쓰고 있는 에이전트(Claude Code, Cursor, Codex 등)의 스킬 폴더에 링크로 연결한다. 링크는 `node_modules` 안의 스킬을 가리키므로, fullrate를 업데이트하면 스킬도 그 버전으로 바뀐다.
 
 Yarn의 Plug'n'Play처럼 `node_modules`가 없는 환경에서는 `skills sync`가 스킬을 찾지 못한다. 이때는 `.yarnrc.yml`에 `nodeLinker: node-modules`를 두거나, 저장소의 `skills/fullrate` 폴더를 에이전트의 스킬 폴더(예: `.claude/skills/fullrate`)에 복사한다.
 
