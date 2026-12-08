@@ -105,7 +105,7 @@ const usage: Page = {
       ${block(VIEW)}
 
       <h2>설정과 메서드</h2>
-      <p>모든 설정 옵션과 기본값, 메서드, 이벤트 필드는 <a href="#/api">API</a>에 정리했습니다.</p>
+      <p>모든 설정 옵션과 기본값, 메서드, 이벤트 필드는 <a href="#/api">API</a>를 참고합니다.</p>
 
       <h2>지원 환경</h2>
       <p>데스크톱은 최신 브라우저, iOS는 16.0 이상, Android는 9.0 이상을 지원합니다. iOS 16.0~16.3에는 <code>transferControlToOffscreen</code>이 없어 메인 스레드에서 그립니다.</p>
