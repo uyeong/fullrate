@@ -30,7 +30,6 @@ import type {
 } from './drivers/Driver';
 import type { ViewConfig } from './view/ViewHost';
 
-// 선언한 이름은 객체의 키라 늘 문자열이다. 메서드로 숫자를 넘기면 group('1')로 찾지 못하므로 받지 않는다.
 function assertName(kind: string, name: unknown) {
   if (typeof name !== 'string') {
     throw new TypeError(`A ${kind} name must be a string: ${shown(name)}`);
@@ -61,7 +60,6 @@ class Fullrate<Data = unknown, Message = unknown> {
     assertObject('groups', groups);
     assertObject('scrolls', scrolls);
     this.#config = resolveConfig(settings);
-    // setView(null)과 같게, null은 그리지 않는다는 뜻으로 받는다.
     const drawn = view === null ? undefined : view;
     if (drawn !== undefined) {
       assertViewable(internal(drawn));

@@ -167,7 +167,6 @@ const home: Page = {
       `<div class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">${t('home:windowTitle')}</span><span></span></div>`,
     );
     const landing = element('section', 'landing-demo');
-    // 모드를 바꾸면 그 드라이버로 Fullrate를 새로 만든다. driver는 실행 중에 바꿀 수 없기 때문이다.
     const modes = createModeSwitch((mode: Mode) => {
       demo.destroy();
       demo = race(stage, mode, () => meter.frame());

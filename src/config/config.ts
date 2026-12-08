@@ -69,7 +69,6 @@ const DEFAULT_CONFIG: ResolvedConfig = {
 };
 const DRIVERS = ['auto', 'scroll', 'pointer'];
 
-// 문자열 '120'을 숫자 120과 구별해 보여 준다.
 function shown(value: unknown): string {
   if (typeof value === 'string') {
     return `'${value}'`;
@@ -77,7 +76,6 @@ function shown(value: unknown): string {
   if (typeof Element !== 'undefined' && value instanceof Element) {
     return `<${value.tagName.toLowerCase()}>`;
   }
-  // 요소를 담은 목록을 JSON으로 바꾸면 {"0":{}}처럼 보여 알아보기 어렵다. 그래서 종류와 길이만 보여 준다.
   if (
     typeof value === 'object' &&
     value !== null &&

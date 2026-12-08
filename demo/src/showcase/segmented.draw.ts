@@ -73,7 +73,7 @@ function paintBackdrop(
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, height);
   }
-  // 줄무늬가 있어야 렌즈가 뒤를 휘게 보여 주는 것이 눈에 띈다.
+  // 줄무늬가 있어야 렌즈가 뒤를 휘어 보이는 효과가 눈에 띈다.
   ctx.strokeStyle = alpha('#ffffff', 0.05);
   ctx.lineWidth = 1;
   ctx.beginPath();

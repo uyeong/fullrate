@@ -266,7 +266,7 @@ const view = defineView<GameState>({
         begin(state, now);
       }
     }
-    // 손가락이 받기를 가리지 않게, 받기는 누른 자리로 뛰지 않고 손가락이 움직인 만큼만 따라간다.
+    // 손가락이 catcher를 가리지 않게, catcher는 누른 자리로 뛰지 않고 손가락이 움직인 만큼만 따라간다.
     if (input?.pointer && state.held) {
       const { width, height } = state.size;
       state.catcher = {

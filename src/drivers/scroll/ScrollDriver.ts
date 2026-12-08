@@ -140,7 +140,6 @@ class ScrollDriver implements Driver {
   readonly clock: FrameClock;
   readonly #config: ResolvedConfig;
   readonly #loop: ReadLoop;
-  // 이 드라이버의 요소를 누르고 있는 손가락이다. 이 손가락이 있으면 다른 그룹에 하나씩 둔 두 손가락의 확대 제스처도 막는다.
   readonly #touching = new Set<number>();
   readonly #onGesture = (event: Event) => {
     if (this.#touching.size > 0) {
@@ -152,7 +151,8 @@ class ScrollDriver implements Driver {
     this.#config = config;
     this.#loop = new ReadLoop(config, nextReadAt);
     this.clock = new FrameClock(this.#loop);
-    // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다. 손가락이 서로 다른 요소에 있으면 제스처 이벤트가 요소로 오지 않을 수 있어 문서에서 듣는다.
+    // Safari는 터치 이벤트를 막아도 확대 제스처를 따로 시작한다. 손가락이 서로 다른 요소에 있으면 제스처 이벤트가 요소로 오지 않을 수 있어,
+    // 드라이버의 요소를 누르고 있는 동안 문서에서 막는다.
     document.addEventListener('gesturestart', this.#onGesture);
     document.addEventListener('gesturechange', this.#onGesture);
   }
@@ -200,8 +200,7 @@ function listen(
 }
 
 // 스크롤 위치로는 두 손가락 사이 거리를 알 수 없어, 핀치는 터치 이벤트로 잰다. iOS는 터치 이벤트를 1초에 60번 보낸다.
-// 확대는 pinch 설정과 상관없이 막는다. touchmove를 막으면 이 요소의 스크롤도 멈추므로 이 요소의 손가락만 세고,
-// 여러 요소에 걸친 확대는 드라이버가 문서의 제스처 이벤트로 막는다. points는 그룹이, touching은 드라이버가 함께 쓴다.
+// touchmove를 막으면 이 요소의 스크롤도 멈추므로, 확대는 이 요소에 두 손가락이 닿았을 때만 여기서 막는다.
 function listenFingers(
   element: HTMLElement,
   sink: InputSink,

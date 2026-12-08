@@ -1,6 +1,5 @@
 import type { DriverKind } from '../config/config';
 
-// 브라우저 전역을 직접 읽지 않고 필요한 사실만 받아, 브라우저 없이 테스트할 수 있게 한다.
 interface EnvironmentFacts {
   hasGestureEvent: boolean;
 }

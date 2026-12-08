@@ -37,7 +37,6 @@ interface Press extends Sample {
   rect: DOMRectReadOnly;
 }
 
-// 드라이버는 DOM에서 읽은 값만 넘기고, 판정은 그룹이 한다.
 interface InputSink {
   // 그룹이 이미 다른 손가락을 받고 있으면 false를 돌려준다. 드라이버는 이 입력을 붙잡지 않는다.
   press(press: Press): boolean;
@@ -45,7 +44,6 @@ interface InputSink {
   // 탭이었는지 돌려준다. 드라이버는 탭이 아니면 뒤따르는 click을 막는다.
   release(sample: Sample): { tap: boolean } | null;
   cancel(at: number): void;
-  // 두 포인터가 닿아 있지 않으면 null이다.
   pinch(pair: [Point, Point] | null): void;
 }
 
@@ -275,7 +273,6 @@ function createGroup({
     stale.clear();
     return ended;
   };
-  // 멤버를 만들 때 싱크도 함께 만들므로, 싱크는 멤버를 요소로 찾는다.
   const sinkFor = (element: HTMLElement): InputSink => ({
     press(press) {
       const member = members.get(element);

@@ -231,7 +231,6 @@ describe('scroll 드라이버: 프레임과 읽기 횟수', () => {
 });
 
 describe('scroll 드라이버: 핀치', () => {
-  // 스크롤 위치로는 두 손가락 사이 거리를 알 수 없으므로 터치 이벤트로 읽는다. 브라우저의 확대는 막는다.
   it('pinch를 켠 그룹은 두 손가락의 touchmove와 Safari의 gesturestart를 막는다', () => {
     const el = element();
     new Fullrate({

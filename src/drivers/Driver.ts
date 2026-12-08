@@ -209,9 +209,8 @@ interface ScrollSource {
   onFrame(listener: ScrollListener): () => void;
 }
 
-// 사용자는 removeScroll()로 없앤다.
 interface ScrollHandle extends ScrollSource {
-  // 그리기가 스크롤하지 않을 때도 위치를 넘길 때 쓴다.
+  // 스크롤하지 않는 동안에도 그리기에 위치를 넘길 때 쓴다.
   current(now: number): ScrollFrame;
   destroy(): void;
 }
@@ -235,18 +234,15 @@ interface ControllerGroup {
   onFrame(listener: FrameListener): () => void;
 }
 
-// 사용자는 removeGroup()으로 없앤다.
 interface GroupHandle extends ControllerGroup {
   members(): Controller[];
   onMembersChange(listener: () => void): () => void;
   destroy(): void;
 }
 
-// 사용자 코드는 Fullrate를 거쳐서만 쓴다.
 // 생성자가 받은 config 객체는 configure()가 그 자리에서 고친다. 드라이버는 값을 복사해 두지 않고 쓸 때마다 읽는다.
 interface Driver {
   readonly kind: DriverKind;
-  // 그룹과 그리기가 함께 쓴다.
   readonly clock: FrameClock;
   group(config: GroupConfig, name: string): GroupHandle;
   destroy(): void;

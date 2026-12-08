@@ -100,7 +100,6 @@ function shiftRect(rect: Rect, origin: Point): Rect {
   return { ...rect, x: rect.x - origin.x, y: rect.y - origin.y };
 }
 
-// 입력은 뷰포트 기준이고, 그리기 모듈은 캔버스 기준으로 그린다.
 function toCanvas(frame: Frame, origin: Point): Frame {
   const events = frame.events.map((event): FullrateEvent => ({
     ...event,
@@ -151,7 +150,7 @@ async function mainRenderer(
     );
     return null;
   }
-  // 워커 경로와 같게, 보낸 값은 다음 태스크 전에 따로 전한다.
+  // 워커 경로처럼, emit()한 값은 그 자리에서 전하지 않고 지금 하던 일이 끝난 뒤에 전한다.
   const emit = (message: unknown) => {
     let copy: unknown;
     try {

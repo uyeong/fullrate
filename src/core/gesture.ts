@@ -3,7 +3,6 @@ import type { Axis, Lock, Point } from '../drivers/Driver';
 interface Judgement {
   offset: Point;
   lock: Lock | null;
-  // 한 번 슬롭을 넘으면 다시 돌아와도 true로 남는다.
   dragged: boolean;
 }
 

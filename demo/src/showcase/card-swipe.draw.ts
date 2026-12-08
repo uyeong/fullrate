@@ -6,7 +6,7 @@ import { thresholdOf } from './card-swipe.rules';
 import type { ActivePointer, Lock, Rect, ViewContext } from 'fullrate';
 
 interface CardSwipeData {
-  // 늘어나면 맨 위 카드를 last 방향으로 날린다.
+  // index가 늘어나면 맨 위 카드를 last 방향으로 날린다.
   index: number;
   last: { direction: 1 | -1; speed: number };
   text: {

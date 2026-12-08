@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defineView, serveView } from '../index';
 import { destroyCreated, Fullrate } from '../testing/fullrate';
-import { fakeScrolling, restoreScrolling } from '../testing/webkit';
+import {
+  FakeChannel,
+  fakeScrolling,
+  restoreScrolling,
+} from '../testing/webkit';
 
 import type { ViewConfig, ViewContext, ViewFrame, ViewSpec } from '../index';
 
@@ -84,14 +88,6 @@ class FakeWorker {
   terminate() {
     this.terminated = true;
   }
-}
-
-// scroll 드라이버의 읽기 루프가 쓰는 MessageChannel을 가짜 타이머로 돌린다.
-class FakeChannel {
-  readonly port1 = { onmessage: null as (() => void) | null, close() {} };
-  readonly port2 = {
-    postMessage: () => setTimeout(() => this.port1.onmessage?.(), 0),
-  };
 }
 
 // jsdom에는 ResizeObserver가 없다. 테스트가 크기 변화를 직접 알린다.

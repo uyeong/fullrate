@@ -291,7 +291,7 @@ function scaleRange(state: ViewerState) {
   return { min: state.base, max: state.base * MAX_ZOOM };
 }
 
-// focus 자리의 그림 좌표가 scale로 바꾼 뒤에도 같은 자리에 오는 카메라다. 범위는 넘을 수 있다.
+// 배율을 scale로 바꿔도 focus 자리에 같은 그림 좌표가 오도록 카메라를 구한다. 범위는 넘을 수 있다.
 function cameraAt(picture: Point, focus: Point, scale: number) {
   return {
     x: focus.x - picture.x * scale,

@@ -71,7 +71,6 @@ function createScroll({
       unsubscribe = clock.subscribe(tick);
     }
   };
-  // 요소는 Fullrate보다 오래 살 수 있으므로, 없앨 때 scroll 이벤트 듣기도 멈춘다.
   const unlisten = listen(wake);
   let removed = false;
   const handle: ScrollHandle = {
