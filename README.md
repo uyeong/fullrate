@@ -1,8 +1,8 @@
 # fullrate
 
-[English](#english) | [한국어](#한국어)
+[English](#en) | [한국어](#ko)
 
-## English
+<a id="en"></a>
 
 Read and draw touch, mouse, and pen input at the full refresh rate of the display.
 
@@ -192,7 +192,9 @@ You can find more of Rida's writing at [rida.dev](https://rida.dev/blog). Rida s
   - [Drawing a canvas at 120FPS](https://codepen.io/uyeong/full/PwmLRZy)
   - Tab bar step by step: [Structure](https://codepen.io/uyeong/full/emWXMgz), [Controller](https://codepen.io/uyeong/full/wBdOmdZ), [State machine](https://codepen.io/uyeong/full/WbjmzjV), [Shader](https://codepen.io/uyeong/full/pvPYLwJ)
 
-## 한국어
+<a id="ko"></a>
+
+## fullrate
 
 터치, 마우스, 펜 입력을 화면 주사율 그대로 읽고 그린다.
 
