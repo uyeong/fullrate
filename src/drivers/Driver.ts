@@ -65,7 +65,8 @@ interface EventBase {
 // cancelled는 브라우저나 다른 제스처가 입력을 가져갔다는 뜻이다. 그때까지의 값을 함께 준다.
 type FullrateEvent =
   | (EventBase & { kind: 'pressed' })
-  | (EventBase & { kind: 'moved' })
+  // delta는 직전 이벤트 뒤로 offset이 바뀐 만큼이다. moved의 delta를 모두 더하면 offset이다.
+  | (EventBase & { kind: 'moved'; delta: Point })
   | (EventBase & {
       kind: 'released';
       velocity: Point;

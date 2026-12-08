@@ -88,7 +88,7 @@ const usage: Page = {
         <thead><tr><th>이벤트</th><th>뜻</th><th>더 담는 값</th></tr></thead>
         <tbody>
           <tr><td><code>pressed</code></td><td>누름</td><td></td></tr>
-          <tr><td><code>moved</code></td><td>위치가 바뀐 샘플마다 하나</td><td></td></tr>
+          <tr><td><code>moved</code></td><td>위치가 바뀐 샘플마다 하나</td><td><code>delta</code>: 직전 이벤트 뒤로 움직인 거리</td></tr>
           <tr><td><code>released</code></td><td>손을 뗌</td><td><code>velocity</code>, <code>lock</code>, <code>tap</code></td></tr>
           <tr><td><code>cancelled</code></td><td>브라우저나 다른 제스처가 입력을 가져감</td><td><code>velocity</code>, <code>lock</code></td></tr>
         </tbody>

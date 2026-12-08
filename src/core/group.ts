@@ -61,6 +61,8 @@ interface Active {
   origin: Sample;
   point: Point;
   rect: Rect;
+  // 직전 이벤트의 offset이다. moved의 delta를 여기서 잰다.
+  reported: Point;
   judgement: Judgement;
   history: SampleHistory;
 }
@@ -144,6 +146,15 @@ function createGroup({
     at,
     rect: current.rect,
   });
+  const moved = (current: Active, at: number): FullrateEvent => {
+    const { offset } = current.judgement;
+    const delta = {
+      x: offset.x - current.reported.x,
+      y: offset.y - current.reported.y,
+    };
+    current.reported = offset;
+    return { kind: 'moved', ...base(current, at), delta };
+  };
   const follow = (current: Active, sample: Sample) => {
     current.point = { x: sample.x, y: sample.y };
     current.judgement = judge(
@@ -194,6 +205,7 @@ function createGroup({
           height: press.rect.height,
         },
         judgement: START,
+        reported: START.offset,
         history,
       };
       releasedAt = null;
@@ -206,7 +218,7 @@ function createGroup({
         return;
       }
       follow(active, sample);
-      queue.push({ kind: 'moved', ...base(active, sample.at) });
+      queue.push(moved(active, sample.at));
     },
     release(sample) {
       if (active?.member !== member()) {
@@ -214,7 +226,7 @@ function createGroup({
       }
       if (sample.x !== active.point.x || sample.y !== active.point.y) {
         follow(active, sample);
-        queue.push({ kind: 'moved', ...base(active, sample.at) });
+        queue.push(moved(active, sample.at));
       }
       const tap = !active.judgement.dragged;
       queue.push({ kind: 'released', ...end(active, sample.at), tap });

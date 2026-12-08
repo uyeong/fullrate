@@ -249,6 +249,21 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       ]);
       expect(pointer?.rect).toEqual(pressedRect);
     });
+    it('moved는 직전 이벤트 뒤로 움직인 거리(delta)를 주고, delta를 모두 더하면 offset이다', () => {
+      const dms = element();
+      const { onFrame, all } = recorder();
+      new Fullrate({
+        groups: { tabs: { axis: 'x', elements: [dms], onFrame } },
+      });
+      drag(dms, 100, 160, 15);
+      advance(FRAME_MS);
+      const moved = all('moved');
+      expect(moved.map((event) => event.delta)).toEqual(
+        moved.map(() => ({ x: 15, y: 0 })),
+      );
+      const sum = moved.reduce((total, event) => total + event.delta.x, 0);
+      expect(sum).toBe(moved.at(-1)?.offset.x);
+    });
     it('누른 뒤로 끈 거리와 지금 속도를 알린다', () => {
       const dms = element();
       const { onFrame, frames, events } = recorder();
