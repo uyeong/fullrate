@@ -198,7 +198,7 @@ class ViewHost {
     this.#canvas = config.canvas;
     this.#onMessage = config.onMessage;
     this.#observe(config.canvas);
-    window.addEventListener('scroll', this.#invalidate, {
+    window.addEventListener('scroll', this.#stale, {
       capture: true,
       passive: true,
     });
@@ -268,7 +268,7 @@ class ViewHost {
     for (const observer of this.#observers) {
       observer.disconnect();
     }
-    window.removeEventListener('scroll', this.#invalidate, { capture: true });
+    window.removeEventListener('scroll', this.#stale, { capture: true });
     window.removeEventListener('resize', this.#invalidate);
     for (const { stop } of [
       ...this.#watched.values(),
@@ -283,6 +283,12 @@ class ViewHost {
     this.#renderer?.destroy();
     this.#renderer = null;
   }
+
+  // 화면이 스크롤되면 요소의 뷰포트 위치만 바뀌고 캔버스 기준 영역은 그대로다. 그래서 다음에 그릴 때 다시 재기만 한다.
+  // scroll 드라이버의 오버레이도 스크롤되므로, 여기서 그리기를 일으키면 입력 프레임과 별도로 한 번씩 더 그린다.
+  #stale = () => {
+    this.#measured = false;
+  };
 
   #invalidate = () => {
     this.#measured = false;

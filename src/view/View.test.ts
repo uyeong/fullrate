@@ -515,6 +515,25 @@ describe('그리기: 입력 프레임', () => {
     expect(drawn.frames.at(-1)?.scrolls.list?.position.y).toBe(260);
     restoreScrolling();
   });
+  it('화면이 스크롤되어도 그것만으로는 다시 그리지 않고, 다음에 그릴 때 영역을 다시 잰다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const tab = element();
+    const rect = vi.spyOn(tab, 'getBoundingClientRect');
+    rect.mockReturnValue(new DOMRect(0, 0, 80, 40));
+    const fullrate = new Fullrate({
+      groups: { tabs: { elements: [tab] } },
+      view: { canvas: canvas(), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    const count = drawn.frames.length;
+    rect.mockReturnValue(new DOMRect(0, 30, 80, 40));
+    window.dispatchEvent(new Event('scroll'));
+    await advance(FRAME_MS);
+    expect(drawn.frames).toHaveLength(count);
+    fullrate.post({ selected: 1 });
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.layout.tabs?.[0]?.y).toBe(30);
+  });
   it('같은 시각에 온 여러 그룹의 프레임을 한 번에 넘긴다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const tab = element();
