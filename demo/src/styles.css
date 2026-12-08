@@ -80,8 +80,8 @@ a {
   z-index: 1;
   display: grid;
   grid-template-columns: var(--menu-width) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
   min-height: 100dvh;
+  padding-top: var(--topbar);
 }
 
 .shell[data-layout='landing'] {
@@ -93,10 +93,10 @@ a {
 }
 
 /* 위쪽 메뉴: 로고는 왼쪽, 링크는 가운데, 검색은 오른쪽 */
+/* 서랍이 열리면 문서 스크롤을 잠근다. iOS에서는 그동안 sticky가 풀려 머리글이 문서 맨 위로 가므로 fixed로 둔다. */
 .topbar {
-  grid-column: 1 / -1;
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: 0 0 auto;
   z-index: 10;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
