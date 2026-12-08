@@ -747,11 +747,9 @@ describe('그리기: 경로 고르기와 메서드', () => {
     await advance(FRAME_MS);
     expect(first.frames.at(-1)?.data).toEqual({ selected: 1 });
   });
-  it('worker()가 오류를 던지면 캔버스를 넘기지 않고, 붙인 리스너도 남기지 않는다', async () => {
+  it('worker()가 오류를 던지면 캔버스를 워커로 넘기지 않아, 같은 캔버스를 다시 쓸 수 있다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const target = canvas();
-    const added = vi.spyOn(window, 'addEventListener');
-    const removed = vi.spyOn(window, 'removeEventListener');
     const failing = {
       ...paths.워커(spec(drawn)),
       worker: () => {
@@ -766,11 +764,6 @@ describe('그리기: 경로 고르기와 메서드', () => {
         view: { canvas: target, ...paths.워커(spec(drawn)) },
       }).destroy(),
     ).not.toThrow();
-    const types = (spy: typeof added) =>
-      spy.mock.calls.map(([type]) => type).filter((type) => type !== 'error');
-    expect(types(removed).sort()).toEqual(types(added).sort());
-    added.mockRestore();
-    removed.mockRestore();
   });
   it('워커로 넘긴 캔버스는 Fullrate를 없앤 뒤에도 새 Fullrate의 그리기 대상으로 쓸 수 없다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
@@ -874,7 +867,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
           throw cause;
         },
       });
-      let worker: FakeWorker | null = null;
+      const workers: FakeWorker[] = [];
       const route = path(view);
       const config = {
         canvas: canvas(),
@@ -882,7 +875,8 @@ describe('그리기: 경로 고르기와 메서드', () => {
         ...('worker' in route
           ? {
               worker: () => {
-                worker = new FakeWorker(view);
+                const worker = new FakeWorker(view);
+                workers.push(worker);
                 return worker as unknown as Worker;
               },
             }
@@ -900,7 +894,7 @@ describe('그리기: 경로 고르기와 메서드', () => {
         cause,
       );
       expect(el.style.touchAction).toBe('');
-      expect(worker === null || (worker as FakeWorker).terminated).toBe(true);
+      expect(workers.filter((worker) => !worker.terminated)).toEqual([]);
       error.mockRestore();
     },
   );

@@ -1215,34 +1215,49 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         expect(attempt).toThrow(message);
       }
     });
-    it('요소 오류는 어느 그룹인지와 받은 값을 알아볼 수 있게 보여 준다', () => {
-      const fullrate = new Fullrate({ groups: { tabs: {} } });
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      const attempts: [() => unknown, ErrorConstructor, RegExp][] = [
-        [
-          () => fullrate.group('tabs').add(null as never),
-          TypeError,
-          /group 'tabs'/,
-        ],
-        [() => fullrate.group('tabs').add(svg as never), TypeError, /<svg>/],
-        [
-          () => fullrate.addGroup('sheet', { elements: element() as never }),
-          TypeError,
-          /elements of group 'sheet' must be an array/,
-        ],
-        [
-          () =>
-            fullrate.addGroup('more', {
-              elements: [{ element: element(), id: 1 }, element(), element()],
-            }),
-          Error,
-          /insertion order/,
-        ],
-      ];
-      for (const [attempt, type, message] of attempts) {
-        expect(attempt).toThrow(type);
-        expect(attempt).toThrow(message);
-      }
+    it.each<
+      [string, (fullrate: Fullrate) => unknown, ErrorConstructor, RegExp]
+    >([
+      [
+        '요소 오류에 그룹 이름을 담는다',
+        (fullrate) => fullrate.group('tabs').add(null as never),
+        TypeError,
+        /group 'tabs'/,
+      ],
+      [
+        'HTML 요소가 아닌 요소는 태그로 보여 준다',
+        (fullrate) =>
+          fullrate
+            .group('tabs')
+            .add(
+              document.createElementNS(
+                'http://www.w3.org/2000/svg',
+                'svg',
+              ) as never,
+            ),
+        TypeError,
+        /<svg>/,
+      ],
+      [
+        '배열이 아닌 elements를 알린다',
+        (fullrate) =>
+          fullrate.addGroup('sheet', { elements: element() as never }),
+        TypeError,
+        /elements of group 'sheet' must be an array/,
+      ],
+      [
+        '명시한 숫자 id가 순번 id와 겹치면 그 까닭을 알린다',
+        (fullrate) =>
+          fullrate.addGroup('more', {
+            elements: [{ element: element(), id: 1 }, element(), element()],
+          }),
+        Error,
+        /insertion order/,
+      ],
+    ])('%s', (_, attempt, type, message) => {
+      const run = () => attempt(new Fullrate({ groups: { tabs: {} } }));
+      expect(run).toThrow(type);
+      expect(run).toThrow(message);
     });
     it('이름이 겹치거나 없는 그룹과 스크롤 영역을 알릴 때 이름을 따옴표로 감싼다', () => {
       const fullrate = new Fullrate({
