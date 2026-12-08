@@ -1,5 +1,6 @@
 import { judge, START } from './gesture';
 import { SampleHistory } from './history';
+import { assertOneOf } from '../config/config';
 
 import type { FrameClock } from './clock';
 import type { Judgement } from './gesture';
@@ -97,6 +98,15 @@ function entryOf(entry: ElementEntry) {
   return 'element' in entry ? entry : { element: entry };
 }
 
+const AXES: readonly Axis[] = ['x', 'y', 'both', 'either'];
+
+function checkedAxis(axis: Axis | undefined) {
+  if (axis !== undefined) {
+    assertOneOf('axis', axis, AXES);
+  }
+  return axis;
+}
+
 function createGroup({
   config,
   clock,
@@ -107,7 +117,7 @@ function createGroup({
   const members = new Map<HTMLElement, Member>();
   // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력을 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
   const stale = new Set<Member>();
-  let groupAxis: Axis = group.axis ?? 'both';
+  let groupAxis: Axis = checkedAxis(group.axis) ?? 'both';
   let groupPinch = group.pinch ?? false;
   let pinch: (Pinch & { distance: number }) | null = null;
   let pinches = 0;
@@ -284,6 +294,7 @@ function createGroup({
   const handle: GroupHandle = {
     add(entry): Controller {
       const { element, id = added, axis } = entryOf(entry);
+      checkedAxis(axis);
       if (members.has(element)) {
         throw new Error('Element is already in the group.');
       }
@@ -315,7 +326,7 @@ function createGroup({
       member.sink.cancel(clock.now());
     },
     configure(settings: GroupSettings) {
-      groupAxis = settings.axis ?? groupAxis;
+      groupAxis = checkedAxis(settings.axis) ?? groupAxis;
       const pinchChanged =
         settings.pinch !== undefined && settings.pinch !== groupPinch;
       groupPinch = settings.pinch ?? groupPinch;

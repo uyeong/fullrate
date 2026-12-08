@@ -98,7 +98,8 @@ const view = defineView<
   TabsData
 >({
   setup: ({ canvas, dpr }) => {
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const ctx = canvas.getContext('2d') as
+      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, x: null };
   },
@@ -192,16 +193,18 @@ serveView(view);
 | `post(data)`                                                          | 그리기 모듈에 앱 상태 보내기. 보낼 때 복제              |
 | `destroy()`                                                           | 모두 정리. 화면을 떠날 때 호출                          |
 | 그룹의 `add(entry)`, `remove(element)`                                | 요소 더하기, 빼기. 누르는 중에 빼면 `cancelled`         |
-| 그룹의 `configure({ axis })`                                          | 축 바꾸기. 다음 `pressed` 이벤트부터                    |
+| 그룹의 `configure({ axis, pinch })`                                   | 축이나 핀치 바꾸기. 다음 `pressed` 이벤트부터           |
 | 그룹과 스크롤 영역의 `onFrame(listener)`                              | 리스너 더하기. 반환값인 함수를 호출하면 그만 받기       |
 
 ### 오류
 
 fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진다.
 
-- `RangeError`: 설정 값이 범위를 벗어나거나 유한한 수가 아님(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`)
+- `RangeError`: 설정 값이 범위를 벗어나거나 유한한 수가 아님(`'auto'`, `'scroll'`, `'pointer'`가 아닌 `driver`, `'x'`, `'y'`, `'both'`, `'either'`가 아닌 `axis`, 0 이하의 `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs`, 음수 `tapSlop`, `leadMs`)
 - `TypeError`: `configure()`에 `driver`를 넣음, 자식을 그리지 않는 요소를 그룹에 넣음
 - `Error`: 같은 이름의 그룹이나 스크롤 영역을 다시 더함, 같은 요소를 다시 넣음, 없는 이름이나 요소를 찾거나 뺌, 그리기 대상 없이 `post()`를 호출함
+
+예외는 `view.load`가 실패할 때다. 비동기로 일어나므로, fullrate는 오류를 던지지 않고 콘솔에 남긴 뒤 그리지 않는다.
 
 ## 사용처별 구현
 
@@ -250,7 +253,7 @@ fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진�
 
 ## 함정
 
-- **요소 안의 버튼이 눌리지 않는다.** `scroll` 드라이버는 그룹 요소 안에 투명한 스크롤 영역을 가장 위에 겹친다. 요소 안의 자식은 입력을 받지 못하므로, 따로 눌러야 하는 버튼은 요소의 형제로 둔다. fullrate가 요소에 `isolation: isolate`를 걸어 두므로, 겹친 영역이 형제를 덮지 않는다.
+- **요소 안의 버튼이 눌리지 않는다.** 터치 기기에서 `scroll` 드라이버는 그룹 요소 안에 투명한 스크롤 영역을 가장 위에 겹친다. 요소 안의 자식은 입력을 받지 못하므로, 따로 눌러야 하는 버튼은 요소의 형제로 둔다. 이때 fullrate가 요소에 `isolation: isolate`를 함께 걸어 두므로, 겹친 영역이 형제를 덮지 않는다.
 - **겹친 캔버스나 DOM이 입력을 가로챈다.** 그룹 요소 위에 겹친 캔버스와 DOM 요소는 포인터를 먼저 받는다. 그러면 입력이 fullrate를 거치지 않는다. 캔버스와 보조용 DOM에는 `pointer-events: none`을 준다.
 - **자식을 그리지 않는 요소는 넣을 수 없다.** `canvas`, `img`, `input` 같은 요소는 그룹에 넣으면 오류가 난다. `div`로 감싸서 넣는다.
 - **캔버스는 보조 기술에서 뺀다.** 캔버스에 `aria-hidden="true"`를 주고, 같은 정보를 DOM 요소의 `aria-*`로 알린다.
@@ -258,6 +261,7 @@ fullrate는 잘못된 요청을 조용히 무시하지 않고 오류를 던진�
 - **CSS를 기본값처럼 믿지 않는다.** `pointer` 드라이버는 그룹 요소에 `axis`에 맞는 `touch-action`을 건다. `scroll` 드라이버는 `touch-action`을 건드리지 않고 스크롤 영역으로 입력을 받는다. 그래서 그룹 요소에는 `touch-action`을 따로 걸지 않는다.
 - **화면 갱신 횟수는 60에 머문다.** Apple의 WebKit에서 메인 스레드의 rAF는 1초에 60번이다. 120FPS인지는 그리기 모듈이 그린 횟수로 확인한다. 웹에는 화면에 실제로 나온 프레임을 알려 주는 API가 없다.
 - **iOS 16.0~16.3에는 `transferControlToOffscreen()`이 없다.** 이때는 메인 스레드에서 그리고 60FPS에 머문다. 오류는 나지 않는다.
+- **패키지는 ESM 전용이다.** CommonJS 빌드가 없어 `require('fullrate')`는 실패한다. `import`로 가져오고, CommonJS로 도는 테스트 도구는 ESM을 쓰도록 설정한다.
 - **타입 선언은 TypeScript 5.4 이상이 필요하다.** 타입 선언이 `NoInfer`를 쓰므로, 5.3 이하에서는 타입 검사가 실패한다.
 
 ## 모듈이 맡지 않는 것

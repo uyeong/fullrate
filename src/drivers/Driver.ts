@@ -3,10 +3,12 @@ import type { FrameClock } from '../core/clock';
 
 /** `'either'` locks to whichever axis moved more when the pointer first moves past `tapSlop`. */
 type Axis = 'x' | 'y' | 'both' | 'either';
+/** The axis locked under `axis: 'either'`. */
 type Lock = 'x' | 'y';
 /** An element's `id`. Elements without an explicit `id` get their insertion order (a number). */
 type ControllerId = string | number;
 
+/** A position or distance in CSS pixels. */
 interface Point {
   x: number;
   y: number;
@@ -101,6 +103,7 @@ interface Pinch {
   id: number;
   /** Midpoint of the two pointers when the pinch started. */
   origin: Point;
+  /** Current midpoint of the two pointers. */
   center: Point;
   /** Current distance between the two pointers divided by the distance when the pinch started. */
   scale: number;
@@ -118,6 +121,7 @@ interface Frame {
   pinch: Pinch | null;
 }
 
+/** An element added to a group, with its `id`. */
 interface Controller {
   readonly id: ControllerId;
   readonly element: HTMLElement;
@@ -128,6 +132,7 @@ interface Controller {
  * `position` is `scrollLeft` and `scrollTop`, `max` is the farthest scrollable position, and `velocity` is in CSS pixels per second.
  */
 interface ScrollFrame {
+  /** Frame time in ms, on the same clock as groups. */
   now: number;
   position: Point;
   velocity: Point;
@@ -145,7 +150,7 @@ interface ScrollConfig {
 
 /**
  * While the area scrolls, its position is read every frame on the same clock as groups, and reported for `idleMs` more after it stops.
- * Methods take values in the same shape as the declaration (`ScrollConfig`).
+ * Returned by `fullrate.scroll(name)` and `addScroll()`.
  */
 interface ScrollSource {
   readonly element: HTMLElement;
@@ -169,7 +174,7 @@ interface ControllerGroup {
   add(entry: ElementEntry): Controller;
   /** Removes an element. Fires `cancelled` if it is being pressed. Throws if the element isn't in the group. */
   remove(element: HTMLElement): void;
-  /** Changes the axis. Takes effect from the next `pressed` event. */
+  /** Changes `axis` or `pinch`. Takes effect from the next `pressed` event. Throws a `RangeError` for an unknown `axis`. */
   configure(settings: GroupSettings): void;
   /**
    * Adds a frame listener. It is called at the display refresh rate while pressed, and for `idleMs` more after release.

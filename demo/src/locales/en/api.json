@@ -85,7 +85,7 @@
   },
   "view": {
     "canvas": "Canvas to draw on.",
-    "load": "Loads the drawing module when drawing on the main thread.",
+    "load": "Loads the drawing module when drawing on the main thread. If it rejects, fullrate logs the error to the console and draws nothing.",
     "worker": "Creates the worker when drawing in a worker. If omitted, drawing always happens on the main thread.",
     "onMessage": "Receives values the drawing module sends with `emit()`.",
     "data": "Value passed to the drawing module for the first draw. Same type as `post()`."
@@ -105,7 +105,7 @@
   "groupMethods": {
     "add": "Adds an element. `entry` has the same shape as an item in `elements`. Throws if the element has already been added.",
     "remove": "Removes an element. Fires `cancelled` if the element is being pressed. Throws if the element isn't in the group.",
-    "configure": "Changes the axis. Takes effect from the next `pressed` event.",
+    "configure": "Changes `axis` or `pinch`. Takes effect from the next `pressed` event.",
     "onFrame": "Adds a frame listener. Call the returned function to remove it."
   },
   "events": {
@@ -177,7 +177,7 @@
     "data": "The value last sent with `post()`, or `view.data`."
   },
   "errors": {
-    "range": "A setting is out of range or not a finite number (an unknown `driver`, a `displayHz` of 0 or less, a negative `tapSlop`, and so on)",
+    "range": "A setting is out of range or not a finite number (an unknown `driver` or `axis`, a `displayHz` of 0 or less, a negative `tapSlop`, and so on)",
     "configureDriver": "`driver` is passed to `configure()`",
     "noChildren": "An element that can't render children (`canvas`, `img`, `input`, and so on) is added to a group",
     "duplicate": "A group or scroll area is added again under an existing name, or the same element is added twice",

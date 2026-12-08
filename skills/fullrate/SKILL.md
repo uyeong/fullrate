@@ -103,7 +103,8 @@ const view = defineView<
   TabsData
 >({
   setup: ({ canvas, dpr }) => {
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const ctx = canvas.getContext('2d') as
+      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { ctx, x: null };
   },
@@ -197,16 +198,18 @@ Each `elements` entry is either the element itself or `{ element, id?, axis? }`.
 | `post(data)`                                                          | Send app state to the drawing module. Cloned when sent                  |
 | `destroy()`                                                           | Clean up everything. Call when leaving the screen                       |
 | Group `add(entry)`, `remove(element)`                                 | Add or remove an element. Removing while pressed yields `cancelled`     |
-| Group `configure({ axis })`                                           | Change the axis. Applies from the next `pressed` event                  |
+| Group `configure({ axis, pinch })`                                    | Change the axis or pinch. Applies from the next `pressed` event         |
 | Group and scroll area `onFrame(listener)`                             | Add a listener. Call the returned function to stop receiving            |
 
 ### Errors
 
 fullrate throws on invalid requests instead of silently ignoring them.
 
-- `RangeError`: a setting is out of range or not a finite number (`driver` other than `'auto'`, `'scroll'`, `'pointer'`; `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs` of 0 or less; negative `tapSlop`, `leadMs`)
+- `RangeError`: a setting is out of range or not a finite number (`driver` other than `'auto'`, `'scroll'`, `'pointer'`; `axis` other than `'x'`, `'y'`, `'both'`, `'either'`; `displayHz`, `samplesPerFrame`, `idleMs`, `history.capacity`, `history.velocityWindowMs` of 0 or less; negative `tapSlop`, `leadMs`)
 - `TypeError`: passing `driver` to `configure()`; adding an element that does not render children to a group
 - `Error`: adding a group or scroll area with an existing name again; adding the same element again; finding or removing a nonexistent name or element; calling `post()` without a drawing target
+
+The one exception is a failed `view.load`: it happens asynchronously, so fullrate logs the error to the console and draws nothing instead of throwing.
 
 ## Recipes by use case
 
@@ -255,7 +258,7 @@ fullrate throws on invalid requests instead of silently ignoring them.
 
 ## Pitfalls
 
-- **Buttons inside the element cannot be pressed.** The `scroll` driver overlays a transparent scroll area on top inside the group element. Children inside the element do not receive input, so place buttons that need their own presses as siblings of the element. fullrate sets `isolation: isolate` on the element, so the overlay does not cover siblings.
+- **Buttons inside the element cannot be pressed.** On touch devices, the `scroll` driver overlays a transparent scroll area on top inside the group element. Children inside the element do not receive input, so place buttons that need their own presses as siblings of the element. fullrate then also sets `isolation: isolate` on the element, so the overlay does not cover siblings.
 - **An overlaid canvas or DOM intercepts input.** A canvas or DOM element overlaid on a group element receives the pointer first, and then input does not go through fullrate. Give the canvas and auxiliary DOM `pointer-events: none`.
 - **Elements that do not render children cannot be added.** Adding elements like `canvas`, `img`, or `input` to a group throws an error. Wrap them in a `div` and add that.
 - **Hide the canvas from assistive technology.** Give the canvas `aria-hidden="true"` and convey the same information through `aria-*` on DOM elements.
@@ -263,6 +266,7 @@ fullrate throws on invalid requests instead of silently ignoring them.
 - **Leave `touch-action` to fullrate.** The `pointer` driver sets a `touch-action` matching `axis` on the group element. The `scroll` driver does not touch `touch-action` and receives input through the scroll area. So do not set `touch-action` on group elements yourself.
 - **The screen update count stays at 60.** On Apple's WebKit, main-thread rAF runs 60 times per second. Check for 120FPS by counting how many times the drawing module draws. The web has no API that reports frames actually shown on screen.
 - **iOS 16.0 to 16.3 lack `transferControlToOffscreen()`.** In that case, drawing happens on the main thread and stays at 60FPS. No error is thrown.
+- **The package is ESM only.** There is no CommonJS build, so `require('fullrate')` fails. Import it with `import`, and set up test runners that load CommonJS to use ESM.
 - **The type declarations require TypeScript 5.4 or later.** They use `NoInfer`, so type checking fails on 5.3 and earlier.
 
 ## What the module does not handle

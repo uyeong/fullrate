@@ -893,6 +893,28 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
       const fullrate = new Fullrate();
       expect(() => fullrate.configure({ tapSlop: -1 })).toThrow(RangeError);
     });
+    it('그룹과 요소의 axis가 x, y, both, either가 아니면 오류로 거부하고, 이전 축을 그대로 둔다', () => {
+      const el = element();
+      const { onFrame, all } = recorder();
+      const fullrate = new Fullrate({
+        groups: { tabs: { axis: 'x', onFrame } },
+      });
+      expect(() => fullrate.addGroup('sheet', { axis: 'z' as never })).toThrow(
+        RangeError,
+      );
+      expect(() =>
+        fullrate.group('tabs').add({ element: el, axis: 'z' as never }),
+      ).toThrow(RangeError);
+      expect(() =>
+        fullrate.group('tabs').configure({ axis: 'z' as never }),
+      ).toThrow(RangeError);
+      fullrate.group('tabs').add(el);
+      press(el, 100, 50);
+      advance(FRAME_MS);
+      move(el, 130, 90);
+      advance(FRAME_MS);
+      expect(all('moved').at(-1)?.offset).toEqual({ x: 30, y: 0 });
+    });
     it('이미 있는 이름으로 그룹을 더하면 오류로 거부한다', () => {
       const fullrate = new Fullrate({ groups: { tabs: {} } });
       expect(() => fullrate.addGroup('tabs')).toThrow(Error);

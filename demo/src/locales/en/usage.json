@@ -3,7 +3,7 @@
   "lead": "Welcome to fullrate. This library helps you build UI that follows the pointer as smoothly as a native app, even on an iPhone with a 120Hz display. Just declare it. The rest is simple.",
   "install": {
     "heading": "Install",
-    "body": "Install it with npm. You can also use pnpm (<code>pnpm add fullrate</code>) or Yarn (<code>yarn add fullrate</code>)."
+    "body": "Install it with npm. You can also use pnpm (<code>pnpm add fullrate</code>) or Yarn (<code>yarn add fullrate</code>). fullrate is ESM only, so import it with <code>import</code>; <code>require('fullrate')</code> does not work."
   },
   "skills": {
     "heading": "Use with agents",

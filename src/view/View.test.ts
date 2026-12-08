@@ -719,6 +719,19 @@ describe('그리기: 경로 고르기와 메서드', () => {
     await advance(FRAME_MS);
     expect([first.contexts.length, second.contexts.length]).toEqual([0, 1]);
   });
+  it('그리기 모듈을 가져오지 못하면 무엇이 실패했는지 콘솔 오류로 알린다', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = new Error('network');
+    new Fullrate({
+      view: { canvas: canvas(), load: () => Promise.reject(cause) },
+    });
+    await advance(FRAME_MS);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('view.load'),
+      cause,
+    );
+    error.mockRestore();
+  });
   it('Fullrate를 없애면 워커를 끝낸다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const { worker, ...rest } = paths.워커(spec(drawn));

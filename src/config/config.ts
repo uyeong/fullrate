@@ -1,6 +1,7 @@
 import type { GroupConfig, ScrollConfig } from '../drivers/Driver';
 import type { ViewConfig } from '../view/ViewHost';
 
+/** `'scroll'` is the 120Hz technique for Apple's WebKit; `'pointer'` is the standard approach for other browsers. */
 type DriverKind = 'scroll' | 'pointer';
 
 interface HistoryConfig {
@@ -63,15 +64,32 @@ const DEFAULT_CONFIG: ResolvedConfig = {
 };
 const DRIVERS = ['auto', 'scroll', 'pointer'];
 
+// 문자열 '120'을 숫자 120과 구별해 보여 준다.
+function shown(value: unknown) {
+  return typeof value === 'string' ? `'${value}'` : String(value);
+}
+
 function assertPositive(name: string, value: number) {
   if (!Number.isFinite(value) || value <= 0) {
-    throw new RangeError(`${name} must be a number greater than 0: ${value}`);
+    throw new RangeError(
+      `${name} must be a number greater than 0: ${shown(value)}`,
+    );
   }
 }
 
 function assertNonNegative(name: string, value: number) {
   if (!Number.isFinite(value) || value < 0) {
-    throw new RangeError(`${name} must be a number of 0 or more: ${value}`);
+    throw new RangeError(
+      `${name} must be a number of 0 or greater: ${shown(value)}`,
+    );
+  }
+}
+
+function assertOneOf(name: string, value: unknown, options: readonly string[]) {
+  if (!options.includes(value as string)) {
+    throw new RangeError(
+      `${name} must be one of ${options.join(', ')}: ${shown(value)}`,
+    );
   }
 }
 
@@ -81,11 +99,7 @@ function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
     ...config,
     history: { ...DEFAULT_CONFIG.history, ...config.history },
   };
-  if (!DRIVERS.includes(resolved.driver)) {
-    throw new RangeError(
-      `driver must be one of ${DRIVERS.join(', ')}: ${resolved.driver}`,
-    );
-  }
+  assertOneOf('driver', resolved.driver, DRIVERS);
   assertPositive('displayHz', resolved.displayHz);
   assertPositive('samplesPerFrame', resolved.samplesPerFrame);
   assertPositive('idleMs', resolved.idleMs);
@@ -96,7 +110,7 @@ function resolveConfig(config: FullrateSettings = {}): ResolvedConfig {
   return resolved;
 }
 
-export { DEFAULT_CONFIG, resolveConfig };
+export { assertOneOf, DEFAULT_CONFIG, resolveConfig };
 export type {
   DriverKind,
   FullrateConfig,

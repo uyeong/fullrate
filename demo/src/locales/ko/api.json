@@ -85,7 +85,7 @@
   },
   "view": {
     "canvas": "그릴 캔버스",
-    "load": "메인 스레드에서 그릴 때 그리기 모듈을 가져오는 함수",
+    "load": "메인 스레드에서 그릴 때 그리기 모듈을 가져오는 함수. 실패하면 fullrate가 오류를 콘솔에 남기고 그리지 않음",
     "worker": "워커에서 그릴 때 워커를 만드는 함수. 지정하지 않으면 항상 메인 스레드에서 그림",
     "onMessage": "그리기 모듈이 `emit()`한 값을 받는 함수",
     "data": "처음 그릴 때 그리기 모듈에 넘길 값. `post()`와 같은 타입"
@@ -105,7 +105,7 @@
   "groupMethods": {
     "add": "요소 추가. `entry`는 `elements`의 항목과 같은 형태. 이미 추가한 요소면 오류",
     "remove": "요소 제거. 누르는 중이면 `cancelled` 발생. 그룹에 없는 요소면 오류",
-    "configure": "축 변경. 다음 `pressed` 이벤트부터 적용",
+    "configure": "축이나 핀치 변경. 다음 `pressed` 이벤트부터 적용",
     "onFrame": "프레임 리스너 추가. 반환값인 함수를 호출하면 해제"
   },
   "events": {
@@ -177,7 +177,7 @@
     "data": "마지막으로 `post()`한 값이나 `view.data`"
   },
   "errors": {
-    "range": "설정 값이 허용 범위를 벗어나거나 유한한 수가 아님(정해진 값이 아닌 `driver`, 0 이하의 `displayHz`, 음수 `tapSlop` 등)",
+    "range": "설정 값이 허용 범위를 벗어나거나 유한한 수가 아님(정해진 값이 아닌 `driver`나 `axis`, 0 이하의 `displayHz`, 음수 `tapSlop` 등)",
     "configureDriver": "`configure()`에 `driver`를 지정",
     "noChildren": "자식 요소를 그릴 수 없는 요소(`canvas`, `img`, `input` 등)를 그룹에 추가",
     "duplicate": "같은 이름의 그룹이나 스크롤 영역을 다시 추가, 같은 요소를 다시 추가",

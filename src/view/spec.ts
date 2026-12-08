@@ -6,6 +6,7 @@ interface ViewContext {
   /** Size in CSS pixels. The canvas pixel size is kept at this value multiplied by `dpr`. */
   width: number;
   height: number;
+  /** Device pixel ratio. */
   dpr: number;
   /** Sends a value to the main thread, which receives it with `view.onMessage`. Must be structured-cloneable. */
   emit(message: unknown): void;
@@ -33,7 +34,9 @@ interface ViewFrame<Data = unknown> {
  * When the canvas resizes, its pixel size is updated, `resize` is called, and then `frame` is called once more.
  */
 interface ViewSpec<State = unknown, Data = unknown> {
+  /** Called once before the first draw. Create and return the state object, such as the 2D context. */
   setup(context: ViewContext): State;
+  /** Called to draw: once after `setup`, then on input, on `post()`, and after a resize. Return `true` to be called again on the next frame. */
   frame(state: State, frame: ViewFrame<Data>): boolean | void;
   resize?(state: State, context: ViewContext): void;
   /**
@@ -66,6 +69,7 @@ type ViewReply =
   | { type: 'message'; value: unknown }
   | { type: 'destroyed' };
 
+/** The worker's global scope. Only needed to pass a different scope to `serveView()`, for example in tests. */
 interface WorkerScope {
   onmessage: ((event: MessageEvent) => void) | null;
   postMessage(message: unknown): void;
@@ -81,7 +85,10 @@ function fit(canvas: HTMLCanvasElement | OffscreenCanvas, size: ViewSize) {
   canvas.height = Math.round(size.height * size.dpr);
 }
 
-/** Call this in the worker file to serve a drawing module. */
+/**
+ * Call this in the worker file to serve a drawing module.
+ * `scope` defaults to the worker's global `self`.
+ */
 function serveView<State, Data>(
   spec: ViewSpec<State, Data>,
   scope: WorkerScope = self as unknown as WorkerScope,

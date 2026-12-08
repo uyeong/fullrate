@@ -21,7 +21,10 @@ import type {
 
 interface ViewConfig<Data = unknown> {
   canvas: HTMLCanvasElement;
-  /** Loads the drawing module when drawing on the main thread. Example: `async () => (await import('./draw')).view` */
+  /**
+   * Loads the drawing module when drawing on the main thread. Example: `async () => (await import('./draw')).view`
+   * If it rejects, fullrate logs the error to the console and draws nothing.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   load: () => Promise<ViewSpec<any, Data>>;
   /**
@@ -217,10 +220,16 @@ class ViewHost {
       this.#request();
       return;
     }
-    void mainRenderer(config, channel, () => this.#destroyed).then(
+    mainRenderer(config, channel, () => this.#destroyed).then(
       (renderer) => {
         this.#renderer = renderer;
         this.#request();
+      },
+      (error: unknown) => {
+        console.error(
+          'fullrate: view.load() failed, so nothing will be drawn.',
+          error,
+        );
       },
     );
   }

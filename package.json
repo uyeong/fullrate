@@ -30,7 +30,8 @@
   "files": [
     "dist",
     "skills",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "CHANGELOG.ko.md"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",

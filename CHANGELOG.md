@@ -1,36 +1,55 @@
-# 변경 기록
+# Changelog
 
-이 프로젝트의 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따른다. 1.0.0 전에는 가운데 자리가 올라갈 때(0.1.0에서 0.2.0으로) 공개 API가 바뀔 수 있다.
+A Korean version is in [CHANGELOG.ko.md](./CHANGELOG.ko.md).
+
+This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, the public API may change when the middle number goes up (from 0.1.0 to 0.2.0).
+
+## 0.1.3 - 2026-12-08
+
+### Fixed
+
+- An `axis` other than `'x'`, `'y'`, `'both'`, or `'either'` on a group or element now throws a `RangeError`. Previously, input silently stopped working.
+- When `view.load` fails, fullrate now logs what failed to the console.
+- Setting errors now quote string values so they read differently from numbers (for example, `'120'`).
+
+### Documentation
+
+- Documented that a group's `configure()` also changes `pinch`.
+- Added descriptions to public types and fields that had none (`Lock`, `Point`, `Controller`, `DriverKind`, `ViewContext.dpr`, and others).
+- Documented in the README and the skill that the package is ESM only.
+- Narrowed the skill's `isolation: isolate` note to touch devices, and fixed the 2D context type in its example.
+- Explained `skills-lock.json` in the README, and moved the development and release guide to CONTRIBUTING.md.
+- The changelog is now kept in English (`CHANGELOG.md`) and Korean (`CHANGELOG.ko.md`).
 
 ## 0.1.2 - 2026-12-08
 
-### 변경
+### Changed
 
-- 오류 메시지와 타입 선언의 설명(JSDoc)을 영어로 바꾼다. 설명이 없던 `Fullrate`의 메서드와 설정 필드에도 설명을 더한다.
-- 패키지 설명(`description`)을 영어로 바꾼다.
-- 에이전트 스킬 `SKILL.md`를 영어로 옮기고, 한국어판 `SKILL.ko.md`를 함께 넣는다.
+- Error messages and type declaration docs (JSDoc) are now in English. Added docs to `Fullrate` methods and setting fields that had none.
+- The package `description` is now in English.
+- The agent skill `SKILL.md` is now in English, and a Korean version `SKILL.ko.md` ships with it.
 
-### 문서
+### Documentation
 
-- README와 스킬에 TypeScript 5.4 이상이 필요하다고 적는다.
-- 스킬에 `event.id`를 다루는 방법과, 여러 요소 가운데 가장 가까운 요소를 고르는 방법을 더한다.
-- README 예제에 빠진 `import`와 변수 정의를 채우고, 저장소 문서 링크를 GitHub 주소로 바꾼다.
+- Documented in the README and the skill that TypeScript 5.4 or later is required.
+- Added to the skill how to handle `event.id` and how to pick the nearest of several elements.
+- Filled in the missing `import` and variable definitions in README examples, and changed links to repository documents to GitHub URLs.
 
 ## 0.1.1 - 2026-12-08
 
-### 문서
+### Documentation
 
-- README의 설치 절에 `npx skills sync`로 스킬을 코딩 에이전트에 연결하는 방법을 더한다.
+- Added to the README install section how to link the skill to a coding agent with `npx skills sync`.
 
 ## 0.1.0 - 2026-12-08
 
-첫 공개 버전이다.
+First public release.
 
-### 추가
+### Added
 
-- 그룹과 이벤트: 끌 요소를 그룹에 등록하면 누르는 동안 fullrate가 화면 주사율에 맞춰 `onFrame`을 호출한다. 이벤트는 `pressed`, `moved`, `released`, `cancelled`이고, 위치, 움직인 거리, 속도, 탭인지 여부, 누른 시점의 요소 영역을 제공한다.
-- 두 가지 입력 방식: Apple의 WebKit에서는 스크롤 영역으로 입력을 읽는다. iOS 16.4 이상에서는 1초에 최대 120번 읽는다. 그 밖의 브라우저에서는 포인터 이벤트를 쓴다. `driver` 설정으로 한쪽을 고를 수 있다.
-- 핀치: 그룹에 `pinch: true`를 주면 두 포인터의 가운데와 배율을 `Frame.pinch`로 제공한다.
-- 그리기 모듈: `view` 설정과 `defineView`, `serveView`로 캔버스를 그린다. Apple의 WebKit에서는 워커의 `OffscreenCanvas`에서 그리고, 그 밖의 브라우저와 iOS 16.0부터 16.3까지는 메인 스레드에서 그린다. 어느 쪽이든 그리기 코드는 같다.
-- 스크롤 위치 읽기: `scrolls` 설정으로 브라우저가 움직이는 스크롤의 위치를 읽는다.
-- 에이전트 스킬: 패키지에 `skills/fullrate/SKILL.md`를 함께 넣는다. `npx skills sync`로 스킬을 코딩 에이전트에 연결한다.
+- Groups and events: register elements to drag in a group, and fullrate calls `onFrame` at the display refresh rate while the pointer is down. The events are `pressed`, `moved`, `released`, and `cancelled`, and they provide the position, distance moved, velocity, whether it was a tap, and the element's rect at press time.
+- Two input approaches: on Apple's WebKit, input is read through a scroll area, up to 120 times a second on iOS 16.4 and later. Other browsers use pointer events. The `driver` setting can force either one.
+- Pinch: set `pinch: true` on a group, and `Frame.pinch` provides the midpoint and scale of two pointers.
+- Drawing module: draw on a canvas with the `view` setting, `defineView`, and `serveView`. On Apple's WebKit it draws on `OffscreenCanvas` in a worker; in other browsers and on iOS 16.0 to 16.3, it draws on the main thread. The drawing code is the same either way.
+- Reading scroll position: the `scrolls` setting reads the position of scrolling that the browser drives.
+- Agent skill: the package includes `skills/fullrate/SKILL.md`. Link it to a coding agent with `npx skills sync`.

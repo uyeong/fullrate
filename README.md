@@ -18,7 +18,7 @@ iOS Safari renders JavaScript-driven motion only 60 times a second. fullrate hel
 npm i fullrate
 ```
 
-You can also install it with pnpm (`pnpm add fullrate`) or Yarn (`yarn add fullrate`).
+You can also install it with pnpm (`pnpm add fullrate`) or Yarn (`yarn add fullrate`). fullrate is ESM only, so import it with `import`; `require('fullrate')` does not work.
 
 To link the bundled skill to your coding agent, run `npx skills sync` after installing. See [Use with agents](#use-with-agents).
 
@@ -135,7 +135,7 @@ fullrate.configure({ tapSlop: 20 });
 
 ### Demo
 
-The demo is at [uyeong.github.io/fullrate](https://uyeong.github.io/fullrate/), in English and Korean. Run it locally with `pnpm demo`. The home page compares the two approaches side by side. The showcase has 15 examples to try, such as a tab bar, a bottom sheet, a slider, and a drawing canvas. The demo also has usage and API pages. Open it on an iPhone to see the difference. When a demo-related change lands on `main`, GitHub Actions rebuilds and deploys the demo.
+The demo is at [uyeong.github.io/fullrate](https://uyeong.github.io/fullrate/), in English and Korean. The home page compares the two approaches side by side. The showcase has 15 examples to try, such as a tab bar, a bottom sheet, a slider, and a drawing canvas. The demo also has usage and API pages. Open it on an iPhone to see the difference.
 
 ### Use with agents
 
@@ -147,7 +147,7 @@ Link the skill to your project with the `skills` CLI, an installer for agent ski
 npx skills sync
 ```
 
-`skills sync` finds the skills of packages in `node_modules` and links them into `.agents/skills` and the skill folders of the agents you use (Claude Code, Cursor, Codex, and others). The links point to the skill inside `node_modules`, so when you update fullrate, the skill moves to that version too.
+`skills sync` finds the skills of packages in `node_modules` and links them into `.agents/skills` and the skill folders of the agents you use (Claude Code, Cursor, Codex, and others). The links point to the skill inside `node_modules`, so when you update fullrate, the skill moves to that version too. `skills sync` also writes `skills-lock.json`, which records the linked skills and the package versions they came from.
 
 In environments without `node_modules`, such as Yarn Plug'n'Play, `skills sync` can't find the skill. In that case, set `nodeLinker: node-modules` in `.yarnrc.yml`, or copy the `skills/fullrate` folder of the repository into your agent's skill folder (for example, `.claude/skills/fullrate`).
 
@@ -171,21 +171,9 @@ Your code uses only `Fullrate`. When created, `Fullrate` detects the environment
 
 Rules shared by both drivers, such as tap detection, velocity calculation, and read timing, live apart from the DOM as pure functions. So the rules are tested without a browser, and the drivers only connect the DOM and timers to the rules.
 
-### Development
+### Contributing
 
-```bash
-pnpm install
-pnpm test           # unit tests
-pnpm test:coverage  # with coverage
-pnpm lint
-pnpm typecheck
-pnpm build          # builds the bundle and type declarations into dist
-pnpm demo           # demo dev server
-```
-
-Before releasing a new version, record the changes in [CHANGELOG.md](./CHANGELOG.md). Then bump the version with `npm version patch` (or `minor`, `major`) and push it with its tag using `git push --follow-tags`. GitHub Actions picks up the tag, runs the checks and the build, and publishes to npm.
-
-The Node version follows `.nvmrc`. For the workflow and design principles, see [CLAUDE.md](https://github.com/uyeong/fullrate/blob/main/CLAUDE.md); for remaining work, see [TODO.md](https://github.com/uyeong/fullrate/blob/main/TODO.md). These documents are in Korean.
+To develop fullrate or release a new version, see [CONTRIBUTING.md](https://github.com/uyeong/fullrate/blob/main/CONTRIBUTING.md) (in Korean).
 
 ### Thanks
 
@@ -219,7 +207,7 @@ iOS Safari는 JavaScript로 움직이는 화면을 1초에 60번만 그린다. f
 npm i fullrate
 ```
 
-pnpm(`pnpm add fullrate`)과 Yarn(`yarn add fullrate`)으로도 설치한다.
+pnpm(`pnpm add fullrate`)과 Yarn(`yarn add fullrate`)으로도 설치한다. fullrate는 ESM 전용이라 `import`로 가져온다. `require('fullrate')`로는 가져올 수 없다.
 
 코딩 에이전트에 fullrate 스킬을 연결하려면, 설치한 뒤 `npx skills sync`를 실행한다. 자세한 내용은 [에이전트와 함께 쓰기](#에이전트와-함께-쓰기)를 참고한다.
 
@@ -336,7 +324,7 @@ fullrate.configure({ tapSlop: 20 });
 
 ### 데모
 
-데모는 [uyeong.github.io/fullrate](https://uyeong.github.io/fullrate/)에서 볼 수 있다. 로컬에서는 `pnpm demo`로 띄운다. 홈에서는 두 방식을 나란히 비교한다. 쇼케이스에서는 탭 바, 바텀 시트, 슬라이더, 그리기 캔버스 같은 예제 15개를 써 볼 수 있다. 사용법과 API 페이지도 데모에 있다. iPhone에서 열면 차이가 보인다. `main`에 데모와 관련된 변경이 들어오면 GitHub Actions가 데모를 다시 빌드해 배포한다.
+데모는 [uyeong.github.io/fullrate](https://uyeong.github.io/fullrate/)에서 영어와 한국어로 볼 수 있다. 홈에서는 두 방식을 나란히 비교한다. 쇼케이스에서는 탭 바, 바텀 시트, 슬라이더, 그리기 캔버스 같은 예제 15개를 써 볼 수 있다. 사용법과 API 페이지도 데모에 있다. iPhone에서 열면 차이가 보인다.
 
 ### 에이전트와 함께 쓰기
 
@@ -348,7 +336,7 @@ fullrate.configure({ tapSlop: 20 });
 npx skills sync
 ```
 
-`skills sync`는 `node_modules`에 든 패키지의 스킬을 찾아, `.agents/skills`와 쓰고 있는 에이전트(Claude Code, Cursor, Codex 등)의 스킬 폴더에 링크로 연결한다. 링크는 `node_modules` 안의 스킬을 가리키므로, fullrate를 업데이트하면 스킬도 그 버전으로 바뀐다.
+`skills sync`는 `node_modules`에 든 패키지의 스킬을 찾아, `.agents/skills`와 쓰고 있는 에이전트(Claude Code, Cursor, Codex 등)의 스킬 폴더에 링크로 연결한다. 링크는 `node_modules` 안의 스킬을 가리키므로, fullrate를 업데이트하면 스킬도 그 버전으로 바뀐다. `skills sync`는 `skills-lock.json`도 만든다. 이 파일은 연결한 스킬과 그 스킬을 가져온 패키지 버전을 기록한다.
 
 Yarn의 Plug'n'Play처럼 `node_modules`가 없는 환경에서는 `skills sync`가 스킬을 찾지 못한다. 이때는 `.yarnrc.yml`에 `nodeLinker: node-modules`를 두거나, 저장소의 `skills/fullrate` 폴더를 에이전트의 스킬 폴더(예: `.claude/skills/fullrate`)에 복사한다.
 
@@ -372,21 +360,9 @@ iOS 16.0~16.3에서는 입력만 120Hz로 읽고, `transferControlToOffscreen`�
 
 탭 판정, 속도 계산, 읽기 시각 계산처럼 두 드라이버가 함께 쓰는 규칙은 DOM과 떼어 순수 함수로 둔다. 그래서 규칙은 브라우저 없이 테스트하고, 드라이버는 DOM과 타이머를 규칙에 잇는 일만 맡는다.
 
-### 개발
+### 기여하기
 
-```bash
-pnpm install
-pnpm test           # 단위 테스트
-pnpm test:coverage  # 커버리지 포함
-pnpm lint
-pnpm typecheck
-pnpm build          # dist에 번들과 타입 선언을 만든다
-pnpm demo           # 데모 개발 서버
-```
-
-새 버전을 내기 전에 [CHANGELOG.md](./CHANGELOG.md)에 바뀐 점을 적는다. 그다음 `npm version patch`(또는 `minor`, `major`)로 버전을 올리고, `git push --follow-tags`로 태그와 함께 올린다. GitHub Actions가 태그를 보고 검사와 빌드를 돌린 뒤 npm에 배포한다.
-
-Node 버전은 `.nvmrc`를 따른다. 작업 방식과 설계 원칙은 [CLAUDE.md](https://github.com/uyeong/fullrate/blob/main/CLAUDE.md)를, 남은 일은 [TODO.md](https://github.com/uyeong/fullrate/blob/main/TODO.md)를 참고한다.
+fullrate를 개발하거나 새 버전을 내는 방법은 [CONTRIBUTING.md](https://github.com/uyeong/fullrate/blob/main/CONTRIBUTING.md)를 참고한다.
 
 ### 고마운 분
 

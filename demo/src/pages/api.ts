@@ -199,7 +199,7 @@ const CONTROLLER_GROUP = table(
     ['`add(entry)`', '`Controller`', t('api:groupMethods.add')],
     ['`remove(element)`', t('api:value.none'), t('api:groupMethods.remove')],
     [
-      '`configure({ axis })`',
+      '`configure({ axis, pinch })`',
       t('api:value.none'),
       t('api:groupMethods.configure'),
     ],
