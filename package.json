@@ -1,6 +1,6 @@
 {
   "name": "fullrate",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Read and draw touch, mouse, and pen input at the full refresh rate of the display. Goes past the 60FPS limit of iOS Safari to run at 120Hz.",
   "keywords": [
     "120hz",
