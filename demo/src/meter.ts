@@ -10,6 +10,16 @@ const DRIVER_LABEL: Record<string, string> = {
 
 // 입력 프레임 수와 rAF 수를 1초마다 보여 준다.
 // Apple의 WebKit에서는 rAF가 60/s에 묶여 있어도 입력 프레임은 120/s까지 오르는 차이를 볼 수 있다.
+// 받침이 있으면 '으로', 없거나 ㄹ 받침이면 '로'를 붙인다.
+function particleOf(word: string) {
+  const code = (word.at(-1) ?? '').charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) {
+    return '로';
+  }
+  const final = code % 28;
+  return final === 0 || final === 8 ? '로' : '으로';
+}
+
 function createMeter(root: HTMLElement): Meter & { destroy(): void } {
   const view = document.createElement('div');
   const driverLabel = document.createElement('span');
@@ -44,7 +54,9 @@ function createMeter(root: HTMLElement): Meter & { destroy(): void } {
     driver(kind) {
       const label = DRIVER_LABEL[kind] ?? kind;
       driverLabel.textContent =
-        savedMode() === 'auto' ? `자동: ${label}` : `${label}로 동작 중`;
+        savedMode() === 'auto'
+          ? `자동: ${label}`
+          : `${label}${particleOf(label)} 동작 중`;
       driverLabel.title = `${kind} 드라이버`;
     },
     destroy() {
