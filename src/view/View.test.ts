@@ -126,11 +126,17 @@ function canvas(x = 0, y = 0) {
   return el;
 }
 
-function pointer(type: string, el: HTMLElement, x: number, y: number) {
+function pointer(
+  type: string,
+  el: HTMLElement,
+  x: number,
+  y: number,
+  pointerId = 1,
+) {
   el.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
-      pointerId: 1,
+      pointerId,
       pointerType: 'touch',
       clientX: x,
       clientY: y,
@@ -434,6 +440,24 @@ describe('그리기: 입력 프레임', () => {
     const tabs = drawn.frames.at(-1)?.frames.tabs;
     expect(tabs?.pointer).toMatchObject({ point: { x: 50, y: 20 }, rect });
   });
+  it('핀치의 가운데도 캔버스 기준으로 넘긴다', async () => {
+    const drawn: Drawn = { contexts: [], frames: [] };
+    const photo = element();
+    new Fullrate({
+      groups: { photo: { pinch: true, elements: [photo] } },
+      view: { canvas: canvas(100, 50), ...paths['메인 스레드'](spec(drawn)) },
+    });
+    await advance(FRAME_MS);
+    pointer('pointerdown', photo, 130, 70);
+    pointer('pointerdown', photo, 230, 70, 2);
+    await advance(FRAME_MS);
+    expect(drawn.frames.at(-1)?.frames.photo?.pinch).toEqual({
+      id: 1,
+      origin: { x: 80, y: 20 },
+      center: { x: 80, y: 20 },
+      scale: 1,
+    });
+  });
   it('입력이 없는 프레임에도 모든 그룹을 넘기고, 이벤트는 비우고 pointer는 마지막 값을 쓴다', async () => {
     const drawn: Drawn = { contexts: [], frames: [] };
     const tab = element();
@@ -446,8 +470,13 @@ describe('그리기: 입력 프레임', () => {
     });
     await advance(FRAME_MS);
     expect(drawn.frames.at(-1)?.frames).toEqual({
-      tabs: { now: expect.any(Number), events: [], pointer: null },
-      sheet: { now: expect.any(Number), events: [], pointer: null },
+      tabs: { now: expect.any(Number), events: [], pointer: null, pinch: null },
+      sheet: {
+        now: expect.any(Number),
+        events: [],
+        pointer: null,
+        pinch: null,
+      },
     });
     pointer('pointerdown', tab, 10, 10);
     await advance(FRAME_MS);

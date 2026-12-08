@@ -35,6 +35,8 @@ type FrameListener = (frame: Frame) => void;
 interface GroupSettings {
   // 기본값은 'both'다.
   axis?: Axis;
+  // 기본값은 false다. 켜면 두 번째 포인터를 핀치로 받는다. scroll 드라이버는 터치 이벤트로 읽으므로 iOS에서는 1초에 60번이다.
+  pinch?: boolean;
 }
 
 interface GroupConfig extends GroupSettings {
@@ -86,6 +88,17 @@ interface ActivePointer {
   rect: Rect;
 }
 
+// 위치는 뷰포트 기준이다.
+interface Pinch {
+  // 핀치마다 1씩 늘어난다.
+  id: number;
+  // 핀치를 시작할 때 두 포인터의 가운데다.
+  origin: Point;
+  center: Point;
+  // 지금 두 포인터 사이의 거리를 핀치를 시작할 때의 거리로 나눈 값이다.
+  scale: number;
+}
+
 interface Frame {
   // 이 프레임을 만드는 시각(ms)이다. 기준 시계는 performance.now()이고, 같은 Fullrate의 그룹은 같은 값을 받는다.
   now: number;
@@ -93,6 +106,8 @@ interface Frame {
   events: FullrateEvent[];
   // 누르고 있지 않으면 null이다.
   pointer: ActivePointer | null;
+  // pinch를 켠 그룹에 두 포인터가 닿아 있을 때만 값이 있다. 핀치하는 동안에도 pointer는 첫 포인터를 따른다.
+  pinch: Pinch | null;
 }
 
 interface Controller {
@@ -178,6 +193,7 @@ export type {
   GroupHandle,
   GroupSettings,
   Lock,
+  Pinch,
   Point,
   Rect,
   ScrollConfig,

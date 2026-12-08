@@ -1,6 +1,6 @@
 import { FrameClock } from '../../core/clock';
 import { createGroup } from '../../core/group';
-import { listenPointer } from '../shared/pointerInput';
+import { both, listenPinch, listenPointer } from '../shared/pointerInput';
 
 import type { ResolvedConfig } from '../../config/config';
 import type { Driver, GroupConfig, GroupHandle } from '../Driver';
@@ -34,8 +34,10 @@ class PointerDriver implements Driver {
     return createGroup({
       config: this.#config,
       clock: this.#clock,
-      listen: (element, axis, sink) =>
-        listenPointer(element, element, axis, sink),
+      listen: (element, axis, sink, pinch) => {
+        const unlisten = listenPointer(element, element, axis, sink);
+        return pinch ? both(unlisten, listenPinch(element, sink)) : unlisten;
+      },
       group,
     });
   }

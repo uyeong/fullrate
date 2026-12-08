@@ -9,7 +9,6 @@ import type {
 } from './spec';
 import type { FrameClock } from '../core/clock';
 import type {
-  ActivePointer,
   ControllerId,
   Frame,
   FullrateEvent,
@@ -51,7 +50,7 @@ interface Watched {
   group: GroupHandle;
   stop: () => void;
   pending: Frame | null;
-  last: ActivePointer | null;
+  last: Pick<Frame, 'pointer' | 'pinch'>;
 }
 
 interface WatchedScroll {
@@ -97,7 +96,12 @@ function toCanvas(frame: Frame, origin: Point): Frame {
     point: shiftPoint(frame.pointer.point, origin),
     rect: shiftRect(frame.pointer.rect, origin),
   };
-  return { ...frame, events, pointer };
+  const pinch = frame.pinch && {
+    ...frame.pinch,
+    origin: shiftPoint(frame.pinch.origin, origin),
+    center: shiftPoint(frame.pinch.center, origin),
+  };
+  return { ...frame, events, pointer, pinch };
 }
 
 async function mainRenderer(
@@ -222,7 +226,7 @@ class ViewHost {
       group,
       stop: () => {},
       pending: null,
-      last: null,
+      last: { pointer: null, pinch: null },
     };
     watched.stop = group.onFrame((frame) => {
       watched.pending = merge(watched.pending, frame);
@@ -355,13 +359,9 @@ class ViewHost {
     const now = this.#clock.now();
     const frames: Record<string, Frame> = {};
     for (const [name, watched] of this.#watched) {
-      const frame = watched.pending ?? {
-        now,
-        events: [],
-        pointer: watched.last,
-      };
+      const frame = watched.pending ?? { now, events: [], ...watched.last };
       watched.pending = null;
-      watched.last = frame.pointer;
+      watched.last = { pointer: frame.pointer, pinch: frame.pinch };
       frames[name] = toCanvas(frame, this.#origin);
     }
     const scrolls: Record<string, ScrollFrame> = {};

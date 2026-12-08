@@ -110,6 +110,29 @@ function click(el: HTMLElement) {
   );
 }
 
+// 두 번째 포인터다. scroll 드라이버는 터치 이벤트 하나에 닿아 있는 두 손가락을 모두 담는다.
+function second(
+  type: 'down' | 'move' | 'up',
+  el: HTMLElement,
+  first: Point,
+  point: Point,
+) {
+  if (current === 'pointer') {
+    const kind = { down: 'pointerdown', move: 'pointermove', up: 'pointerup' };
+    pointer(kind[type], el, point.x, point.y, 2);
+    return;
+  }
+  const kind = { down: 'touchstart', move: 'touchmove', up: 'touchend' };
+  const event = new Event(kind[type], { bubbles: true, cancelable: true });
+  const one = { identifier: 1, clientX: first.x, clientY: first.y };
+  const two = { identifier: 2, clientX: point.x, clientY: point.y };
+  Object.defineProperty(event, 'touches', {
+    value: type === 'up' ? [one] : [one, two],
+  });
+  Object.defineProperty(event, 'changedTouches', { value: [two] });
+  surfaceOf(el).dispatchEvent(event);
+}
+
 function advance(ms: number) {
   vi.advanceTimersByTime(ms);
 }
@@ -532,6 +555,67 @@ describe.each(DRIVERS)('%s 드라이버', (driver) => {
         kind: 'moved',
         offset: { x: 0, y: 30 },
       });
+    });
+  });
+
+  describe('핀치: 두 포인터의 가운데와 배율', () => {
+    it('pinch를 켠 그룹은 두 번째 포인터가 닿으면 가운데와 배율을 주고, 떼면 null로 돌린다', () => {
+      const photo = element();
+      const { onFrame, frames } = recorder();
+      new Fullrate({
+        groups: { photo: { pinch: true, elements: [photo], onFrame } },
+      });
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).toEqual({
+        id: 1,
+        origin: { x: 150, y: 100 },
+        center: { x: 150, y: 100 },
+        scale: 1,
+      });
+      second('move', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).toEqual({
+        id: 1,
+        origin: { x: 150, y: 100 },
+        center: { x: 200, y: 100 },
+        scale: 2,
+      });
+      second('up', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).toBeNull();
+      second('down', photo, { x: 100, y: 100 }, { x: 140, y: 100 });
+      advance(FRAME_MS);
+      // 다시 핀치하면 id가 바뀐다. 그리기 모듈은 이 값으로 새 핀치의 시작을 안다.
+      expect(frames.at(-1)?.pinch).toMatchObject({ id: 2, scale: 1 });
+    });
+    it('configure로 pinch를 켜면 그 뒤로 핀치를 받는다', () => {
+      const photo = element();
+      const { onFrame, frames } = recorder();
+      const fullrate = new Fullrate({
+        groups: { photo: { elements: [photo], onFrame } },
+      });
+      fullrate.group('photo').configure({ pinch: true });
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.at(-1)?.pinch).toMatchObject({ id: 1, scale: 1 });
+    });
+    it('pinch를 켜지 않은 그룹은 두 번째 포인터를 무시하고 pinch가 늘 null이다', () => {
+      const photo = element();
+      const { onFrame, frames } = recorder();
+      new Fullrate({ groups: { photo: { elements: [photo], onFrame } } });
+      press(photo, 100, 100);
+      advance(FRAME_MS);
+      second('down', photo, { x: 100, y: 100 }, { x: 200, y: 100 });
+      advance(FRAME_MS);
+      second('move', photo, { x: 100, y: 100 }, { x: 300, y: 100 });
+      advance(FRAME_MS);
+      expect(frames.length).toBeGreaterThan(1);
+      expect(frames.every((frame) => frame.pinch === null)).toBe(true);
     });
   });
 

@@ -3,7 +3,7 @@ import { FrameClock } from '../../core/clock';
 import { createGroup } from '../../core/group';
 import { calibrate, offsetOf, UNCALIBRATED } from '../../core/tracking';
 import { nextReadAt } from '../../core/vsync';
-import { listenPointer } from '../shared/pointerInput';
+import { both, listenPinch, listenPointer } from '../shared/pointerInput';
 
 import type { ResolvedConfig } from '../../config/config';
 import type { InputSink } from '../../core/group';
@@ -132,7 +132,8 @@ class ScrollDriver implements Driver {
     return createGroup({
       config: this.#config,
       clock: this.#clock,
-      listen: (element, axis, sink) => listen(loop, element, axis, sink),
+      listen: (element, axis, sink, pinch) =>
+        listen(loop, element, axis, sink, pinch),
       group,
     });
   }
@@ -148,11 +149,49 @@ function listen(
   element: HTMLElement,
   axis: Axis,
   sink: InputSink,
+  pinch: boolean,
 ) {
   if (!(navigator.maxTouchPoints > 0)) {
-    return listenPointer(element, element, axis, sink);
+    const unlisten = listenPointer(element, element, axis, sink);
+    return pinch ? both(unlisten, listenPinch(element, sink)) : unlisten;
   }
-  return listenTouch(loop, element, axis, sink);
+  const unlisten = listenTouch(loop, element, axis, sink);
+  return pinch ? both(unlisten, listenTouchPinch(element, sink)) : unlisten;
+}
+
+// 스크롤 위치로는 두 손가락 사이의 거리를 알 수 없으므로, 핀치는 터치 이벤트로 읽는다. iOS는 터치 이벤트를 1초에 60번 보낸다.
+// 오버레이의 이벤트가 요소로 올라오므로 요소에서 듣는다.
+function listenTouchPinch(element: HTMLElement, sink: InputSink) {
+  const onTouch = (event: TouchEvent) => {
+    const [a, b] = Array.from(event.touches);
+    if (!a || !b) {
+      sink.pinch(null);
+      return;
+    }
+    // 두 손가락으로 끌면 브라우저가 화면을 확대하거나 스크롤하므로 막는다.
+    if (event.type === 'touchmove') {
+      event.preventDefault();
+    }
+    sink.pinch([
+      { x: a.clientX, y: a.clientY },
+      { x: b.clientX, y: b.clientY },
+    ]);
+  };
+  // Safari는 터치 이벤트를 막아도 화면 확대 제스처를 따로 시작한다.
+  const onGesture = (event: Event) => event.preventDefault();
+  const types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
+  for (const type of types) {
+    element.addEventListener(type, onTouch as EventListener, {
+      passive: false,
+    });
+  }
+  element.addEventListener('gesturestart', onGesture);
+  return () => {
+    for (const type of types) {
+      element.removeEventListener(type, onTouch as EventListener);
+    }
+    element.removeEventListener('gesturestart', onGesture);
+  };
 }
 
 function listenTouch(

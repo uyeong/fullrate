@@ -38,7 +38,7 @@ const fullrate = new Fullrate({
 fullrate.destroy();
 ```
 
-이벤트는 `pressed`, `moved`, `released`, `cancelled` 네 가지다. 모든 이벤트는 위치(`point`), 누른 뒤로 움직인 거리(`offset`), 시각(`at`), 누른 시점의 요소 영역(`rect`)을 제공한다. `released`는 속도(`velocity`)와 탭인지 여부(`tap`)도 제공한다. 끌고 난 뒤에는 요소에 `click`이 발생하지 않고, 탭일 때에만 발생한다.
+이벤트는 `pressed`, `moved`, `released`, `cancelled` 네 가지다. 모든 이벤트는 위치(`point`), 누른 뒤로 움직인 거리(`offset`), 시각(`at`), 누른 시점의 요소 영역(`rect`)을 제공한다. `released`는 속도(`velocity`)와 탭인지 여부(`tap`)도 제공한다. 끌고 난 뒤에는 요소에 `click`이 발생하지 않고, 탭일 때에만 발생한다. 그룹에 `pinch: true`를 주면 두 포인터의 핀치(가운데와 배율)도 프레임으로 제공한다.
 
 ## 그리기
 

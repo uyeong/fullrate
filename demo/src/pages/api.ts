@@ -103,6 +103,12 @@ const GROUP = table(
       '`[]`',
       '그룹에 추가할 요소 목록. 요소를 그대로 넣거나 `{ element, id, axis }`로 지정',
     ],
+    [
+      '`pinch`',
+      '`boolean`',
+      '`false`',
+      '두 번째 포인터를 핀치로 받을지 여부. 켜면 `Frame.pinch`를 제공하고 브라우저의 화면 확대를 막음',
+    ],
     ['`onFrame`', '`(frame: Frame) => void`', '없음', '프레임마다 호출될 함수'],
   ],
 );
@@ -305,6 +311,24 @@ const FRAME = table(
       '`ActivePointer | null`',
       '누르고 있는 요소의 `id`, `point`, `offset`, `velocity`, `lock`, `rect`. 누르고 있지 않으면 `null`',
     ],
+    [
+      '`pinch`',
+      '`Pinch | null`',
+      '`pinch`를 켠 그룹에 두 포인터가 닿아 있을 때의 핀치. 아니면 `null`',
+    ],
+  ],
+);
+const PINCH = table(
+  ['필드', '타입', '설명'],
+  [
+    ['`id`', '`number`', '핀치마다 1씩 증가. 새 핀치의 시작을 알 때 사용'],
+    ['`origin`', '`Point`', '핀치를 시작할 때 두 포인터의 가운데(뷰포트 기준)'],
+    ['`center`', '`Point`', '지금 두 포인터의 가운데(뷰포트 기준)'],
+    [
+      '`scale`',
+      '`number`',
+      '지금 두 포인터 사이 거리를 시작할 때 거리로 나눈 값. 벌리면 1보다 큼',
+    ],
   ],
 );
 const SCROLL_FRAME = table(
@@ -460,6 +484,11 @@ const api: Page = {
         ) +
           '<h3>Frame</h3>' +
           FRAME +
+          '<h3>Pinch</h3>' +
+          p(
+            '핀치하는 동안에도 `pointer`는 첫 포인터를 따릅니다. 120Hz 기법에서는 스크롤 위치로 두 포인터 사이 거리를 알 수 없어 터치 이벤트로 읽으므로, iOS에서는 1초에 60번 갱신됩니다.',
+          ) +
+          PINCH +
           '<h3>이벤트 종류</h3>' +
           EVENTS +
           '<h3>이벤트 필드</h3>' +

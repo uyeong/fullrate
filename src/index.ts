@@ -20,6 +20,7 @@ export type {
   GroupConfig,
   GroupSettings,
   Lock,
+  Pinch,
   Point,
   Rect,
   ScrollConfig,

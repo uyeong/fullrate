@@ -2,7 +2,7 @@ import { defineView } from 'fullrate';
 
 import { palette } from '../palette';
 
-import type { FullrateEvent, Point, ViewContext } from 'fullrate';
+import type { FullrateEvent, Pinch, Point, ViewContext } from 'fullrate';
 
 type Bitmap = HTMLCanvasElement | OffscreenCanvas;
 
@@ -18,14 +18,28 @@ interface ZoomAnimation {
   start: number;
 }
 
+// 트랙패드의 핀치는 포인터 입력이 아니라 ctrl을 누른 wheel 이벤트라서, 메인 스레드가 받아 보낸다.
+interface WheelZoom {
+  seq: number;
+  center: Point;
+  factor: number;
+}
+
+interface ImageViewerData {
+  wheel: WheelZoom | null;
+}
+
 interface ViewerState {
   ctx: CanvasRenderingContext2D;
   size: ViewContext;
   picture: Bitmap;
   // 무대가 그림보다 크면 그림을 키워서라도 무대를 덮는다.
   base: number;
-  zoom: 1 | 2;
   camera: Camera;
+  pinch: { id: number; picture: Point; from: number; center: Point } | null;
+  // 핀치한 누르기는 손을 떼도 탭으로 보지 않는다.
+  pinched: boolean;
+  wheelSeq: number;
   velocity: Point;
   grab: Point;
   lastTap: { at: number; point: Point } | null;
@@ -45,6 +59,9 @@ const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_SLOP = 40;
 const ZOOM_MS = 340;
 const MAP_WIDTH = 132;
+const MAX_ZOOM = 4;
+// 핀치로 범위를 넘을 때 늘어나는 정도다. 손을 떼면 범위 안으로 돌아온다.
+const PINCH_SLACK = 0.25;
 
 function random(seed: number) {
   let value = seed;
@@ -271,29 +288,88 @@ function settledAxis(
   return Math.abs(position - edge) < 0.3 && Math.abs(velocity) < 8;
 }
 
-function zoomAt(state: ViewerState, point: Point, now: number) {
+function scaleRange(state: ViewerState) {
+  return { min: state.base, max: state.base * MAX_ZOOM };
+}
+
+// focus 자리의 그림 좌표가 scale로 바꾼 뒤에도 같은 자리에 오는 카메라다. 범위는 넘을 수 있다.
+function cameraAt(picture: Point, focus: Point, scale: number) {
+  return {
+    x: focus.x - picture.x * scale,
+    y: focus.y - picture.y * scale,
+    scale,
+  };
+}
+
+function pictureAt(camera: Camera, point: Point) {
+  return {
+    x: (point.x - camera.x) / camera.scale,
+    y: (point.y - camera.y) / camera.scale,
+  };
+}
+
+function zoomTo(state: ViewerState, focus: Point, scale: number, now: number) {
   const { camera } = state;
-  const zoom = state.zoom === 1 ? 2 : 1;
-  const scale = state.base * zoom;
-  // 누른 자리의 그림 좌표가 확대한 뒤에도 손가락 아래에 오게 한다.
-  const pictureX = (point.x - camera.x) / camera.scale;
-  const pictureY = (point.y - camera.y) / camera.scale;
-  const range = boundsOf(state, scale);
-  state.zoom = zoom;
+  const target = clamp(scale, scaleRange(state));
+  const next = cameraAt(pictureAt(camera, focus), focus, target);
+  const range = boundsOf(state, target);
   state.velocity = { x: 0, y: 0 };
   state.animation = {
     from: { ...camera },
-    to: {
-      x: clamp(point.x - pictureX * scale, range.x),
-      y: clamp(point.y - pictureY * scale, range.y),
-      scale,
-    },
+    to: { x: clamp(next.x, range.x), y: clamp(next.y, range.y), scale: target },
     start: now,
+  };
+}
+
+function zoomAt(state: ViewerState, point: Point, now: number) {
+  const zoomed = state.camera.scale > state.base * 1.01;
+  zoomTo(state, point, zoomed ? state.base : state.base * 2, now);
+}
+
+// 두 포인터의 가운데가 처음 잡은 그림 자리를 계속 가리키게 하고, 벌린 만큼 키운다.
+function followPinch(state: ViewerState, pinch: Pinch) {
+  if (state.pinch?.id !== pinch.id) {
+    state.pinch = {
+      id: pinch.id,
+      picture: pictureAt(state.camera, pinch.origin),
+      from: state.camera.scale,
+      center: pinch.center,
+    };
+    state.animation = null;
+    state.velocity = { x: 0, y: 0 };
+    state.pinched = true;
+    state.lastTap = null;
+  }
+  const { min, max } = scaleRange(state);
+  const scale = clamp(state.pinch.from * pinch.scale, {
+    min: min * (1 - PINCH_SLACK),
+    max: max * (1 + PINCH_SLACK),
+  });
+  state.pinch.center = pinch.center;
+  state.camera = cameraAt(state.pinch.picture, pinch.center, scale);
+}
+
+function applyWheel(state: ViewerState, wheel: WheelZoom) {
+  state.wheelSeq = wheel.seq;
+  state.animation = null;
+  state.velocity = { x: 0, y: 0 };
+  const scale = clamp(state.camera.scale * wheel.factor, scaleRange(state));
+  const next = cameraAt(
+    pictureAt(state.camera, wheel.center),
+    wheel.center,
+    scale,
+  );
+  const range = boundsOf(state, scale);
+  state.camera = {
+    x: clamp(next.x, range.x),
+    y: clamp(next.y, range.y),
+    scale,
   };
 }
 
 function handle(state: ViewerState, event: FullrateEvent) {
   if (event.kind === 'pressed') {
+    state.pinched = false;
     state.animation = null;
     state.velocity = { x: 0, y: 0 };
     state.grab = { x: state.camera.x, y: state.camera.y };
@@ -307,7 +383,7 @@ function handle(state: ViewerState, event: FullrateEvent) {
     return;
   }
   state.velocity = { ...event.velocity };
-  if (!event.tap) {
+  if (!event.tap || state.pinched) {
     state.lastTap = null;
     return;
   }
@@ -402,7 +478,7 @@ function render(state: ViewerState) {
   drawBadge(state);
 }
 
-const view = defineView<ViewerState>({
+const view = defineView<ViewerState, ImageViewerData>({
   setup(context) {
     const base = baseScale(context);
     return {
@@ -410,7 +486,6 @@ const view = defineView<ViewerState>({
       size: context,
       picture: paintPicture(),
       base,
-      zoom: 1,
       camera: {
         x: (context.width - PICTURE_WIDTH * base) / 2,
         y: (context.height - PICTURE_HEIGHT * base) / 2,
@@ -418,12 +493,15 @@ const view = defineView<ViewerState>({
       },
       velocity: { x: 0, y: 0 },
       grab: { x: 0, y: 0 },
+      pinch: null,
+      pinched: false,
+      wheelSeq: 0,
       lastTap: null,
       animation: null,
       lastAt: 0,
     };
   },
-  frame(state, { now, frames }) {
+  frame(state, { now, frames, data }) {
     const frame = frames.photo;
     const dt = Math.min((now - (state.lastAt || now)) / 1000, 1 / 30);
     state.lastAt = now;
@@ -431,6 +509,27 @@ const view = defineView<ViewerState>({
       handle(state, event);
     }
     const pointer = frame?.pointer ?? null;
+    if (data?.wheel && data.wheel.seq !== state.wheelSeq) {
+      applyWheel(state, data.wheel);
+    }
+    if (frame?.pinch) {
+      followPinch(state, frame.pinch);
+      render(state);
+      return true;
+    }
+    if (state.pinch) {
+      // 핀치를 끝내면 배율을 범위 안으로 되돌리고, 남은 손가락으로 이어 끌 수 있게 기준점을 다시 잡는다.
+      zoomTo(state, state.pinch.center, state.camera.scale, now);
+      state.pinch = null;
+      if (pointer && state.animation) {
+        state.camera = { ...state.animation.to };
+        state.animation = null;
+        state.grab = {
+          x: state.camera.x - pointer.offset.x,
+          y: state.camera.y - pointer.offset.y,
+        };
+      }
+    }
     const range = boundsOf(state, state.camera.scale);
     let moving = false;
     if (pointer) {
@@ -483,3 +582,4 @@ const view = defineView<ViewerState>({
 });
 
 export { view };
+export type { ImageViewerData };

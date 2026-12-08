@@ -148,5 +148,54 @@ function listenPointer(
   };
 }
 
-export { listenPointer };
+// 그룹은 포인터 하나만 받으므로, 핀치는 요소에 닿은 포인터를 따로 모아 잰다.
+function listenPinch(target: HTMLElement, sink: InputSink) {
+  const points = new Map<number, Point>();
+  const report = () => {
+    const [a, b] = [...points.values()];
+    sink.pinch(a && b ? [a, b] : null);
+  };
+  const onDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') {
+      return;
+    }
+    points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (points.size > 1 && typeof target.setPointerCapture === 'function') {
+      target.setPointerCapture(event.pointerId);
+    }
+    report();
+  };
+  const onMove = (event: PointerEvent) => {
+    if (!points.has(event.pointerId)) {
+      return;
+    }
+    points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    report();
+  };
+  const onEnd = (event: PointerEvent) => {
+    if (points.delete(event.pointerId)) {
+      report();
+    }
+  };
+  target.addEventListener('pointerdown', onDown);
+  target.addEventListener('pointermove', onMove);
+  target.addEventListener('pointerup', onEnd);
+  target.addEventListener('pointercancel', onEnd);
+  return () => {
+    target.removeEventListener('pointerdown', onDown);
+    target.removeEventListener('pointermove', onMove);
+    target.removeEventListener('pointerup', onEnd);
+    target.removeEventListener('pointercancel', onEnd);
+  };
+}
+
+// 두 정리 함수를 하나로 묶는다.
+function both(first: () => void, second: () => void) {
+  return () => {
+    first();
+    second();
+  };
+}
+
+export { both, listenPinch, listenPointer };
 export type { PointerInputOptions };

@@ -17,6 +17,7 @@ import type {
   GroupConfig,
   GroupHandle,
   GroupSettings,
+  Pinch,
   Point,
   Rect,
 } from '../drivers/Driver';
@@ -33,9 +34,16 @@ interface InputSink {
   // 탭이었는지 돌려준다. 드라이버는 탭이 아니면 뒤따르는 click을 막는다.
   release(sample: Sample): { tap: boolean } | null;
   cancel(at: number): void;
+  // 두 포인터의 위치다. 두 포인터가 닿아 있지 않으면 null이다.
+  pinch(pair: [Point, Point] | null): void;
 }
 
-type Listen = (element: HTMLElement, axis: Axis, sink: InputSink) => () => void;
+type Listen = (
+  element: HTMLElement,
+  axis: Axis,
+  sink: InputSink,
+  pinch: boolean,
+) => () => void;
 
 interface GroupOptions {
   config: ResolvedConfig;
@@ -100,6 +108,9 @@ function createGroup({
   // 누르는 동안 축이 바뀐 요소다. 드라이버가 붙잡은 입력을 끊지 않도록, 손을 뗀 뒤에 다시 붙인다.
   const stale = new Set<Member>();
   let groupAxis: Axis = group.axis ?? 'both';
+  let groupPinch = group.pinch ?? false;
+  let pinch: (Pinch & { distance: number }) | null = null;
+  let pinches = 0;
   let queue: FullrateEvent[] = [];
   let active: Active | null = null;
   let releasedAt: number | null = null;
@@ -108,7 +119,12 @@ function createGroup({
   const axisOf = (member: Member) => member.axis ?? groupAxis;
   const relisten = (member: Member) => {
     member.unlisten();
-    member.unlisten = listen(member.element, axisOf(member), member.sink);
+    member.unlisten = listen(
+      member.element,
+      axisOf(member),
+      member.sink,
+      groupPinch,
+    );
   };
   const stop = () => {
     unsubscribe?.();
@@ -124,7 +140,17 @@ function createGroup({
       rect: active.rect,
     };
   const tick = (now: number) => {
-    const frame: Frame = { now, events: queue, pointer: pointerAt(now) };
+    const frame: Frame = {
+      now,
+      events: queue,
+      pointer: pointerAt(now),
+      pinch: pinch && {
+        id: pinch.id,
+        origin: pinch.origin,
+        center: pinch.center,
+        scale: pinch.scale,
+      },
+    };
     queue = [];
     for (const listener of [...listeners]) {
       listener(frame);
@@ -172,6 +198,7 @@ function createGroup({
       lock: current.judgement.lock,
     };
     active = null;
+    pinch = null;
     releasedAt = at;
     for (const member of stale) {
       if (members.has(member.element)) {
@@ -237,6 +264,22 @@ function createGroup({
       }
       queue.push({ kind: 'cancelled', ...end(active, at) });
     },
+    pinch(pair) {
+      if (!pair) {
+        pinch = null;
+        return;
+      }
+      const [a, b] = pair;
+      const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      if (!pinch) {
+        pinches += 1;
+        pinch = { id: pinches, origin: center, center, scale: 1, distance };
+        return;
+      }
+      pinch.center = center;
+      pinch.scale = distance / pinch.distance;
+    },
   });
   const handle: GroupHandle = {
     add(entry): Controller {
@@ -273,8 +316,11 @@ function createGroup({
     },
     configure(settings: GroupSettings) {
       groupAxis = settings.axis ?? groupAxis;
+      const pinchChanged =
+        settings.pinch !== undefined && settings.pinch !== groupPinch;
+      groupPinch = settings.pinch ?? groupPinch;
       for (const member of members.values()) {
-        if (member.axis !== undefined) {
+        if (member.axis !== undefined && !pinchChanged) {
           continue;
         }
         if (active?.member === member) {

@@ -216,6 +216,42 @@ describe('scroll 드라이버: 프레임과 읽기 횟수', () => {
   );
 });
 
+describe('scroll 드라이버: 핀치', () => {
+  // 스크롤 위치로는 두 손가락 사이 거리를 알 수 없으므로 터치 이벤트로 읽는다. 브라우저의 확대는 막는다.
+  it('pinch를 켠 그룹은 두 손가락의 touchmove와 Safari의 gesturestart를 막는다', () => {
+    const el = element();
+    new Fullrate({
+      driver: 'scroll',
+      groups: { photo: { pinch: true, elements: [el] } },
+    });
+    const overlay = overlayOf(el);
+    const event = new Event('touchmove', { bubbles: true, cancelable: true });
+    const one = { identifier: 1, clientX: 10, clientY: 10 };
+    const two = { identifier: 2, clientX: 90, clientY: 10 };
+    Object.defineProperty(event, 'touches', { value: [one, two] });
+    Object.defineProperty(event, 'changedTouches', { value: [two] });
+    overlay.dispatchEvent(event);
+    const gesture = new Event('gesturestart', {
+      bubbles: true,
+      cancelable: true,
+    });
+    overlay.dispatchEvent(gesture);
+    expect([event.defaultPrevented, gesture.defaultPrevented]).toEqual([
+      true,
+      true,
+    ]);
+  });
+  it('pinch를 켜지 않은 그룹은 브라우저의 기본 동작을 막지 않는다', () => {
+    const { overlay } = setup();
+    const gesture = new Event('gesturestart', {
+      bubbles: true,
+      cancelable: true,
+    });
+    overlay.dispatchEvent(gesture);
+    expect(gesture.defaultPrevented).toBe(false);
+  });
+});
+
 describe('scroll 드라이버: click과 접근성', () => {
   it('탭이면 오버레이 아래 요소에 click을 넘긴다', () => {
     const { el, overlay } = setup();
