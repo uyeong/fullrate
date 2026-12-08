@@ -636,15 +636,6 @@ pre code {
   will-change: transform;
 }
 
-.note {
-  margin: 14px auto 0;
-  max-width: 68ch;
-  color: var(--faint);
-  font-size: 13px;
-  line-height: 1.6;
-  text-align: center;
-}
-
 .legend-ring,
 .legend-dot {
   display: inline-block;

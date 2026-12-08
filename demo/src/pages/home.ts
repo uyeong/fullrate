@@ -166,11 +166,6 @@ const home: Page = {
       'window',
       '<div class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">손가락 따라가기</span><span></span></div>',
     );
-    const note = element(
-      'p',
-      'note',
-      '같은 손가락을 두 방식으로 따라간다. Apple의 WebKit은 rAF를 60FPS로 묶으므로, 120Hz 화면의 iPhone에서 두 점의 빠르기 차이가 드러난다. 동작 방식을 표준 방식으로 바꾸면 fullrate도 120Hz 기법을 쓰지 않는다.',
-    );
     const landing = element('section', 'landing-demo');
     // 모드를 바꾸면 그 드라이버로 Fullrate를 새로 만든다. driver는 실행 중에 바꿀 수 없기 때문이다.
     const modes = createModeSwitch((mode: Mode) => {
@@ -181,7 +176,7 @@ const home: Page = {
     const controls = element('div', 'controls');
     controls.append(modes.element);
     demoWindow.append(stage);
-    landing.append(controls, demoWindow, note);
+    landing.append(controls, demoWindow);
     root.append(hero, landing, features());
     const meter = createMeter(controls);
     let demo = race(stage, savedMode(), () => meter.frame());
