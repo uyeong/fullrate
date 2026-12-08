@@ -1,0 +1,40 @@
+.rs-readout {
+  position: absolute;
+  top: calc(50% - 72px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #e8e8e8);
+  pointer-events: none;
+}
+
+.rs-slider {
+  position: absolute;
+  top: 50%;
+  left: 48px;
+  right: 48px;
+  height: 56px;
+  transform: translateY(-50%);
+}
+
+/* 손잡이를 넉넉히 잡을 수 있게 트랙 요소를 그린 선보다 높게 둔다 */
+.rs-track {
+  position: absolute;
+  inset: 0;
+}
+
+/* 손잡이는 키보드와 보조 기술만 맡는다. 모양은 캔버스가 그리고, 누르기는 트랙이 받는다 */
+.rs-thumb {
+  position: absolute;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 50%;
+  pointer-events: none;
+  outline: none;
+}
