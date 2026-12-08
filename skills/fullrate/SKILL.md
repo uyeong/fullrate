@@ -7,7 +7,7 @@ description: iOS Safari와 WKWebView처럼 렌더링을 60FPS로 묶는 Apple의
 
 fullrate는 터치, 마우스, 펜 입력과 캔버스 그리기를 기기의 화면 주사율 그대로 처리하는 모듈이다. Apple의 WebKit은 rAF와 렌더링 업데이트를 1초에 60번으로 묶는다. fullrate는 이 환경에서 투명한 스크롤 영역으로 입력을 1초에 최대 120번 읽고, 워커의 `OffscreenCanvas`로 그린다. 다른 브라우저에서는 포인터 이벤트와 rAF를 그대로 쓴다. 코드는 환경과 상관없이 하나다.
 
-공개 API의 약속은 타입 선언(`node_modules/fullrate/dist/types/index.d.ts`)의 주석에 있고, 설정과 메서드는 이 문서의 [API 요약](#api-요약)에 모았다. 소개와 예제는 `node_modules/fullrate/README.md`에, 데모와 API 페이지는 https://uyeong.github.io/fullrate/ 에 있다.
+공개 API의 약속은 타입 선언(`node_modules/fullrate/dist/index.d.ts`)의 주석에 있고, 설정과 메서드는 이 문서의 [API 요약](#api-요약)에 모았다. 소개와 예제는 `node_modules/fullrate/README.md`에, 데모와 API 페이지는 https://uyeong.github.io/fullrate/ 에 있다.
 
 ## 언제 쓰는가
 
@@ -161,7 +161,7 @@ serveView(view);
 
 ## API 요약
 
-전체 타입은 `node_modules/fullrate/dist/types/index.d.ts`에 있다. 패키지가 내보내는 값은 `Fullrate`, `defineView`, `serveView` 셋이고, 나머지는 타입이다.
+전체 타입은 `node_modules/fullrate/dist/index.d.ts`에 있다. 패키지가 내보내는 값은 `Fullrate`, `defineView`, `serveView` 셋이고, 나머지는 타입이다.
 
 ### 설정(`new Fullrate(config)`)
 

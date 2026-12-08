@@ -8,21 +8,21 @@ interface HistoryConfig {
   velocityWindowMs?: number;
 }
 
-// 실행 중에 configure()로 바꿀 수 있는 값이다. driver만은 만들 때 한 번 정한다.
+/** 실행 중에 configure()로 바꿀 수 있는 값이다. driver만은 만들 때 한 번 정한다. */
 interface FullrateSettings {
-  // 'auto'면 초기화할 때 환경을 보고 고른다.
+  /** 'auto'면 초기화할 때 환경을 보고 고른다. */
   driver?: DriverKind | 'auto';
   displayHz?: number;
   samplesPerFrame?: number;
   leadMs?: number;
   idleMs?: number;
-  // 누른 뒤 이 거리(CSS 픽셀) 안에서 떼면 탭으로 본다. axis가 'either'면 이 거리를 넘을 때 축을 잠근다.
+  /** 누른 뒤 이 거리(CSS 픽셀) 안에서 떼면 탭으로 본다. axis가 'either'면 이 거리를 넘을 때 축을 잠근다. */
   tapSlop?: number;
   boost?: boolean;
   history?: HistoryConfig;
 }
 
-// Data는 그리기 모듈이 받는 data의 타입이다. view의 load에서 추론하고, post()도 같은 타입만 받는다.
+/** Data는 그리기 모듈이 받는 data의 타입이다. view의 load에서 추론하고, post()도 같은 타입만 받는다. */
 interface FullrateConfig<Data = unknown> extends FullrateSettings {
   groups?: Record<string, GroupConfig>;
   scrolls?: Record<string, ScrollConfig>;
