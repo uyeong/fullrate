@@ -1,4 +1,6 @@
+import { startBackdrop } from './backdrop';
 import { catalog, menu } from './catalog';
+import { createCommandPalette } from './command';
 import { highlight } from './highlight';
 import { createMeter } from './meter';
 import { createModeSwitch, savedMode } from './modes';
@@ -110,6 +112,22 @@ function pager(path: string) {
   return nav;
 }
 
+// 무대를 macOS 창 틀 안에 둔다. 제목 줄에는 쇼케이스 이름을 쓴다.
+function windowFrame(stage: HTMLElement, title: string) {
+  const frame = document.createElement('div');
+  const bar = document.createElement('div');
+  bar.className = 'window-bar';
+  bar.innerHTML =
+    '<span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title"></span><span></span>';
+  const label = bar.querySelector('.window-title');
+  if (label) {
+    label.textContent = title;
+  }
+  frame.className = 'window';
+  frame.append(bar, stage);
+  return frame;
+}
+
 function sourceOf(file: string) {
   return [`./showcase/${file}.ts`, `./showcase/${file}.draw.ts`]
     .filter((path) => sources[path])
@@ -125,6 +143,7 @@ function showcasePage(showcase: Showcase, path: string): Page {
       const title = document.createElement('h1');
       const summary = document.createElement('p');
       const stage = document.createElement('div');
+      const frame = windowFrame(stage, showcase.title);
       const code = document.createElement('section');
       title.textContent = showcase.title;
       summary.textContent = showcase.summary;
@@ -161,7 +180,7 @@ function showcasePage(showcase: Showcase, path: string): Page {
       const controls = document.createElement('div');
       controls.className = 'controls';
       controls.append(createModeSwitch(start));
-      root.append(header, controls, stage, code, pager(path));
+      root.append(header, controls, frame, code, pager(path));
       const meter = createMeter(controls);
       let unmount = mount(savedMode());
       return () => {
@@ -183,14 +202,27 @@ function route() {
   main.replaceChildren();
   main.scrollTo(0, 0);
   document.title = page === home ? 'fullrate' : `${page.title} - fullrate`;
+  // 홈은 사이드바 없이 가운데로 펼치고, 사용법과 쇼케이스는 문서처럼 왼쪽 메뉴를 둔다.
+  shell?.setAttribute('data-layout', page === home ? 'landing' : 'docs');
   cleanup = page.mount(main);
   for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {
     link.toggleAttribute('aria-current', link.dataset.path === path);
+  }
+  const section = page === home ? 'home' : showcase ? 'showcase' : 'usage';
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '.topnav a',
+  )) {
+    link.toggleAttribute('aria-current', link.dataset.section === section);
   }
   setMenu(false);
 }
 
 nav?.append(renderMenu(menu));
+const palette = createCommandPalette(menu);
+document
+  .querySelector('.search-button')
+  ?.addEventListener('click', () => palette.open());
+startBackdrop(document.querySelector<HTMLCanvasElement>('.backdrop'));
 toggle?.addEventListener('click', () =>
   setMenu(!shell?.classList.contains('menu-open')),
 );
