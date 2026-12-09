@@ -265,13 +265,25 @@ function createGroup({
     active = null;
     pinch = null;
     releasedAt = at;
+    if (stale.size > 0) {
+      // 손을 뗀 뒤에 오는 click이 누른 오버레이에 닿도록, 다시 붙이기는 한 프레임 미룬다.
+      const cancel = clock.subscribe(() => {
+        cancel();
+        relistenStale();
+      });
+    }
+    return ended;
+  };
+  const relistenStale = () => {
+    if (active) {
+      return;
+    }
     for (const member of stale) {
       if (members.has(member.element)) {
         relisten(member);
       }
     }
     stale.clear();
-    return ended;
   };
   const sinkFor = (element: HTMLElement): InputSink => ({
     press(press) {

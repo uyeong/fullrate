@@ -515,4 +515,18 @@ describe('scroll 드라이버: 마우스와 펜', () => {
     overlay.click();
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+  it('누르는 도중에 그룹의 axis를 바꿔도, 마우스 탭의 click은 오버레이 아래 요소로 간다', () => {
+    const { fullrate, el, overlay } = setup();
+    const button = underOverlay(el);
+    const onClick = vi.fn();
+    button.addEventListener('click', onClick);
+    mouse('pointerdown', overlay, 100, 50);
+    fullrate.group('tabs').configure({ axis: 'both' });
+    mouse('pointerup', overlay, 100, 50);
+    // 브라우저는 누른 요소가 click 전에 문서에서 빠지면 click을 보내지 않는다.
+    if (overlay.isConnected) {
+      overlay.click();
+    }
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });

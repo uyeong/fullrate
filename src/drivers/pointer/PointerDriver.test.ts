@@ -137,6 +137,7 @@ describe('pointer 드라이버: 브라우저의 기본 동작', () => {
     // 누르는 동안 바꾸면 브라우저가 입력을 가져갈 수 있으므로 그대로 둔다.
     expect(el.style.touchAction).toBe('pan-y');
     pointer('pointerup', el, 100, 50);
+    advance(FRAME_MS);
     expect(el.style.touchAction).toBe('pan-x');
   });
   it('누르지 않을 때 그룹의 축을 바꾸면 touch-action을 바로 바꾼다', () => {
