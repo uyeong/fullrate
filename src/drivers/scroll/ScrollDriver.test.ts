@@ -529,4 +529,15 @@ describe('scroll 드라이버: 마우스와 펜', () => {
     }
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+  it('마우스로 눌러 오버레이에 포커스가 가면, 포커스를 받을 수 있는 요소로 옮긴다', () => {
+    const { el, overlay } = setup();
+    el.tabIndex = 0;
+    overlay.focus();
+    expect(document.activeElement).toBe(el);
+  });
+  it('포커스를 받을 수 없는 요소면 오버레이에서 포커스를 거둔다', () => {
+    const { overlay } = setup();
+    overlay.focus();
+    expect(document.activeElement).toBe(document.body);
+  });
 });

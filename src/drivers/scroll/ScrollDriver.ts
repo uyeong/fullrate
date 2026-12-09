@@ -391,6 +391,14 @@ function listenTouch(
     }
   };
   const onScroll = () => loop.wake();
+  // 스크롤 영역이라 마우스로 누르면 오버레이가 포커스를 받는다. 오버레이는 보조 기술에서 숨겼으므로, 포커스를 요소로 옮기거나 거둔다.
+  const onFocus = () => {
+    if (element.tabIndex >= 0) {
+      element.focus({ preventScroll: true });
+    } else {
+      overlay.blur();
+    }
+  };
   const unstyle = injectStyle(element.ownerDocument);
   if (getComputedStyle(element).position === 'static') {
     element.style.position = 'relative';
@@ -405,6 +413,7 @@ function listenTouch(
   overlay.addEventListener('touchcancel', onCancel, { passive: true });
   overlay.addEventListener('scroll', onScroll, { passive: true });
   overlay.addEventListener('click', onClick, true);
+  overlay.addEventListener('focus', onFocus);
   // 터치 화면 기기에 붙인 마우스와 펜(iPad 트랙패드 등)은 오버레이에서 포인터 이벤트로 받는다.
   // 오버레이의 스크롤은 터치에 필요하므로 touch-action은 건드리지 않는다. 리스너는 오버레이와 함께 사라진다.
   listenPointer(overlay, element, axis, sink, {
