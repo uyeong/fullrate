@@ -4,6 +4,42 @@ A Korean version is in [CHANGELOG.ko.md](./CHANGELOG.ko.md).
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0.0, the public API may change when the middle number goes up (from 0.1.0 to 0.2.0).
 
+## 0.1.4 - 2026-12-09
+
+### Added
+
+- `defineView` takes the message type as a third type parameter, and `emit()` and `view.onMessage` use that type.
+- Unknown setting keys are ignored with a console warning.
+
+### Fixed
+
+- A pointer on another group's element no longer counts as a second pointer, so taps stay taps and no pinch appears across groups. A second pointer on any element of the same group makes the press a non-tap, with or without `pinch`, on both drivers.
+- Removing an element that the second pointer is pressing ends the pinch right away.
+- Removing a group or destroying `Fullrate` during a press delivers `cancelled` right away. `destroy()` finishes cleanup even if the app calls `post()` on that `cancelled`.
+- An `onFrame` listener that throws is logged and no longer stops all input. Each listener gets its own copy of the frame.
+- After a drag, the `pointer` driver blocks only clicks on the dragged element or the elements that contain it.
+- With the `scroll` driver:
+  - Lifting the second finger no longer ends the first finger's press.
+  - Scrolling on the axis an element doesn't use goes to the page, and the press ends with `cancelled` when the page takes over.
+  - The release position comes from the touch event, so it matches where the finger lifted.
+  - Two-finger page zoom is blocked on group elements regardless of `pinch`, including two fingers on different groups.
+  - Tap clicks keep the `detail` and coordinates of the browser's click, and a mouse tap still clicks after `group(name).configure()` during the press. Focus from a mouse press goes to the element instead of the hidden overlay.
+  - `displayHz` and `samplesPerFrame` changed at runtime apply to the read interval.
+- Adding or removing an element, group, or scroll area redraws right away with the updated `layout`.
+- `setView()` keeps the current drawing when the new settings are invalid or `worker()` fails, and rejects a canvas that was handed to a worker.
+- Errors thrown by the drawing module's `setup()`, `frame()`, `resize()`, or `destroy()` are logged with a `fullrate:` prefix, and drawing and cleanup go on. A worker that never calls `serveView()` is ended one second after `destroy()`.
+- Values passed to `emit()` are copied on the main thread too, so values that can't be cloned throw on both paths.
+
+### Changed
+
+- Invalid settings and arguments now throw with a message that says what is wrong. This covers non-object settings, non-function callbacks, `elements` that isn't an array (with an `Array.from()` hint for a `NodeList`), invalid or duplicate ids (`0` and `'0'` are the same id), an element already in another group, non-string names, a `boost` or `pinch` that isn't a boolean, a `samplesPerFrame` or `history.capacity` that isn't a whole number, and methods on a destroyed `Fullrate` or a removed handle. Settings whose value is `undefined` count as not given.
+- The published package no longer includes a source map.
+
+### Documentation
+
+- The agent skill now covers what fullrate provides, how to use it, and the API, and points to the demo's examples with their source code.
+- Every public type and field in the type declarations has a description.
+
 ## 0.1.3 - 2026-12-08
 
 ### Fixed
